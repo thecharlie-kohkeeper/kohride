@@ -1,0 +1,59 @@
+KohRide — WEBSITE (by Unlimited Services Co.)
+=============================================
+
+To view it: double-click index.html. It opens in your web browser.
+The fonts (Cormorant Garamond for headings, Jost for everything else) load from
+Google Fonts, so you need to be online for them to show.
+
+Files
+-----
+index.html   the page itself (all the words are in here)
+styles.css   colours, fonts and layout
+script.js    the motion and the appointment card
+
+PLACEHOLDERS TO FILL IN
+-----------------------
+None left.
+
+OFFICE LOCATION
+---------------
+9.706863, 100.014953 — pinned on the map. The map, the "Find us" line and the
+Q&A answer "Where do I collect the vehicle?" all open it in Google Maps.
+
+PRICES ON THE PAGE
+------------------
+Yamaha NMAX scooter      THB 500 a day · 3,000 a week · 9,000 a month
+Toyota sedan or Mazda    THB 1,200 a day · 5,000 a week · 12,000 a month
+
+PHOTOS
+------
+In the "images" folder (vehicle cut-outs made from free Wikimedia Commons photos):
+  nmax-cutout      Yamaha NMAX 155 — photo by Chanokchon, CC BY-SA 4.0
+  toyota-cutout    Toyota Corolla Altis (white) — photo by Ethan Llamas, CC BY-SA 4.0
+  mazda-cutout     Mazda2 sedan (red) — photo by EurovisionNim, CC BY-SA 4.0 (number plate blanked)
+  These licences let you use the pictures as long as the photographer is credited
+  (the page does this on each vehicle card). The cut-outs themselves fall under the same licence.
+  They show the right models, but not your own vehicles — swap in photos of your fleet when you can.
+
+Team photos (from kohkeeper.com/about):
+  team-priit.jpg, team-tristan.jpg   (with .webp copies)
+
+Other photos (also in the "images" folder now, so the site works without depending on other websites):
+  cover-scooter.jpg   Scooter with helmet (Unsplash, free)  -> swap for your own NMAX photo
+  island-beach.jpg    Koh Phangan beach (Unsplash, free)
+  (The villa-*.jpg pictures are no longer used — you can delete them.)
+
+To swap a photo: save your own picture into the "images" folder with the same file name.
+
+The vehicle cards
+----------------
+The page has two sections: 2 Wheelers (the scooter) and 4 Wheelers (Toyota and Mazda).
+Each vehicle has its own card with its prices. The "Request" button on a card jumps to
+the booking form with that vehicle already chosen. To add a vehicle later, copy one
+<article class="vcard"> block in index.html and change the words, prices and picture.
+
+The appointment card
+--------------------
+There is no server behind the form. When a visitor fills it in, the page offers
+"Send on WhatsApp", "Send as text" and "Call us", all to +66 99 579 8101,
+with their request already written out.
