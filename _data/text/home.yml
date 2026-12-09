@@ -1,0 +1,167 @@
+# Edited in Pages CMS. *Stars* make words pink; a new line starts a new line.
+title:
+  en: KohRide — Scooter & Car Rentals, Koh Phangan
+  th: KohRide — เช่ารถมอเตอร์ไซค์และรถยนต์ เกาะพะงัน
+  ru: KohRide — аренда скутеров и автомобилей, Ко Панган
+  de: KohRide — Roller- und Autovermietung, Koh Phangan
+  he: KohRide — השכרת קטנועים ורכבים, קו פנגן
+dateline_1:
+  en: Scooter & Car Rentals
+  th: เช่ามอเตอร์ไซค์และรถยนต์
+  ru: Аренда скутеров и авто
+  de: Roller- & Autovermietung
+  he: השכרת קטנועים ורכבים
+dateline_2:
+  en: Koh Phangan · Thailand
+  th: เกาะพะงัน · ประเทศไทย
+  ru: Ко Панган · Таиланд
+  de: Koh Phangan · Thailand
+  he: קו פנגן · תאילנד
+dateline_3:
+  en: Open daily · 8AM — 8PM
+  th: เปิดทุกวัน · 08:00 – 20:00 น.
+  ru: Ежедневно · 8:00 — 20:00
+  de: Täglich · 8–20 Uhr
+  he: פתוח כל יום · 8:00–20:00
+kicker:
+  en: Scooter & car rentals · Koh Phangan
+  th: เช่ามอเตอร์ไซค์และรถยนต์ · เกาะพะงัน
+  ru: Аренда скутеров и авто · Ко Панган
+  de: Roller- & Autovermietung · Koh Phangan
+  he: השכרת קטנועים ורכבים · קו פנגן
+headline:
+  en: |-
+    Ride and Glide
+    *in Koh Phangan*
+  th: |-
+    ขับขี่สบาย
+    *ทั่วเกาะพะงัน*
+  ru: |-
+    Катайся и скользи
+    *по Ко Пангану*
+  de: |-
+    Fahren und Gleiten
+    *auf Koh Phangan*
+  he: |-
+    רוכבים וגולשים
+    *בקו פנגן*
+intro:
+  en: Yamaha NMAX scooters and Toyota and Mazda sedans — by the day, the week or the month.
+  th: สกูตเตอร์ Yamaha NMAX และรถเก๋ง Toyota และ Mazda เช่าได้รายวัน รายสัปดาห์ หรือรายเดือน
+  ru: Скутеры Yamaha NMAX и седаны Toyota и Mazda — на день, неделю или месяц.
+  de: Yamaha-NMAX-Roller und Limousinen von Toyota und Mazda — pro Tag, Woche oder Monat.
+  he: קטנועי Yamaha NMAX ומכוניות סדאן של Toyota ו-Mazda — ליום, לשבוע או לחודש.
+second_button:
+  en: See our vehicles
+  th: ดูยานพาหนะของเรา
+  ru: Наш транспорт
+  de: Unsere Fahrzeuge
+  he: לכלי הרכב שלנו
+gallery_label:
+  en: Photo gallery
+  th: แกลเลอรีภาพ
+  ru: Фотогалерея
+  de: Bildergalerie
+  he: גלריית תמונות
+band_label:
+  en: Our vehicles
+  th: ยานพาหนะของเรา
+  ru: Наш транспорт
+  de: Unsere Fahrzeuge
+  he: כלי הרכב שלנו
+band_kicker_2:
+  en: Scooters
+  th: สกูตเตอร์
+  ru: Скутеры
+  de: Roller
+  he: קטנועים
+band_line_2:
+  en: a day · Yamaha NMAX 155cc
+  th: ต่อวัน · Yamaha NMAX 155cc
+  ru: в день · Yamaha NMAX 155cc
+  de: pro Tag · Yamaha NMAX 155cc
+  he: ליום · Yamaha NMAX 155cc
+band_link_2:
+  en: See the scooter
+  th: ดูสกูตเตอร์
+  ru: Смотреть скутер
+  de: Zum Roller
+  he: לקטנוע
+band_kicker_4:
+  en: Sedans
+  th: รถเก๋ง
+  ru: Седаны
+  de: Limousinen
+  he: מכוניות סדאן
+band_line_4:
+  en: a day · Toyota or Mazda sedan
+  th: ต่อวัน · รถเก๋ง Toyota หรือ Mazda
+  ru: в день · седан Toyota или Mazda
+  de: pro Tag · Toyota oder Mazda
+  he: ליום · סדאן Toyota או Mazda
+band_link_4:
+  en: See the sedans
+  th: ดูรถเก๋ง
+  ru: Смотреть седаны
+  de: Zu den Autos
+  he: למכוניות
+a_month:
+  en: a month
+  th: ต่อเดือน
+  ru: в месяц
+  de: pro Monat
+  he: לחודש
+how_label:
+  en: How it works
+  th: ขั้นตอนการเช่า
+  ru: Как это работает
+  de: So funktioniert’s
+  he: איך זה עובד
+how_headline:
+  en: Three steps *to the road*
+  th: สามขั้นตอน *สู่ถนน*
+  ru: Три шага *до дороги*
+  de: Drei Schritte *auf die Straße*
+  he: שלושה צעדים *לכביש*
+step_1:
+  en: Choose your vehicle
+  th: เลือกรถของคุณ
+  ru: Выберите транспорт
+  de: Fahrzeug wählen
+  he: בוחרים כלי רכב
+step_1_text:
+  en: A Yamaha NMAX scooter, or a Toyota or Mazda sedan.
+  th: สกูตเตอร์ Yamaha NMAX หรือรถเก๋ง Toyota หรือ Mazda
+  ru: Скутер Yamaha NMAX или седан Toyota или Mazda.
+  de: Ein Yamaha-NMAX-Roller oder eine Limousine von Toyota oder Mazda.
+  he: קטנוע Yamaha NMAX, או סדאן של Toyota או Mazda.
+step_2:
+  en: Request an appointment
+  th: ขอนัดหมาย
+  ru: Оставьте заявку
+  de: Termin anfragen
+  he: מבקשים תור
+step_2_text:
+  en: Fill in the booking card, or message us on WhatsApp between 8AM and 8PM.
+  th: กรอกบัตรจอง หรือทักเราทาง WhatsApp ระหว่าง 08:00 – 20:00 น.
+  ru: Заполните карточку бронирования или напишите нам в WhatsApp с 8:00 до 20:00.
+  de: Füllen Sie die Buchungskarte aus oder schreiben Sie uns zwischen 8 und 20 Uhr auf WhatsApp.
+  he: ממלאים את כרטיס ההזמנה, או שולחים לנו הודעה בוואטסאפ בין 8:00 ל-20:00.
+step_3:
+  en: Collect and ride
+  th: รับรถแล้วออกเดินทาง
+  ru: Заберите и катайтесь
+  de: Abholen und losfahren
+  he: אוספים ויוצאים לדרך
+step_3_text:
+  en: Bring a copy of your ID and the deposit, and pick up at our office between Thong Sala and Ban Tai.
+  th: นำสำเนาบัตรประจำตัวและเงินมัดจำมาด้วย แล้วรับรถที่สำนักงานของเรา ระหว่างท้องศาลาและบ้านใต้
+  ru: Возьмите копию документа и залог — и заберите транспорт в нашем офисе между Тонг Салой и Бан Таем.
+  de: Bringen Sie eine Ausweiskopie und die Kaution mit und holen Sie das Fahrzeug in unserem Büro zwischen Thong Sala und Ban Tai ab.
+  he: מביאים צילום של תעודה מזהה ואת הפיקדון, ואוספים מהמשרד שלנו בין תונג סאלה לבאן טאי.
+description:
+  en: KohRide rents Yamaha NMAX scooters and Toyota and Mazda sedans on Koh Phangan, Thailand. Open 8AM–8PM. WhatsApp +66 99 579 8101.
+  th: ''
+  ru: ''
+  de: ''
+  he: ''

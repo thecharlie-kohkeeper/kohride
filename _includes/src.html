@@ -1,0 +1,3 @@
+{%- comment -%} Turns an image path from the CMS (/images/x.jpg) or from us (images/x.jpg) into images/x.jpg. {%- endcomment -%}
+{%- assign c = img | slice: 0 -%}
+{%- if c == "/" -%}{%- assign src = img | slice: 1, 400 -%}{%- else -%}{%- assign src = img -%}{%- endif -%}

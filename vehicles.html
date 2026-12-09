@@ -1,148 +1,52 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="title.veh">Vehicles — KohRide</title>
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="Yamaha NMAX scooters and Toyota and Mazda sedans to rent on Koh Phangan, by the day, the week or the month.">
-<meta property="og:title" content="Vehicles — KohRide">
-<meta property="og:description" content="Scooter &amp; car rentals on Koh Phangan, Thailand.">
-<meta property="og:image" content="images/cover-scooter.jpg">
-<meta name="theme-color" content="#0D0D0D">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Jost:wght@300;400;500;600;700&amp;family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;family=Noto+Sans+Hebrew:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
-<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-loaded')},3500);</script>
-</head>
-<body data-page="vehicles">
-
-<div class="wipe" aria-hidden="true"></div>
-
-<header class="site-head" id="siteHead">
-  <a href="index.html" class="logo" aria-label="KohRide — home"><span class="logo-main">KohRide</span><span class="logo-sub" data-i18n="head.sub">Koh Phangan</span></a>
-  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.label">
-    <a href="index.html" class="tab" data-i18n="nav.home">Home</a>
-    <a href="vehicles.html" class="tab active" aria-current="page" data-i18n="nav.vehicles">Vehicles</a>
-    <a href="book.html" class="tab" data-i18n="nav.book">Book</a>
-    <a href="qa.html" class="tab" data-i18n="nav.qa">Q&amp;A</a>
-  </nav>
-  <div class="lang" id="lang"></div>
-</header>
-
-<main id="top">
-
+---
+layout: page
+key: vehicles
+---
+{%- assign twos = site.data.vehicles | where: "type", "two" -%}
+{%- assign fours = site.data.vehicles | where: "type", "four" -%}
+{%- assign n = 0 -%}
   <section class="page-hero ink" data-tone="dark" aria-labelledby="veh-title">
-    <div class="runhead runhead--dark"><span>KohRide</span><span data-i18n="nav.vehicles">Vehicles</span></div>
-    <p class="caps hero-kicker" data-i18n="veh.kicker">Scooter &amp; car rentals</p>
-    <h1 class="hed hero-hed" id="veh-title" data-i18n="veh.hed">Our <em>vehicles</em></h1>
-    <p class="lede" data-i18n="veh.lede">Two wheels or four — by the day, the week or the month.</p>
-    <nav class="jump" aria-label="Vehicle types" data-i18n-aria="veh.jump">
-      <a href="#two-wheelers" class="btn-pill btn-pill--line"><span data-i18n="band.h1">2 Wheelers</span></a>
-      <a href="#four-wheelers" class="btn-pill btn-pill--line"><span data-i18n="band.h2">4 Wheelers</span></a>
+    <div class="runhead runhead--dark"><span>KohRide</span><span data-i18n="common.nav_vehicles">{% assign k = "common.nav_vehicles" %}{% include t.html %}</span></div>
+    <p class="caps hero-kicker" data-i18n="vehicles.kicker">{% assign k = "vehicles.kicker" %}{% include t.html %}</p>
+    <h1 class="hed hero-hed" id="veh-title" data-i18n="vehicles.headline">{% assign k = "vehicles.headline" %}{% include t.html %}</h1>
+    <p class="lede" data-i18n="vehicles.intro">{% assign k = "vehicles.intro" %}{% include t.html %}</p>
+    <nav class="jump" aria-label="{% assign k = "vehicles.jump_label" %}{% include t.html %}" data-i18n-aria="vehicles.jump_label">
+      {% if twos.size > 0 %}<a href="#two-wheelers" class="btn-pill btn-pill--line"><span data-i18n="common.two_wheelers">{% assign k = "common.two_wheelers" %}{% include t.html %}</span></a>{% endif %}
+      {% if fours.size > 0 %}<a href="#four-wheelers" class="btn-pill btn-pill--line"><span data-i18n="common.four_wheelers">{% assign k = "common.four_wheelers" %}{% include t.html %}</span></a>{% endif %}
     </nav>
   </section>
-
+{% if twos.size > 0 %}
   <section class="wheels paper" id="two-wheelers" data-tone="light" aria-labelledby="two-title">
-    <div class="runhead"><span data-i18n="band.run">The rentals</span><span>I · <span data-i18n="band.h1">2 Wheelers</span></span></div>
+    <div class="runhead"><span data-i18n="common.the_rentals">{% assign k = "common.the_rentals" %}{% include t.html %}</span><span>I · <span data-i18n="common.two_wheelers">{% assign k = "common.two_wheelers" %}{% include t.html %}</span></span></div>
     <div class="wheels-grid">
       <header class="wheels-head">
         <span class="roman roman--xl">I</span>
-        <h2 class="hed" id="two-title"><em data-i18n="band.h1">2 Wheelers</em></h2>
-        <p class="lede" data-i18n="two.lede">One scooter, three ways to rent it: by the day, the week or the month.</p>
+        <h2 class="hed" id="two-title"><em data-i18n="common.two_wheelers">{% assign k = "common.two_wheelers" %}{% include t.html %}</em></h2>
+        <p class="lede" data-i18n="vehicles.two_intro">{% assign k = "vehicles.two_intro" %}{% include t.html %}</p>
       </header>
-      <div class="vcards vcards--solo">
-    <article class="vcard">
-      <div class="vcard-stage">
-        <picture><source type="image/webp" srcset="images/nmax-cutout.webp"><img src="images/nmax-cutout.png" alt="Yamaha NMAX 155 scooter, white" width="1400" height="1401" loading="lazy"></picture>
-        <span class="car-shadow" aria-hidden="true"></span>
-        <span class="vcard-no">01</span>
-      </div>
-      <div class="vcard-body">
-        <p class="caps vcard-kind" data-i18n="v1.kind">Scooter · Automatic</p>
-        <h3><em>Yamaha NMAX</em> 155cc</h3>
-        <p class="vcard-desc" data-i18n="v1.desc">The automatic scooter — the easy way around the island.</p>
-        <dl class="vcard-prices">
-          <div><dt data-i18n="p.day">Day</dt><dd>THB 500</dd></div>
-          <div><dt data-i18n="p.week">Week</dt><dd>THB 3,000</dd></div>
-          <div><dt data-i18n="p.month">Month</dt><dd>THB 9,000</dd></div>
-        </dl>
-        <a class="vcard-cta" href="book.html?v=nmax"><span data-i18n="v1.cta">Request this scooter</span> <span class="arr" aria-hidden="true">→</span></a>
-        <p class="credit">Photo · <a href="https://commons.wikimedia.org/wiki/File:2025_Yamaha_NMAX_155_Standard.jpg" target="_blank" rel="noopener">Chanokchon</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original</p>
-      </div>
-    </article>
+      <div class="vcards{% if twos.size == 1 %} vcards--solo{% endif %}">
+{%- for veh in twos %}{% assign n = n | plus: 1 %}
+{% include vcard.html %}
+{%- endfor %}
       </div>
     </div>
   </section>
-
+{% endif %}
+{% if fours.size > 0 %}
   <section class="wheels ink" id="four-wheelers" data-tone="dark" aria-labelledby="four-title">
-    <div class="runhead runhead--dark"><span data-i18n="band.run">The rentals</span><span>II · <span data-i18n="band.h2">4 Wheelers</span></span></div>
+    <div class="runhead runhead--dark"><span data-i18n="common.the_rentals">{% assign k = "common.the_rentals" %}{% include t.html %}</span><span>{% if twos.size > 0 %}II{% else %}I{% endif %} · <span data-i18n="common.four_wheelers">{% assign k = "common.four_wheelers" %}{% include t.html %}</span></span></div>
     <div class="wheels-grid">
       <header class="wheels-head">
-        <span class="roman roman--xl">II</span>
-        <h2 class="hed" id="four-title"><em data-i18n="band.h2">4 Wheelers</em></h2>
-        <p class="lede" data-i18n="four.lede">Two sedans, one price. 2014 to 2018 models, by the day, the week or the month.</p>
+        <span class="roman roman--xl">{% if twos.size > 0 %}II{% else %}I{% endif %}</span>
+        <h2 class="hed" id="four-title"><em data-i18n="common.four_wheelers">{% assign k = "common.four_wheelers" %}{% include t.html %}</em></h2>
+        <p class="lede" data-i18n="vehicles.four_intro">{% assign k = "vehicles.four_intro" %}{% include t.html %}</p>
       </header>
-      <div class="vcards">
-    <article class="vcard">
-      <div class="vcard-stage">
-        <picture><source type="image/webp" srcset="images/toyota-cutout.webp"><img src="images/toyota-cutout.png" alt="Toyota Corolla Altis sedan, white" width="1800" height="1089" loading="lazy"></picture>
-        <span class="car-shadow" aria-hidden="true"></span>
-        <span class="vcard-no">02</span>
-      </div>
-      <div class="vcard-body">
-        <p class="caps vcard-kind" data-i18n="v2.kind">Sedan · 2014–2018 models</p>
-        <h3><em>Toyota</em> Corolla Altis</h3>
-        <p class="vcard-desc" data-i18n="v2.desc">Four doors and room for the bags, for the days two wheels won’t do.</p>
-        <dl class="vcard-prices">
-          <div><dt data-i18n="p.day">Day</dt><dd>THB 1,200</dd></div>
-          <div><dt data-i18n="p.week">Week</dt><dd>THB 5,000</dd></div>
-          <div><dt data-i18n="p.month">Month</dt><dd>THB 12,000</dd></div>
-        </dl>
-        <a class="vcard-cta" href="book.html?v=toyota"><span data-i18n="v2.cta">Request the Toyota</span> <span class="arr" aria-hidden="true">→</span></a>
-        <p class="credit">Photo · <a href="https://commons.wikimedia.org/wiki/File:2016_Toyota_Corolla_Altis_2.0_V_in_White_Pearl_Crystal_Shine,_front_right.jpg" target="_blank" rel="noopener">Ethan Llamas</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original</p>
-      </div>
-    </article>
-    <article class="vcard">
-      <div class="vcard-stage">
-        <picture><source type="image/webp" srcset="images/mazda-cutout.webp"><img src="images/mazda-cutout.png" alt="Mazda2 sedan, red, seen from the back" width="1800" height="932" loading="lazy"></picture>
-        <span class="car-shadow" aria-hidden="true"></span>
-        <span class="vcard-no">03</span>
-      </div>
-      <div class="vcard-body">
-        <p class="caps vcard-kind" data-i18n="v2.kind">Sedan · 2014–2018 models</p>
-        <h3><em>Mazda2</em> sedan</h3>
-        <p class="vcard-desc" data-i18n="v3.desc">A compact four-door for island errands and runs to the pier.</p>
-        <dl class="vcard-prices">
-          <div><dt data-i18n="p.day">Day</dt><dd>THB 1,200</dd></div>
-          <div><dt data-i18n="p.week">Week</dt><dd>THB 5,000</dd></div>
-          <div><dt data-i18n="p.month">Month</dt><dd>THB 12,000</dd></div>
-        </dl>
-        <a class="vcard-cta" href="book.html?v=mazda"><span data-i18n="v3.cta">Request the Mazda</span> <span class="arr" aria-hidden="true">→</span></a>
-        <p class="credit">Photo · <a href="https://commons.wikimedia.org/wiki/File:2017_Mazda2_(DL)_1.5_Standard_sedan_(2017-11-29).jpg" target="_blank" rel="noopener">EurovisionNim</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original</p>
-      </div>
-    </article>
+      <div class="vcards{% if fours.size == 1 %} vcards--solo{% endif %}">
+{%- for veh in fours %}{% assign n = n | plus: 1 %}
+{% include vcard.html %}
+{%- endfor %}
       </div>
     </div>
-    <p class="cars-note caps" data-i18n="cars.note">Pictures show the models we rent, not our own vehicles</p>
+    <p class="cars-note caps" data-i18n="vehicles.photo_note">{% assign k = "vehicles.photo_note" %}{% include t.html %}</p>
   </section>
-</main>
-
-<footer class="site-foot ink" data-tone="dark">
-  <div class="foot-cols">
-    <div><span class="caps" data-i18n="foot.call">WhatsApp</span><a href="https://wa.me/66995798101" target="_blank" rel="noopener" dir="ltr">+66 99 579 8101</a></div>
-    <div><span class="caps" data-i18n="foot.hours">Hours</span><span data-i18n="foot.hours.v">8AM — 8PM</span></div>
-    <div><span class="caps" data-i18n="foot.where">Where</span><span data-i18n="foot.where.v">Koh Phangan, Thailand</span></div>
-    <div><span class="caps" data-i18n="foot.what">What</span><span data-i18n="foot.what.v">Scooter &amp; car rentals</span></div>
-  </div>
-  <p class="foot-name foot-slogan" data-i18n="foot.slogan">The whole island,<br><em>yours to ride.</em></p>
-  <div class="foot-base caps"><span>© <span class="js-year">2026</span> KohRide · Unlimited Services Co.</span><span data-i18n="foot.place">Koh Phangan · Thailand</span><a href="#top"><span data-i18n="foot.top">Back to top</span> ↑</a></div>
-</footer>
-
-<script src="i18n.js?v=3"></script>
-<script src="script.js?v=3"></script>
-</body>
-</html>
+{% endif %}

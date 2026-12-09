@@ -1,0 +1,26 @@
+# Home page gallery. Edited in Pages CMS → Gallery.
+- image: images/cover-scooter.jpg
+  image_webp: ''
+  alt: A scooter parked with a helmet resting on it
+  label: Koh Phangan
+  style: photo
+- image: images/nmax-cutout.png
+  image_webp: images/nmax-cutout.webp
+  alt: Yamaha NMAX 155cc scooter
+  label: Yamaha NMAX 155cc
+  style: cutout
+- image: images/island-beach.jpg
+  image_webp: ''
+  alt: A sandy beach beneath a forested hill on Koh Phangan
+  label: Koh Phangan
+  style: photo
+- image: images/toyota-cutout.png
+  image_webp: images/toyota-cutout.webp
+  alt: Toyota Corolla Altis sedan
+  label: Toyota Corolla Altis
+  style: cutout
+- image: images/mazda-cutout.png
+  image_webp: images/mazda-cutout.webp
+  alt: Mazda2 sedan
+  label: Mazda2
+  style: cutout

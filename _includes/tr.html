@@ -1,0 +1,24 @@
+{%- comment -%}
+  Formats one text (s) for language (lang):
+  *stars* become pink, a new line becomes a line break,
+  {whatsapp} becomes the WhatsApp link, {map} the Google Maps link,
+  and {nmax.day} etc. become that vehicle's price.
+{%- endcomment -%}
+{%- assign s = s | default: "" | strip -%}
+{%- assign parts = s | split: "*" -%}
+{%- capture out -%}{%- for p in parts -%}{%- assign m = forloop.index | modulo: 2 -%}{%- if m == 0 -%}<em>{{ p }}</em>{%- else -%}{{ p }}{%- endif -%}{%- endfor -%}{%- endcapture -%}
+{%- assign out = out | newline_to_br -%}
+{%- if out contains "{" -%}
+{%- assign S = site.data.settings -%}
+{%- capture walink -%}<a href="https://wa.me/{{ S.whatsapp_number }}" target="_blank" rel="noopener" dir="ltr">{{ S.whatsapp_display }}</a>{%- endcapture -%}
+{%- assign maplabel = site.data.text.common.map_open[lang] | default: site.data.text.common.map_open.en -%}
+{%- capture maplink -%}<a href="https://www.google.com/maps/search/?api=1&amp;query={{ S.map_latitude }},{{ S.map_longitude }}" target="_blank" rel="noopener" class="maps-inline"><svg class="pin-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.5" fill="currentColor"/></svg>{{ maplabel }}</a> <span dir="ltr">({{ S.map_latitude }}, {{ S.map_longitude }})</span>{%- endcapture -%}
+{%- assign out = out | replace: "{whatsapp}", walink | replace: "{map}", maplink -%}
+{%- for veh in site.data.vehicles -%}
+{%- assign t1 = "{" | append: veh.id | append: ".day}" -%}
+{%- assign t2 = "{" | append: veh.id | append: ".week}" -%}
+{%- assign t3 = "{" | append: veh.id | append: ".month}" -%}
+{%- assign out = out | replace: t1, veh.price_day | replace: t2, veh.price_week | replace: t3, veh.price_month -%}
+{%- endfor -%}
+{%- endif -%}
+{{- out -}}

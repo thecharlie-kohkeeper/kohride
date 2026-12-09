@@ -1,0 +1,21 @@
+{%- comment -%} One vehicle card. Needs: veh (the vehicle), n (its number). {%- endcomment -%}
+{%- assign img = veh.image -%}{%- include src.html -%}{%- assign main = src -%}
+    <article class="vcard">
+      <div class="vcard-stage">
+        {% if veh.image_webp and veh.image_webp != "" %}{% assign img = veh.image_webp %}{% include src.html %}<picture><source type="image/webp" srcset="{{ src }}"><img src="{{ main }}" alt="{{ veh.alt | escape }}" loading="lazy"></picture>{% else %}<picture><img src="{{ main }}" alt="{{ veh.alt | escape }}" loading="lazy"></picture>{% endif %}
+        <span class="car-shadow" aria-hidden="true"></span>
+        <span class="vcard-no">{% if n < 10 %}0{% endif %}{{ n }}</span>
+      </div>
+      <div class="vcard-body">
+        <p class="caps vcard-kind" data-i18n="vehicle.{{ veh.id }}.kind">{% assign s = veh.kind.en %}{% assign lang = "en" %}{% include tr.html %}</p>
+        <h3><em>{{ veh.brand }}</em> {{ veh.model }}</h3>
+        <p class="vcard-desc" data-i18n="vehicle.{{ veh.id }}.description">{% assign s = veh.description.en %}{% assign lang = "en" %}{% include tr.html %}</p>
+        <dl class="vcard-prices">
+          <div><dt data-i18n="common.price_day">{% assign k = "common.price_day" %}{% include t.html %}</dt><dd>THB {{ veh.price_day }}</dd></div>
+          <div><dt data-i18n="common.price_week">{% assign k = "common.price_week" %}{% include t.html %}</dt><dd>THB {{ veh.price_week }}</dd></div>
+          <div><dt data-i18n="common.price_month">{% assign k = "common.price_month" %}{% include t.html %}</dt><dd>THB {{ veh.price_month }}</dd></div>
+        </dl>
+        <a class="vcard-cta" href="book.html?v={{ veh.id }}"><span data-i18n="vehicle.{{ veh.id }}.button">{% assign s = veh.button.en %}{% assign lang = "en" %}{% include tr.html %}</span> <span class="arr" aria-hidden="true">→</span></a>
+        {% if veh.credit and veh.credit != "" %}<p class="credit">{{ veh.credit }}</p>{% endif %}
+      </div>
+    </article>

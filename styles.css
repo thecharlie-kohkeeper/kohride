@@ -636,3 +636,10 @@ a[href^="tel:"]{white-space:nowrap}
 html:is([lang="th"],[lang="he"]){--f-serif:var(--f-sans)}
 html:is([lang="th"],[lang="he"]) :is(.hed,.cover-hed,.hero-hed,.half-hed,.step h3,.qa-card h3,.foot-slogan,.vcard h3){font-weight:500}
 .qa-card .q{direction:ltr;unicode-bidi:isolate}
+
+/* ---------- Booking card: privacy line, spam trap ---------- */
+.privacy{margin-top:12px;font-size:12px;line-height:1.45;color:var(--graphite);text-align:center}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
+.btn[disabled]{opacity:.6;cursor:wait}
+.stars .off{color:rgba(13,13,13,.18)}
+.hp input{width:1px;height:1px;padding:0;border:0}

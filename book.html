@@ -1,51 +1,19 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="title.book">Book — KohRide</title>
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="Request an appointment to rent a scooter or a sedan on Koh Phangan. Open 8AM–8PM.">
-<meta property="og:title" content="Book — KohRide">
-<meta property="og:description" content="Scooter &amp; car rentals on Koh Phangan, Thailand.">
-<meta property="og:image" content="images/cover-scooter.jpg">
-<meta name="theme-color" content="#0D0D0D">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Jost:wght@300;400;500;600;700&amp;family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;family=Noto+Sans+Hebrew:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
-<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-loaded')},3500);</script>
-</head>
-<body data-page="book">
-
-<div class="wipe" aria-hidden="true"></div>
-
-<header class="site-head" id="siteHead">
-  <a href="index.html" class="logo" aria-label="KohRide — home"><span class="logo-main">KohRide</span><span class="logo-sub" data-i18n="head.sub">Koh Phangan</span></a>
-  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.label">
-    <a href="index.html" class="tab" data-i18n="nav.home">Home</a>
-    <a href="vehicles.html" class="tab" data-i18n="nav.vehicles">Vehicles</a>
-    <a href="book.html" class="tab active" aria-current="page" data-i18n="nav.book">Book</a>
-    <a href="qa.html" class="tab" data-i18n="nav.qa">Q&amp;A</a>
-  </nav>
-  <div class="lang" id="lang"></div>
-</header>
-
-<main id="top">
-
+---
+layout: page
+key: book
+---
+{%- assign S = site.data.settings -%}
   <section class="booking ink" id="booking" data-tone="dark" aria-labelledby="book-title">
-    <div class="runhead runhead--dark"><span>KohRide</span><span data-i18n="nav.book">Book</span></div>
+    <div class="runhead runhead--dark"><span>KohRide</span><span data-i18n="common.nav_book">{% assign k = "common.nav_book" %}{% include t.html %}</span></div>
     <header class="sec-head sec-head--dark">
-      <p class="caps hero-kicker" data-i18n="book.kicker">Booking</p>
-      <h1 class="hed hero-hed" id="book-title"><em data-i18n="book.hed">Request an appointment</em></h1>
-      <p class="lede" data-i18n="book.lede">Fill in the card, or message us on WhatsApp at <a href="https://wa.me/66995798101" target="_blank" rel="noopener" dir="ltr">+66 99 579 8101</a>. 8AM to 8PM.</p>
+      <p class="caps hero-kicker" data-i18n="book.kicker">{% assign k = "book.kicker" %}{% include t.html %}</p>
+      <h1 class="hed hero-hed" id="book-title" data-i18n="book.headline">{% assign k = "book.headline" %}{% include t.html %}</h1>
+      <p class="lede" data-i18n="book.intro">{% assign k = "book.intro" %}{% include t.html %}</p>
     </header>
 
-  <div class="book-grid">
+    <div class="book-grid">
     <figure class="map rise">
-      <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=9.706863,100.014953" target="_blank" rel="noopener" aria-label="Open our office in Google Maps (9.706863, 100.014953)" data-i18n-aria="map.aria">
+      <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query={{ S.map_latitude }},{{ S.map_longitude }}" target="_blank" rel="noopener" aria-label="{% assign k = "book.map_label" %}{% include t.html %}" data-i18n-aria="book.map_label">
       <svg viewBox="0 0 420 380" role="img" aria-label="Hand-drawn map of Koh Phangan, with our office between Thong Sala and Ban Tai">
         <defs>
           <pattern id="waves" width="24" height="10" patternUnits="userSpaceOnUse">
@@ -70,72 +38,60 @@
           <circle r="5" fill="#E9D3CC"/>
         </g>
         <text x="200" y="262" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="13" fill="#E9D3CC">KohRide</text>
-        <text x="200" y="274" text-anchor="middle" font-family="Jost, sans-serif" font-size="7.5" letter-spacing="1.5" fill="#E9D3CC" opacity=".8" data-i18n="map.office">OUR OFFICE</text>
+        <text x="200" y="274" text-anchor="middle" font-family="Jost, sans-serif" font-size="7.5" letter-spacing="1.5" fill="#E9D3CC" opacity=".8" data-i18n="book.map_office">{% assign k = "book.map_office" %}{% include t.html %}</text>
         <g transform="translate(40 52)" fill="none" stroke="#C8B49A" stroke-width="1">
           <path d="M0 -18 L5 0 L0 18 L-5 0 Z"/>
           <text y="-24" text-anchor="middle" font-family="Jost, sans-serif" font-weight="300" font-size="14" fill="#C8B49A" stroke="none">N</text>
         </g>
-        <text x="20" y="368" font-family="Cormorant Garamond, Georgia, serif" font-size="12" fill="#C8B49A" opacity=".8" data-i18n="map.gulf">Gulf of Thailand — not to scale</text>
+        <text x="20" y="368" font-family="Cormorant Garamond, Georgia, serif" font-size="12" fill="#C8B49A" opacity=".8" data-i18n="book.map_gulf">{% assign k = "book.map_gulf" %}{% include t.html %}</text>
       </svg>
       </a>
-      <figcaption><span class="caps" data-i18n="map.find">Find us</span><a class="map-go caps" href="https://www.google.com/maps/search/?api=1&amp;query=9.706863,100.014953" target="_blank" rel="noopener"><svg class="pin-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.5" fill="currentColor"/></svg><span dir="ltr">9.706863° N, 100.014953° E</span> · <span data-i18n="map.open">Open in Google Maps</span> <span class="arr" aria-hidden="true">→</span></a></figcaption>
+      <figcaption><span class="caps" data-i18n="book.map_find">{% assign k = "book.map_find" %}{% include t.html %}</span><a class="map-go caps" href="https://www.google.com/maps/search/?api=1&amp;query={{ S.map_latitude }},{{ S.map_longitude }}" target="_blank" rel="noopener"><svg class="pin-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.5" fill="currentColor"/></svg><span dir="ltr">{{ S.map_latitude }}° N, {{ S.map_longitude }}° E</span> · <span data-i18n="common.map_open">{% assign k = "common.map_open" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></a></figcaption>
     </figure>
 
     <div class="card-wrap rise">
-      <form class="appt-card" id="apptForm" novalidate>
+      <form class="appt-card" id="apptForm" novalidate data-sheet="{{ S.booking_sheet_url }}" data-wa="{{ S.whatsapp_number }}">
         <div class="card-top">
           <span class="logo-sm">KohRide</span>
-          <span class="caps" data-i18n="f.card">Appointment card</span>
+          <span class="caps" data-i18n="book.card_title">{% assign k = "book.card_title" %}{% include t.html %}</span>
         </div>
-        <label class="field"><span class="caps" data-i18n="f.name">Name</span><input type="text" name="name" autocomplete="name" required></label>
-        <label class="field"><span class="caps" data-i18n="f.phone">Phone or WhatsApp</span><input type="tel" name="phone" autocomplete="tel" required></label>
-        <label class="field"><span class="caps" data-i18n="f.service">Vehicle</span>
+        <label class="field"><span class="caps" data-i18n="book.name">{% assign k = "book.name" %}{% include t.html %}</span><input type="text" name="name" autocomplete="name" required></label>
+        <label class="field"><span class="caps" data-i18n="book.phone">{% assign k = "book.phone" %}{% include t.html %}</span><input type="tel" name="phone" autocomplete="tel" required></label>
+        <label class="field"><span class="caps" data-i18n="book.vehicle">{% assign k = "book.vehicle" %}{% include t.html %}</span>
           <select name="service" required>
-            <option value="" data-i18n="f.choose">Choose…</option>
-            <option>Yamaha NMAX 155cc scooter</option>
-            <option>Toyota Corolla Altis sedan</option>
-            <option>Mazda2 sedan</option>
+            <option value="" data-i18n="book.choose">{% assign k = "book.choose" %}{% include t.html %}</option>
+{%- for veh in site.data.vehicles %}
+            <option data-v="{{ veh.id }}">{{ veh.brand }} {{ veh.model }}</option>
+{%- endfor %}
           </select>
         </label>
         <div class="field-row">
-          <label class="field"><span class="caps" data-i18n="f.date">Date</span><input type="date" name="date" required></label>
-          <label class="field"><span class="caps" data-i18n="f.time">Time</span>
+          <label class="field"><span class="caps" data-i18n="book.date">{% assign k = "book.date" %}{% include t.html %}</span><input type="date" name="date" required></label>
+          <label class="field"><span class="caps" data-i18n="book.time">{% assign k = "book.time" %}{% include t.html %}</span>
             <select name="time" required>
               <option value="">—</option>
               <option>8:00 AM</option><option>9:00 AM</option><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option><option>3:00 PM</option><option>4:00 PM</option><option>5:00 PM</option><option>6:00 PM</option><option>7:00 PM</option>
             </select>
           </label>
         </div>
-        <label class="field"><span class="caps" data-i18n="f.notes">Notes</span><textarea name="notes" rows="2" placeholder="How long you need it for" data-i18n-ph="f.notes.ph"></textarea></label>
-        <button type="submit" class="btn" data-i18n="f.submit">Request appointment</button>
+        <label class="field"><span class="caps" data-i18n="book.notes">{% assign k = "book.notes" %}{% include t.html %}</span><textarea name="notes" rows="2" placeholder="{% assign k = "book.notes_hint" %}{% include t.html %}" data-i18n-ph="book.notes_hint"></textarea></label>
+        <label class="hp" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <button type="submit" class="btn" id="submitBtn" data-i18n="book.submit">{% assign k = "book.submit" %}{% include t.html %}</button>
+        <p class="privacy" data-i18n="book.privacy">{% assign k = "book.privacy" %}{% include t.html %}</p>
         <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
         <div class="sent" id="sentPanel" hidden>
-          <p class="sent-hed"><em data-i18n="f.almost">Almost done.</em></p>
-          <p data-i18n="f.send">Send your request to us in one tap:</p>
+          <p class="sent-hed" id="sentHed" data-i18n="book.almost">{% assign k = "book.almost" %}{% include t.html %}</p>
+          <p class="sent-hed" id="thanksHed" data-i18n="book.thanks_title" hidden>{% assign k = "book.thanks_title" %}{% include t.html %}</p>
+          <p id="sentLine" data-i18n="book.send_line">{% assign k = "book.send_line" %}{% include t.html %}</p>
+          <p id="thanksLine" data-i18n="book.thanks_text" hidden>{% assign k = "book.thanks_text" %}{% include t.html %}</p>
+          <p id="errorLine" data-i18n="book.error_text" hidden>{% assign k = "book.error_text" %}{% include t.html %}</p>
           <div class="sent-actions">
-            <a class="btn btn--ghost" id="waLink" href="#" target="_blank" rel="noopener" data-i18n="f.wa">Send on WhatsApp</a>
-            <a class="btn btn--ghost" id="smsLink" href="#" data-i18n="f.sms">Send as text</a>
+            <a class="btn btn--ghost" id="waLink" href="#" target="_blank" rel="noopener" data-i18n="book.send_whatsapp">{% assign k = "book.send_whatsapp" %}{% include t.html %}</a>
+            <a class="btn btn--ghost" id="smsLink" href="#" data-i18n="book.send_sms">{% assign k = "book.send_sms" %}{% include t.html %}</a>
           </div>
         </div>
-        <span class="card-no"><span data-i18n="f.no">No.</span> <span id="cardNo">0001</span></span>
+        <span class="card-no"><span data-i18n="book.card_no">{% assign k = "book.card_no" %}{% include t.html %}</span> <span id="cardNo">0001</span></span>
       </form>
     </div>
-  </div>
+    </div>
   </section>
-</main>
-
-<footer class="site-foot ink" data-tone="dark">
-  <div class="foot-cols">
-    <div><span class="caps" data-i18n="foot.call">WhatsApp</span><a href="https://wa.me/66995798101" target="_blank" rel="noopener" dir="ltr">+66 99 579 8101</a></div>
-    <div><span class="caps" data-i18n="foot.hours">Hours</span><span data-i18n="foot.hours.v">8AM — 8PM</span></div>
-    <div><span class="caps" data-i18n="foot.where">Where</span><span data-i18n="foot.where.v">Koh Phangan, Thailand</span></div>
-    <div><span class="caps" data-i18n="foot.what">What</span><span data-i18n="foot.what.v">Scooter &amp; car rentals</span></div>
-  </div>
-  <p class="foot-name foot-slogan" data-i18n="foot.slogan">The whole island,<br><em>yours to ride.</em></p>
-  <div class="foot-base caps"><span>© <span class="js-year">2026</span> KohRide · Unlimited Services Co.</span><span data-i18n="foot.place">Koh Phangan · Thailand</span><a href="#top"><span data-i18n="foot.top">Back to top</span> ↑</a></div>
-</footer>
-
-<script src="i18n.js?v=3"></script>
-<script src="script.js?v=3"></script>
-</body>
-</html>

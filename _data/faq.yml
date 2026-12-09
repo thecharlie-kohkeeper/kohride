@@ -1,0 +1,73 @@
+# Questions and answers. Edited in Pages CMS → Q&A.
+- question:
+    en: How do I book?
+    th: จองอย่างไร?
+    ru: Как забронировать?
+    de: Wie buche ich?
+    he: איך מזמינים?
+  answer:
+    en: Request an appointment on our booking page, or message us on WhatsApp at {whatsapp}. We answer between 8AM and 8PM.
+    th: ขอนัดหมายได้ที่หน้าจอง หรือทักเราทาง WhatsApp {whatsapp} เราตอบระหว่าง 08:00 – 20:00 น.
+    ru: 'Оставьте заявку на странице бронирования или напишите нам в WhatsApp: {whatsapp}. Мы на связи с 8:00 до 20:00.'
+    de: 'Fragen Sie einen Termin auf unserer Buchungsseite an oder schreiben Sie uns auf WhatsApp: {whatsapp}. Wir sind von 8 bis 20 Uhr erreichbar.'
+    he: בקשו תור בעמוד ההזמנה, או שלחו לנו הודעה בוואטסאפ {whatsapp}. אנחנו זמינים בין 8:00 ל-20:00.
+- question:
+    en: What does a rental cost?
+    th: ค่าเช่าเท่าไร?
+    ru: Сколько стоит аренда?
+    de: Was kostet die Miete?
+    he: כמה עולה השכרה?
+  answer:
+    en: A Yamaha NMAX scooter is THB {nmax.day} a day, THB {nmax.week} a week or THB {nmax.month} a month. A Toyota sedan or Mazda is THB {toyota.day} a day, THB {toyota.week} a week or THB {toyota.month} a month.
+    th: สกูตเตอร์ Yamaha NMAX วันละ {nmax.day} บาท สัปดาห์ละ {nmax.week} บาท หรือเดือนละ {nmax.month} บาท รถเก๋ง Toyota หรือ Mazda วันละ {toyota.day} บาท สัปดาห์ละ {toyota.week} บาท หรือเดือนละ {toyota.month} บาท
+    ru: Скутер Yamaha NMAX — {nmax.day} бат в день, {nmax.week} бат в неделю или {nmax.month} бат в месяц. Седан Toyota или Mazda — {toyota.day} бат в день, {toyota.week} бат в неделю или {toyota.month} бат в месяц.
+    de: Ein Yamaha-NMAX-Roller kostet {nmax.day} THB pro Tag, {nmax.week} THB pro Woche oder {nmax.month} THB pro Monat. Eine Toyota- oder Mazda-Limousine kostet {toyota.day} THB pro Tag, {toyota.week} THB pro Woche oder {toyota.month} THB pro Monat.
+    he: קטנוע Yamaha NMAX עולה {nmax.day} באט ליום, {nmax.week} באט לשבוע או {nmax.month} באט לחודש. סדאן Toyota או Mazda עולה {toyota.day} באט ליום, {toyota.week} באט לשבוע או {toyota.month} באט לחודש.
+- question:
+    en: What can I rent?
+    th: มีรถอะไรให้เช่าบ้าง?
+    ru: Что можно арендовать?
+    de: Was kann ich mieten?
+    he: מה אפשר לשכור?
+  answer:
+    en: Yamaha NMAX 155cc scooters, Toyota sedans, and Mazdas — the cars are 2014 to 2018 models.
+    th: สกูตเตอร์ Yamaha NMAX 155cc รถเก๋ง Toyota และ Mazda — รถยนต์เป็นรุ่นปี 2014 ถึง 2018
+    ru: Скутеры Yamaha NMAX 155cc, седаны Toyota и Mazda — автомобили 2014–2018 годов выпуска.
+    de: Yamaha-NMAX-155cc-Roller sowie Limousinen von Toyota und Mazda — die Autos sind Baujahre 2014 bis 2018.
+    he: קטנועי Yamaha NMAX 155cc, מכוניות סדאן של Toyota ו-Mazda — המכוניות הן דגמי 2014 עד 2018.
+- question:
+    en: When are you open?
+    th: เปิดกี่โมง?
+    ru: Когда вы работаете?
+    de: Wann haben Sie geöffnet?
+    he: מתי אתם פתוחים?
+  answer:
+    en: From 8AM to 8PM.
+    th: ตั้งแต่ 08:00 ถึง 20:00 น.
+    ru: С 8:00 до 20:00.
+    de: Von 8 bis 20 Uhr.
+    he: בין 8:00 ל-20:00.
+- question:
+    en: What do I need to bring to rent a vehicle?
+    th: ต้องเตรียมอะไรมาเพื่อเช่ารถ?
+    ru: Что нужно для аренды?
+    de: Was muss ich zur Miete mitbringen?
+    he: מה צריך להביא כדי לשכור?
+  answer:
+    en: 'Just two things: a copy of your identification, and a deposit for the car.'
+    th: 'แค่สองอย่าง: สำเนาบัตรประจำตัว และเงินมัดจำสำหรับรถยนต์'
+    ru: 'Всего две вещи: копия документа, удостоверяющего личность, и залог за автомобиль.'
+    de: 'Nur zwei Dinge: eine Kopie Ihres Ausweises und eine Kaution für das Auto.'
+    he: 'רק שני דברים: צילום של תעודה מזהה, ופיקדון עבור המכונית.'
+- question:
+    en: Where do I collect the vehicle?
+    th: รับรถได้ที่ไหน?
+    ru: Где забрать транспорт?
+    de: Wo hole ich das Fahrzeug ab?
+    he: איפה אוספים את הרכב?
+  answer:
+    en: At our office, between Thong Sala and Ban Tai. {map}.
+    th: ที่สำนักงานของเรา ระหว่างท้องศาลาและบ้านใต้ {map}
+    ru: В нашем офисе, между Тонг Салой и Бан Таем. {map}.
+    de: In unserem Büro zwischen Thong Sala und Ban Tai. {map}.
+    he: במשרד שלנו, בין תונג סאלה לבאן טאי. {map}.

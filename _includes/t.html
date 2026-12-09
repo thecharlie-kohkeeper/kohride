@@ -1,0 +1,5 @@
+{%- comment -%} Prints the English text for key k ("file.key"), formatted. {%- endcomment -%}
+{%- assign kp = k | split: "." -%}
+{%- assign s = site.data.text[kp[0]][kp[1]].en -%}
+{%- assign lang = "en" -%}
+{%- include tr.html -%}

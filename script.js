@@ -216,21 +216,38 @@
     els.forEach(function (el) { io.observe(el); });
   }
 
-  /* ---------- The appointment card (Book page) ---------- */
+  /* ---------- The appointment card (Book page) ----------
+     If a Google Sheet link is set in Pages CMS → Settings, the request is saved there
+     (and you get an email). The WhatsApp / text buttons are always offered too. */
   (function form() {
     var form = document.getElementById('apptForm');
     if (!form) return;
     var msg = document.getElementById('formMsg');
     var sent = document.getElementById('sentPanel');
-    var PHONE = '66995798101';
-    var VEHICLE = { nmax: 'Yamaha NMAX 155cc scooter', toyota: 'Toyota Corolla Altis sedan', mazda: 'Mazda2 sedan' };
+    var btn = document.getElementById('submitBtn');
+    var SHEET = form.getAttribute('data-sheet') || '';
+    var PHONE = form.getAttribute('data-wa') || '66995798101';
+    var show = function (id, yes) { var el = document.getElementById(id); if (el) el.hidden = !yes; };
+
+    // "Request this …" on the Vehicles page opens this page with ?v=<vehicle>
     var q = new URLSearchParams(location.search).get('v');
-    if (q && VEHICLE[q]) form.service.value = VEHICLE[q];
+    if (q) {
+      var opt = form.querySelector('option[data-v="' + q.replace(/[^a-z0-9_-]/gi, '') + '"]');
+      if (opt) form.service.value = opt.value;
+    }
 
     var date = form.querySelector('[name=date]');
     var d0 = new Date();
     date.min = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
-    document.getElementById('cardNo').textContent = String(Math.floor(Math.random() * 9000) + 1000);
+    var cardNo = String(Math.floor(Math.random() * 9000) + 1000);
+    document.getElementById('cardNo').textContent = cardNo;
+
+    function panel(kind) {           // kind: 'manual' | 'thanks' | 'error'
+      show('sentHed', kind !== 'thanks'); show('thanksHed', kind === 'thanks');
+      show('sentLine', kind === 'manual'); show('thanksLine', kind === 'thanks'); show('errorLine', kind === 'error');
+      sent.hidden = false;
+      sent.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
+    }
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -242,7 +259,7 @@
         if (bad) missing.push(field.querySelector('.caps').textContent.toLocaleLowerCase(current));
       });
       if (missing.length) {
-        msg.textContent = t(current, 'f.missing', 'Please add your {list}.').replace('{list}', missing.join(', '));
+        msg.textContent = t(current, 'book.missing', 'Please add your {list}.').replace('{list}', missing.join(', '));
         sent.hidden = true;
         return;
       }
@@ -256,11 +273,26 @@
         'Vehicle: ' + form.service.value + '\n' +
         'Date: ' + dateText + ' at ' + form.time.value +
         (form.notes.value.trim() ? '\nNotes: ' + form.notes.value.trim() : '') +
-        (current !== 'en' ? '\nLanguage: ' + current.toUpperCase() : '');
+        (current !== 'en' ? '\nLanguage: ' + current.toUpperCase() : '') +
+        '\nCard no. ' + cardNo;
       document.getElementById('waLink').href = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text);
       document.getElementById('smsLink').href = 'sms:+' + PHONE + '?&body=' + encodeURIComponent(text);
-      sent.hidden = false;
-      sent.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
+
+      if (!SHEET) { panel('manual'); return; }
+
+      var label = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = t(current, 'book.sending', 'Sending…');
+      var body = new URLSearchParams({
+        name: form.name.value.trim(), phone: form.phone.value.trim(), vehicle: form.service.value,
+        date: form.date.value, time: form.time.value, notes: form.notes.value.trim(),
+        language: current.toUpperCase(), card: cardNo, page: location.href, website: form.website ? form.website.value : ''
+      });
+      fetch(SHEET, { method: 'POST', body: body })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { panel(res && res.ok ? 'thanks' : 'error'); if (res && res.ok) form.reset(); })
+        .catch(function () { panel('error'); })
+        .then(function () { btn.disabled = false; btn.innerHTML = label; });
     });
   })();
 

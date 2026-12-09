@@ -1,0 +1,6 @@
+# KohRide — settings for GitHub's site builder (Jekyll). You don't need to change this.
+title: KohRide
+exclude:
+  - README.md
+  - "READ ME.txt"
+  - setup

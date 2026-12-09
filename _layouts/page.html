@@ -1,0 +1,58 @@
+---
+---
+{%- assign S = site.data.settings -%}
+{%- assign ver = site.time | date: "%s" -%}
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-i18n="{{ page.key }}.title">{% assign k = page.key | append: ".title" %}{% include t.html %}</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="{{ site.data.text[page.key].description.en | escape }}">
+<meta property="og:title" content="{{ site.data.text[page.key].title.en | escape }}">
+<meta property="og:description" content="{{ site.data.text[page.key].description.en | escape }}">
+<meta property="og:image" content="images/cover-scooter.jpg">
+<meta name="theme-color" content="#0D0D0D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Jost:wght@300;400;500;600;700&amp;family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;family=Noto+Sans+Hebrew:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v={{ ver }}">
+<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-loaded')},3500);</script>
+</head>
+<body data-page="{{ page.key }}">
+
+<div class="wipe" aria-hidden="true"></div>
+
+<header class="site-head" id="siteHead">
+  <a href="index.html" class="logo" aria-label="KohRide — home"><span class="logo-main">KohRide</span><span class="logo-sub" data-i18n="common.head_sub">{% assign k = "common.head_sub" %}{% include t.html %}</span></a>
+  <nav class="tabs" aria-label="{% assign k = "common.nav_label" %}{% include t.html %}" data-i18n-aria="common.nav_label">
+    <a href="index.html" class="tab{% if page.key == 'home' %} active{% endif %}"{% if page.key == 'home' %} aria-current="page"{% endif %} data-i18n="common.nav_home">{% assign k = "common.nav_home" %}{% include t.html %}</a>
+    <a href="vehicles.html" class="tab{% if page.key == 'vehicles' %} active{% endif %}"{% if page.key == 'vehicles' %} aria-current="page"{% endif %} data-i18n="common.nav_vehicles">{% assign k = "common.nav_vehicles" %}{% include t.html %}</a>
+    <a href="book.html" class="tab{% if page.key == 'book' %} active{% endif %}"{% if page.key == 'book' %} aria-current="page"{% endif %} data-i18n="common.nav_book">{% assign k = "common.nav_book" %}{% include t.html %}</a>
+    <a href="qa.html" class="tab{% if page.key == 'qa' %} active{% endif %}"{% if page.key == 'qa' %} aria-current="page"{% endif %} data-i18n="common.nav_qa">{% assign k = "common.nav_qa" %}{% include t.html %}</a>
+  </nav>
+  <div class="lang" id="lang"></div>
+</header>
+
+<main id="top">
+{{ content }}
+</main>
+
+<footer class="site-foot ink" data-tone="dark">
+  <div class="foot-cols">
+    <div><span class="caps" data-i18n="common.foot_whatsapp">{% assign k = "common.foot_whatsapp" %}{% include t.html %}</span><a href="https://wa.me/{{ S.whatsapp_number }}" target="_blank" rel="noopener" dir="ltr">{{ S.whatsapp_display }}</a></div>
+    <div><span class="caps" data-i18n="common.foot_hours">{% assign k = "common.foot_hours" %}{% include t.html %}</span><span data-i18n="common.foot_hours_value">{% assign k = "common.foot_hours_value" %}{% include t.html %}</span></div>
+    <div><span class="caps" data-i18n="common.foot_where">{% assign k = "common.foot_where" %}{% include t.html %}</span><span data-i18n="common.foot_where_value">{% assign k = "common.foot_where_value" %}{% include t.html %}</span></div>
+    <div><span class="caps" data-i18n="common.foot_what">{% assign k = "common.foot_what" %}{% include t.html %}</span><span data-i18n="common.foot_what_value">{% assign k = "common.foot_what_value" %}{% include t.html %}</span></div>
+  </div>
+  <p class="foot-name foot-slogan" data-i18n="common.foot_slogan">{% assign k = "common.foot_slogan" %}{% include t.html %}</p>
+  <div class="foot-base caps"><span>© <span class="js-year">{{ site.time | date: "%Y" }}</span> KohRide · Unlimited Services Co.</span><span data-i18n="common.foot_place">{% assign k = "common.foot_place" %}{% include t.html %}</span><a href="#top"><span data-i18n="common.foot_top">{% assign k = "common.foot_top" %}{% include t.html %}</span> ↑</a></div>
+</footer>
+
+<script src="i18n.js?v={{ ver }}"></script>
+<script src="script.js?v={{ ver }}"></script>
+</body>
+</html>

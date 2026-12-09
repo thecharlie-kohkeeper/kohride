@@ -1,0 +1,167 @@
+# Edited in Pages CMS. *Stars* make words pink; a new line starts a new line.
+head_sub:
+  en: Koh Phangan
+  th: เกาะพะงัน
+  ru: Ко Панган
+  de: Koh Phangan
+  he: קו פנגן
+nav_label:
+  en: Pages
+  th: หน้าเว็บ
+  ru: Страницы
+  de: Seiten
+  he: עמודים
+nav_home:
+  en: Home
+  th: หน้าแรก
+  ru: Главная
+  de: Start
+  he: בית
+nav_vehicles:
+  en: Vehicles
+  th: ยานพาหนะ
+  ru: Транспорт
+  de: Fahrzeuge
+  he: כלי רכב
+nav_book:
+  en: Book
+  th: จอง
+  ru: Бронь
+  de: Buchen
+  he: הזמנה
+nav_qa:
+  en: Q&A
+  th: ถาม-ตอบ
+  ru: Вопросы
+  de: FAQ
+  he: שאלות
+book_button:
+  en: Book your ride
+  th: จองรถของคุณ
+  ru: Забронировать
+  de: Jetzt buchen
+  he: הזמינו נסיעה
+two_wheelers:
+  en: 2 Wheelers
+  th: รถ 2 ล้อ
+  ru: 2 колеса
+  de: Zweiräder
+  he: דו-גלגלי
+four_wheelers:
+  en: 4 Wheelers
+  th: รถ 4 ล้อ
+  ru: 4 колеса
+  de: Vierräder
+  he: ארבעה גלגלים
+the_rentals:
+  en: The rentals
+  th: รถให้เช่า
+  ru: Аренда
+  de: Die Mietfahrzeuge
+  he: להשכרה
+price_day:
+  en: Day
+  th: วัน
+  ru: День
+  de: Tag
+  he: יום
+price_week:
+  en: Week
+  th: สัปดาห์
+  ru: Неделя
+  de: Woche
+  he: שבוע
+price_month:
+  en: Month
+  th: เดือน
+  ru: Месяц
+  de: Monat
+  he: חודש
+sticker_from:
+  en: Rentals from
+  th: ค่าเช่าเริ่มต้น
+  ru: Аренда от
+  de: Miete ab
+  he: השכרה החל מ-
+sticker_day:
+  en: a day
+  th: ต่อวัน
+  ru: в день
+  de: pro Tag
+  he: ליום
+map_open:
+  en: Open in Google Maps
+  th: เปิดใน Google Maps
+  ru: Открыть в Google Maps
+  de: In Google Maps öffnen
+  he: פתיחה ב-Google Maps
+foot_whatsapp:
+  en: WhatsApp
+  th: WhatsApp
+  ru: WhatsApp
+  de: WhatsApp
+  he: וואטסאפ
+foot_hours:
+  en: Hours
+  th: เวลาทำการ
+  ru: Часы работы
+  de: Öffnungszeiten
+  he: שעות
+foot_hours_value:
+  en: 8AM — 8PM
+  th: 08:00 – 20:00 น.
+  ru: 8:00 — 20:00
+  de: 8–20 Uhr
+  he: 8:00–20:00
+foot_where:
+  en: Where
+  th: ที่ตั้ง
+  ru: Где
+  de: Wo
+  he: איפה
+foot_where_value:
+  en: Koh Phangan, Thailand
+  th: เกาะพะงัน ประเทศไทย
+  ru: Ко Панган, Таиланд
+  de: Koh Phangan, Thailand
+  he: קו פנגן, תאילנד
+foot_what:
+  en: What
+  th: บริการ
+  ru: Что
+  de: Was
+  he: מה
+foot_what_value:
+  en: Scooter & car rentals
+  th: เช่ามอเตอร์ไซค์และรถยนต์
+  ru: Аренда скутеров и авто
+  de: Roller- & Autovermietung
+  he: השכרת קטנועים ורכבים
+foot_slogan:
+  en: |-
+    The whole island,
+    *yours to ride.*
+  th: |-
+    ทั่วทั้งเกาะ
+    *ให้คุณได้ขับขี่*
+  ru: |-
+    Весь остров —
+    *твой маршрут.*
+  de: |-
+    Die ganze Insel,
+    *bereit für dich.*
+  he: |-
+    כל האי,
+    *שלכם לרכוב.*
+foot_place:
+  en: Koh Phangan · Thailand
+  th: เกาะพะงัน · ประเทศไทย
+  ru: Ко Панган · Таиланд
+  de: Koh Phangan · Thailand
+  he: קו פנגן · תאילנד
+foot_top:
+  en: Back to top
+  th: กลับขึ้นด้านบน
+  ru: Наверх
+  de: Nach oben
+  he: חזרה למעלה

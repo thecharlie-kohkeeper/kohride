@@ -1,0 +1,88 @@
+# The vehicles. Edited in Pages CMS → Vehicles.
+- id: nmax
+  type: two
+  brand: Yamaha NMAX
+  model: 155cc
+  image: images/nmax-cutout.png
+  image_webp: images/nmax-cutout.webp
+  alt: Yamaha NMAX 155 scooter, white
+  price_day: '500'
+  price_week: 3,000
+  price_month: 9,000
+  credit: Photo · <a href="https://commons.wikimedia.org/wiki/File:2025_Yamaha_NMAX_155_Standard.jpg" target="_blank" rel="noopener">Chanokchon</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original
+  kind:
+    en: Scooter · Automatic
+    th: สกูตเตอร์ · เกียร์ออโต้
+    ru: Скутер · Автомат
+    de: Roller · Automatik
+    he: קטנוע · אוטומטי
+  description:
+    en: The automatic scooter — the easy way around the island.
+    th: สกูตเตอร์เกียร์ออโต้ — วิธีเที่ยวรอบเกาะที่ง่ายที่สุด
+    ru: Скутер-автомат — самый простой способ объехать остров.
+    de: Der Automatikroller — die einfachste Art, die Insel zu erkunden.
+    he: הקטנוע האוטומטי — הדרך הקלה להסתובב באי.
+  button:
+    en: Request this scooter
+    th: จองสกูตเตอร์คันนี้
+    ru: Забронировать скутер
+    de: Diesen Roller anfragen
+    he: להזמנת הקטנוע
+- id: toyota
+  type: four
+  brand: Toyota
+  model: Corolla Altis
+  image: images/toyota-cutout.png
+  image_webp: images/toyota-cutout.webp
+  alt: Toyota Corolla Altis sedan, white
+  price_day: 1,200
+  price_week: 5,000
+  price_month: 12,000
+  credit: Photo · <a href="https://commons.wikimedia.org/wiki/File:2016_Toyota_Corolla_Altis_2.0_V_in_White_Pearl_Crystal_Shine,_front_right.jpg" target="_blank" rel="noopener">Ethan Llamas</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original
+  kind:
+    en: Sedan · 2014–2018 models
+    th: รถเก๋ง · รุ่นปี 2014–2018
+    ru: Седан · модели 2014–2018
+    de: Limousine · Baujahre 2014–2018
+    he: סדאן · דגמי 2014–2018
+  description:
+    en: Four doors and room for the bags, for the days two wheels won’t do.
+    th: สี่ประตู มีที่วางกระเป๋า สำหรับวันที่สองล้อไม่พอ
+    ru: Четыре двери и место для багажа — на дни, когда двух колёс мало.
+    de: Vier Türen und Platz fürs Gepäck — für Tage, an denen zwei Räder nicht reichen.
+    he: ארבע דלתות ומקום לתיקים, לימים ששני גלגלים לא מספיקים.
+  button:
+    en: Request the Toyota
+    th: จอง Toyota
+    ru: Забронировать Toyota
+    de: Den Toyota anfragen
+    he: להזמנת ה-Toyota
+- id: mazda
+  type: four
+  brand: Mazda2
+  model: sedan
+  image: images/mazda-cutout.png
+  image_webp: images/mazda-cutout.webp
+  alt: Mazda2 sedan, red, seen from the back
+  price_day: 1,200
+  price_week: 5,000
+  price_month: 12,000
+  credit: Photo · <a href="https://commons.wikimedia.org/wiki/File:2017_Mazda2_(DL)_1.5_Standard_sedan_(2017-11-29).jpg" target="_blank" rel="noopener">EurovisionNim</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original
+  kind:
+    en: Sedan · 2014–2018 models
+    th: รถเก๋ง · รุ่นปี 2014–2018
+    ru: Седан · модели 2014–2018
+    de: Limousine · Baujahre 2014–2018
+    he: סדאן · דגמי 2014–2018
+  description:
+    en: A compact four-door for island errands and runs to the pier.
+    th: รถเก๋งสี่ประตูขนาดกะทัดรัด สำหรับธุระรอบเกาะและไปท่าเรือ
+    ru: Компактный седан для дел на острове и поездок к пирсу.
+    de: Eine kompakte Limousine für Besorgungen auf der Insel und Fahrten zum Pier.
+    he: סדאן קומפקטית לסידורים באי ולנסיעות למזח.
+  button:
+    en: Request the Mazda
+    th: จอง Mazda
+    ru: Забронировать Mazda
+    de: Den Mazda anfragen
+    he: להזמנת ה-Mazda

@@ -1,0 +1,181 @@
+# Edited in Pages CMS. *Stars* make words pink; a new line starts a new line.
+title:
+  en: Book — KohRide
+  th: จอง — KohRide
+  ru: Бронирование — KohRide
+  de: Buchen — KohRide
+  he: הזמנה — KohRide
+kicker:
+  en: Booking
+  th: การจอง
+  ru: Бронирование
+  de: Buchung
+  he: הזמנה
+headline:
+  en: '*Request an appointment*'
+  th: '*ขอนัดหมาย*'
+  ru: '*Оставить заявку*'
+  de: '*Termin anfragen*'
+  he: '*בקשת תור*'
+intro:
+  en: Fill in the card, or message us on WhatsApp at {whatsapp}. 8AM to 8PM.
+  th: กรอกบัตรนัดหมาย หรือทักเราทาง WhatsApp {whatsapp} ระหว่าง 08:00 – 20:00 น.
+  ru: 'Заполните карточку или напишите нам в WhatsApp: {whatsapp}. С 8:00 до 20:00.'
+  de: 'Füllen Sie die Karte aus oder schreiben Sie uns auf WhatsApp: {whatsapp}. Von 8 bis 20 Uhr.'
+  he: מלאו את הכרטיס, או שלחו לנו הודעה בוואטסאפ {whatsapp}. בין 8:00 ל-20:00.
+map_office:
+  en: OUR OFFICE
+  th: สำนักงานของเรา
+  ru: НАШ ОФИС
+  de: UNSER BÜRO
+  he: המשרד שלנו
+map_gulf:
+  en: Gulf of Thailand — not to scale
+  th: อ่าวไทย — ไม่ตรงตามมาตราส่วน
+  ru: Сиамский залив — не в масштабе
+  de: Golf von Thailand — nicht maßstabsgetreu
+  he: מפרץ תאילנד — לא בקנה מידה
+map_find:
+  en: Find us
+  th: ที่ตั้งของเรา
+  ru: Как нас найти
+  de: So finden Sie uns
+  he: איך מגיעים
+map_label:
+  en: Open our office in Google Maps (9.706863, 100.014953)
+  th: เปิดสำนักงานของเราใน Google Maps (9.706863, 100.014953)
+  ru: Открыть наш офис в Google Maps (9.706863, 100.014953)
+  de: Unser Büro in Google Maps öffnen (9.706863, 100.014953)
+  he: פתיחת המשרד שלנו ב-Google Maps (9.706863, 100.014953)
+card_title:
+  en: Appointment card
+  th: บัตรนัดหมาย
+  ru: Карточка записи
+  de: Terminkarte
+  he: כרטיס תור
+name:
+  en: Name
+  th: ชื่อ
+  ru: Имя
+  de: Name
+  he: שם
+phone:
+  en: Phone or WhatsApp
+  th: โทรศัพท์หรือ WhatsApp
+  ru: Телефон или WhatsApp
+  de: Telefon oder WhatsApp
+  he: טלפון או WhatsApp
+vehicle:
+  en: Vehicle
+  th: ยานพาหนะ
+  ru: Транспорт
+  de: Fahrzeug
+  he: כלי רכב
+choose:
+  en: Choose…
+  th: เลือก…
+  ru: Выберите…
+  de: Bitte wählen…
+  he: בחרו…
+date:
+  en: Date
+  th: วันที่
+  ru: Дата
+  de: Datum
+  he: תאריך
+time:
+  en: Time
+  th: เวลา
+  ru: Время
+  de: Uhrzeit
+  he: שעה
+notes:
+  en: Notes
+  th: หมายเหตุ
+  ru: Примечания
+  de: Hinweise
+  he: הערות
+notes_hint:
+  en: How long you need it for
+  th: ต้องการเช่านานเท่าไร
+  ru: На какой срок нужна аренда
+  de: Wie lange Sie es brauchen
+  he: לכמה זמן אתם צריכים אותו
+submit:
+  en: Request appointment
+  th: ส่งคำขอนัดหมาย
+  ru: Отправить заявку
+  de: Termin anfragen
+  he: שליחת בקשה
+missing:
+  en: Please add your {list}.
+  th: 'กรุณากรอก: {list}'
+  ru: 'Пожалуйста, укажите: {list}.'
+  de: 'Bitte ergänzen Sie: {list}.'
+  he: 'נא למלא: {list}.'
+almost:
+  en: '*Almost done.*'
+  th: '*อีกนิดเดียว*'
+  ru: '*Почти готово.*'
+  de: '*Fast geschafft.*'
+  he: '*כמעט סיימנו.*'
+send_line:
+  en: 'Send your request to us in one tap:'
+  th: 'ส่งคำขอถึงเราได้ในคลิกเดียว:'
+  ru: 'Отправьте нам заявку в одно касание:'
+  de: 'Senden Sie uns Ihre Anfrage mit einem Tipp:'
+  he: 'שלחו לנו את הבקשה בלחיצה אחת:'
+send_whatsapp:
+  en: Send on WhatsApp
+  th: ส่งทาง WhatsApp
+  ru: Отправить в WhatsApp
+  de: Per WhatsApp senden
+  he: שליחה ב-WhatsApp
+send_sms:
+  en: Send as text
+  th: ส่งเป็นข้อความ
+  ru: Отправить SMS
+  de: Als SMS senden
+  he: שליחה כהודעה
+card_no:
+  en: No.
+  th: เลขที่
+  ru: №
+  de: Nr.
+  he: מס׳
+sending:
+  en: Sending…
+  th: กำลังส่ง…
+  ru: Отправляем…
+  de: Wird gesendet…
+  he: שולחים…
+thanks_title:
+  en: '*Thank you!*'
+  th: '*ขอบคุณ!*'
+  ru: '*Спасибо!*'
+  de: '*Vielen Dank!*'
+  he: '*תודה!*'
+thanks_text:
+  en: 'We’ve received your request and will contact you on WhatsApp shortly. Want a faster reply? Send it to us on WhatsApp too:'
+  th: 'เราได้รับคำขอของคุณแล้ว และจะติดต่อกลับทาง WhatsApp เร็วๆ นี้ ต้องการคำตอบเร็วขึ้น? ส่งถึงเราทาง WhatsApp ได้เลย:'
+  ru: 'Мы получили вашу заявку и скоро свяжемся с вами в WhatsApp. Хотите ответ быстрее? Отправьте её нам и в WhatsApp:'
+  de: 'Wir haben Ihre Anfrage erhalten und melden uns in Kürze per WhatsApp. Schneller geht’s, wenn Sie sie uns auch per WhatsApp senden:'
+  he: 'קיבלנו את הבקשה שלכם וניצור קשר בוואטסאפ בקרוב. רוצים תשובה מהירה יותר? שלחו לנו אותה גם בוואטסאפ:'
+error_text:
+  en: 'We couldn’t send your request just now. Please send it to us on WhatsApp instead:'
+  th: 'ขณะนี้ไม่สามารถส่งคำขอได้ กรุณาส่งถึงเราทาง WhatsApp แทน:'
+  ru: 'Не удалось отправить заявку. Пожалуйста, отправьте её нам в WhatsApp:'
+  de: 'Ihre Anfrage konnte gerade nicht gesendet werden. Bitte senden Sie sie uns stattdessen per WhatsApp:'
+  he: 'לא הצלחנו לשלוח את הבקשה כרגע. אנא שלחו לנו אותה בוואטסאפ:'
+privacy:
+  en: We use your details only to arrange your rental.
+  th: เราใช้ข้อมูลของคุณเพื่อจัดการการเช่ารถเท่านั้น
+  ru: Мы используем ваши данные только для оформления аренды.
+  de: Wir verwenden Ihre Angaben nur zur Organisation Ihrer Miete.
+  he: אנו משתמשים בפרטים שלכם רק לצורך תיאום ההשכרה.
+description:
+  en: Request an appointment to rent a scooter or a sedan on Koh Phangan. Open 8AM–8PM.
+  th: ''
+  ru: ''
+  de: ''
+  he: ''

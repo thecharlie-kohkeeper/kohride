@@ -1,40 +1,9 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="title.home">KohRide — Scooter &amp; Car Rentals, Koh Phangan</title>
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="KohRide rents Yamaha NMAX scooters and Toyota and Mazda sedans on Koh Phangan, Thailand. Open 8AM–8PM. WhatsApp +66 99 579 8101.">
-<meta property="og:title" content="KohRide — Scooter &amp; Car Rentals, Koh Phangan">
-<meta property="og:description" content="Scooter &amp; car rentals on Koh Phangan, Thailand.">
-<meta property="og:image" content="images/cover-scooter.jpg">
-<meta name="theme-color" content="#0D0D0D">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Jost:wght@300;400;500;600;700&amp;family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;family=Noto+Sans+Hebrew:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
-<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-loaded')},3500);</script>
-</head>
-<body data-page="home">
-
-<div class="wipe" aria-hidden="true"></div>
-
-<header class="site-head" id="siteHead">
-  <a href="index.html" class="logo" aria-label="KohRide — home"><span class="logo-main">KohRide</span><span class="logo-sub" data-i18n="head.sub">Koh Phangan</span></a>
-  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.label">
-    <a href="index.html" class="tab active" aria-current="page" data-i18n="nav.home">Home</a>
-    <a href="vehicles.html" class="tab" data-i18n="nav.vehicles">Vehicles</a>
-    <a href="book.html" class="tab" data-i18n="nav.book">Book</a>
-    <a href="qa.html" class="tab" data-i18n="nav.qa">Q&amp;A</a>
-  </nav>
-  <div class="lang" id="lang"></div>
-</header>
-
-<main id="top">
-
+---
+layout: page
+key: home
+---
+{%- assign twos = site.data.vehicles | where: "type", "two" -%}
+{%- assign fours = site.data.vehicles | where: "type", "four" -%}
   <!-- ============ COVER ============ -->
   <section class="cover" id="cover" data-tone="dark" aria-label="KohRide">
     <div class="cover-top">
@@ -42,88 +11,74 @@
         <span class="mh-line" aria-hidden="true"><span style="--i:0">K</span><span style="--i:1">o</span><span style="--i:2">h</span><span style="--i:3">R</span><span style="--i:4">i</span><span style="--i:5">d</span><span style="--i:6">e</span></span>
       </h1>
       <div class="dateline">
-        <span data-i18n="home.dl1">Scooter &amp; Car Rentals</span>
-        <span class="dl-mid" data-i18n="home.dl2">Koh Phangan · Thailand</span>
-        <span data-i18n="home.dl3">Open daily · 8AM — 8PM</span>
+        <span data-i18n="home.dateline_1">{% assign k = "home.dateline_1" %}{% include t.html %}</span>
+        <span class="dl-mid" data-i18n="home.dateline_2">{% assign k = "home.dateline_2" %}{% include t.html %}</span>
+        <span data-i18n="home.dateline_3">{% assign k = "home.dateline_3" %}{% include t.html %}</span>
       </div>
     </div>
     <div class="cover-body">
       <div class="cover-lines">
-        <p class="caps cl-item" data-i18n="home.kicker">Scooter &amp; car rentals · Koh Phangan</p>
-        <h2 class="cover-hed cl-item" data-i18n="home.hed">Ride and Glide<br><em>in Koh Phangan</em></h2>
+        <p class="caps cl-item" data-i18n="home.kicker">{% assign k = "home.kicker" %}{% include t.html %}</p>
+        <h2 class="cover-hed cl-item" data-i18n="home.headline">{% assign k = "home.headline" %}{% include t.html %}</h2>
       </div>
       <div class="cover-side">
-        <p class="cover-lede cl-item" data-i18n="home.lede">Yamaha NMAX scooters and Toyota and Mazda sedans — by the day, the week or the month.</p>
+        <p class="cover-lede cl-item" data-i18n="home.intro">{% assign k = "home.intro" %}{% include t.html %}</p>
         <div class="cover-ctas cl-item">
-          <a href="book.html" class="btn-pill btn-pill--light"><span data-i18n="home.cta">Book your ride</span> <span class="arr" aria-hidden="true">→</span></a>
-          <a href="vehicles.html" class="btn-pill btn-pill--line"><span data-i18n="home.cta2">See our vehicles</span></a>
+          <a href="book.html" class="btn-pill btn-pill--light"><span data-i18n="common.book_button">{% assign k = "common.book_button" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></a>
+          <a href="vehicles.html" class="btn-pill btn-pill--line"><span data-i18n="home.second_button">{% assign k = "home.second_button" %}{% include t.html %}</span></a>
         </div>
       </div>
     </div>
-    <div class="gallery" aria-label="Photo gallery" data-i18n-aria="home.gallery">
-      <div class="sticker" aria-label="Rentals from THB 500 a day">
-        <span class="caps" data-i18n="st.from">Rentals from</span>
-        <strong>THB 500</strong>
-        <span class="caps" data-i18n="st.day">a day</span>
+    <div class="gallery" aria-label="{% assign k = "home.gallery_label" %}{% include t.html %}" data-i18n-aria="home.gallery_label">
+      <div class="sticker" aria-label="Rentals from THB {{ site.data.settings.sticker_price }} a day">
+        <span class="caps" data-i18n="common.sticker_from">{% assign k = "common.sticker_from" %}{% include t.html %}</span>
+        <strong>THB {{ site.data.settings.sticker_price }}</strong>
+        <span class="caps" data-i18n="common.sticker_day">{% assign k = "common.sticker_day" %}{% include t.html %}</span>
       </div>
       <div class="g-viewport">
         <div class="g-track" id="gTrack">
-      <figure class="g-card g-card--photo"><img src="images/cover-scooter.jpg" alt="A scooter parked with a helmet resting on it" width="900" height="1200" loading="lazy"><figcaption>Koh Phangan</figcaption></figure>
-      <figure class="g-card g-card--studio"><picture><source type="image/webp" srcset="images/nmax-cutout.webp"><img src="images/nmax-cutout.png" alt="Yamaha NMAX 155cc scooter" width="1400" height="1401" loading="lazy"></picture><figcaption>Yamaha NMAX 155cc</figcaption></figure>
-      <figure class="g-card g-card--photo"><img src="images/island-beach.jpg" alt="A sandy beach beneath a forested hill on Koh Phangan" width="1200" height="800" loading="lazy"><figcaption>Koh Phangan</figcaption></figure>
-      <figure class="g-card g-card--studio"><picture><source type="image/webp" srcset="images/toyota-cutout.webp"><img src="images/toyota-cutout.png" alt="Toyota Corolla Altis sedan" width="1800" height="1089" loading="lazy"></picture><figcaption>Toyota Corolla Altis</figcaption></figure>
-      <figure class="g-card g-card--studio"><picture><source type="image/webp" srcset="images/mazda-cutout.webp"><img src="images/mazda-cutout.png" alt="Mazda2 sedan" width="1800" height="932" loading="lazy"></picture><figcaption>Mazda2</figcaption></figure>
+{%- for g in site.data.gallery %}
+{%- assign img = g.image %}{% include src.html %}
+          <figure class="g-card g-card--{% if g.style == 'cutout' %}studio{% else %}photo{% endif %}">{% if g.image_webp and g.image_webp != "" %}{% assign img = g.image_webp %}{% assign main = src %}{% include src.html %}<picture><source type="image/webp" srcset="{{ src }}"><img src="{{ main }}" alt="{{ g.alt | escape }}" loading="lazy"></picture>{% else %}<img src="{{ src }}" alt="{{ g.alt | escape }}" loading="lazy">{% endif %}{% if g.label and g.label != "" %}<figcaption>{{ g.label }}</figcaption>{% endif %}</figure>
+{%- endfor %}
         </div>
       </div>
     </div>
   </section>
 
   <!-- ============ THE TWO HALVES ============ -->
-  <section class="band ink" data-tone="dark" aria-label="Our vehicles" data-i18n-aria="band.label">
-    <div class="runhead runhead--dark runhead--flush"><span>KohRide</span><span data-i18n="band.run">The rentals</span></div>
+  <section class="band ink" data-tone="dark" aria-label="{% assign k = "home.band_label" %}{% include t.html %}" data-i18n-aria="home.band_label">
+    <div class="runhead runhead--dark runhead--flush"><span>KohRide</span><span data-i18n="common.the_rentals">{% assign k = "common.the_rentals" %}{% include t.html %}</span></div>
     <div class="halves">
+{%- if twos.size > 0 %}{% assign first = twos | first %}
       <a class="half rise" href="vehicles.html#two-wheelers">
-        <span class="caps half-kicker" data-i18n="band.k1">Scooters</span>
-        <span class="half-hed"><em data-i18n="band.h1">2 Wheelers</em></span>
-        <span class="half-row"><span class="band-num">THB 500</span><span class="caps" data-i18n="band.r1">a day · Yamaha NMAX 155cc</span></span>
-        <span class="half-row"><span class="band-num">THB 9,000</span><span class="caps" data-i18n="band.month">a month</span></span>
-        <span class="half-go caps"><span data-i18n="band.go1">See the scooter</span> <span class="arr" aria-hidden="true">→</span></span>
+        <span class="caps half-kicker" data-i18n="home.band_kicker_2">{% assign k = "home.band_kicker_2" %}{% include t.html %}</span>
+        <span class="half-hed"><em data-i18n="common.two_wheelers">{% assign k = "common.two_wheelers" %}{% include t.html %}</em></span>
+        <span class="half-row"><span class="band-num">THB {{ first.price_day }}</span><span class="caps" data-i18n="home.band_line_2">{% assign k = "home.band_line_2" %}{% include t.html %}</span></span>
+        <span class="half-row"><span class="band-num">THB {{ first.price_month }}</span><span class="caps" data-i18n="home.a_month">{% assign k = "home.a_month" %}{% include t.html %}</span></span>
+        <span class="half-go caps"><span data-i18n="home.band_link_2">{% assign k = "home.band_link_2" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></span>
       </a>
+{%- endif %}
+{%- if fours.size > 0 %}{% assign first = fours | first %}
       <a class="half rise" href="vehicles.html#four-wheelers">
-        <span class="caps half-kicker" data-i18n="band.k2">Sedans</span>
-        <span class="half-hed"><em data-i18n="band.h2">4 Wheelers</em></span>
-        <span class="half-row"><span class="band-num">THB 1,200</span><span class="caps" data-i18n="band.r2">a day · Toyota or Mazda sedan</span></span>
-        <span class="half-row"><span class="band-num">THB 12,000</span><span class="caps" data-i18n="band.month">a month</span></span>
-        <span class="half-go caps"><span data-i18n="band.go2">See the sedans</span> <span class="arr" aria-hidden="true">→</span></span>
+        <span class="caps half-kicker" data-i18n="home.band_kicker_4">{% assign k = "home.band_kicker_4" %}{% include t.html %}</span>
+        <span class="half-hed"><em data-i18n="common.four_wheelers">{% assign k = "common.four_wheelers" %}{% include t.html %}</em></span>
+        <span class="half-row"><span class="band-num">THB {{ first.price_day }}</span><span class="caps" data-i18n="home.band_line_4">{% assign k = "home.band_line_4" %}{% include t.html %}</span></span>
+        <span class="half-row"><span class="band-num">THB {{ first.price_month }}</span><span class="caps" data-i18n="home.a_month">{% assign k = "home.a_month" %}{% include t.html %}</span></span>
+        <span class="half-go caps"><span data-i18n="home.band_link_4">{% assign k = "home.band_link_4" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></span>
       </a>
+{%- endif %}
     </div>
   </section>
 
   <!-- ============ HOW IT WORKS ============ -->
   <section class="how paper" data-tone="light" aria-labelledby="how-title">
-    <div class="runhead"><span>KohRide</span><span data-i18n="how.run">How it works</span></div>
-    <h2 class="hed" id="how-title" data-i18n="how.hed">Three steps <em>to the road</em></h2>
+    <div class="runhead"><span>KohRide</span><span data-i18n="home.how_label">{% assign k = "home.how_label" %}{% include t.html %}</span></div>
+    <h2 class="hed" id="how-title" data-i18n="home.how_headline">{% assign k = "home.how_headline" %}{% include t.html %}</h2>
     <ol class="steps">
-      <li class="step rise"><span class="step-no">01</span><h3 data-i18n="how.s1">Choose your vehicle</h3><p data-i18n="how.s1t">A Yamaha NMAX scooter, or a Toyota or Mazda sedan.</p></li>
-      <li class="step rise"><span class="step-no">02</span><h3 data-i18n="how.s2">Request an appointment</h3><p data-i18n="how.s2t">Fill in the booking card, or message us on WhatsApp between 8AM and 8PM.</p></li>
-      <li class="step rise"><span class="step-no">03</span><h3 data-i18n="how.s3">Collect and ride</h3><p data-i18n="how.s3t">Bring a copy of your ID and the deposit, and pick up at our office between Thong Sala and Ban Tai.</p></li>
+      <li class="step rise"><span class="step-no">01</span><h3 data-i18n="home.step_1">{% assign k = "home.step_1" %}{% include t.html %}</h3><p data-i18n="home.step_1_text">{% assign k = "home.step_1_text" %}{% include t.html %}</p></li>
+      <li class="step rise"><span class="step-no">02</span><h3 data-i18n="home.step_2">{% assign k = "home.step_2" %}{% include t.html %}</h3><p data-i18n="home.step_2_text">{% assign k = "home.step_2_text" %}{% include t.html %}</p></li>
+      <li class="step rise"><span class="step-no">03</span><h3 data-i18n="home.step_3">{% assign k = "home.step_3" %}{% include t.html %}</h3><p data-i18n="home.step_3_text">{% assign k = "home.step_3_text" %}{% include t.html %}</p></li>
     </ol>
-    <div class="how-cta"><a href="book.html" class="btn-pill btn-pill--dark"><span data-i18n="home.cta">Book your ride</span> <span class="arr" aria-hidden="true">→</span></a></div>
+    <div class="how-cta"><a href="book.html" class="btn-pill btn-pill--dark"><span data-i18n="common.book_button">{% assign k = "common.book_button" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></a></div>
   </section>
-</main>
-
-<footer class="site-foot ink" data-tone="dark">
-  <div class="foot-cols">
-    <div><span class="caps" data-i18n="foot.call">WhatsApp</span><a href="https://wa.me/66995798101" target="_blank" rel="noopener" dir="ltr">+66 99 579 8101</a></div>
-    <div><span class="caps" data-i18n="foot.hours">Hours</span><span data-i18n="foot.hours.v">8AM — 8PM</span></div>
-    <div><span class="caps" data-i18n="foot.where">Where</span><span data-i18n="foot.where.v">Koh Phangan, Thailand</span></div>
-    <div><span class="caps" data-i18n="foot.what">What</span><span data-i18n="foot.what.v">Scooter &amp; car rentals</span></div>
-  </div>
-  <p class="foot-name foot-slogan" data-i18n="foot.slogan">The whole island,<br><em>yours to ride.</em></p>
-  <div class="foot-base caps"><span>© <span class="js-year">2026</span> KohRide · Unlimited Services Co.</span><span data-i18n="foot.place">Koh Phangan · Thailand</span><a href="#top"><span data-i18n="foot.top">Back to top</span> ↑</a></div>
-</footer>
-
-<script src="i18n.js?v=3"></script>
-<script src="script.js?v=3"></script>
-</body>
-</html>
