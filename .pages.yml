@@ -12,13 +12,13 @@ content:
   - name: whatsapp_display
     label: WhatsApp number (as shown)
     type: string
-    description: For example +66 65 974 7366
+    description: For example +66 99 579 8101
   - name: whatsapp_number
     label: WhatsApp number (digits only, with country code)
     type: string
     pattern:
       regex: ^[0-9]+$
-      message: Digits only, e.g. 66659747366
+      message: Digits only, e.g. 66995798101
   - name: map_latitude
     label: 'Office location: latitude'
     type: string
