@@ -76,15 +76,12 @@ key: book
         </div>
         <label class="field"><span class="caps" data-i18n="book.notes">{% assign k = "book.notes" %}{% include t.html %}</span><textarea name="notes" rows="2" placeholder="{% assign k = "book.notes_hint" %}{% include t.html %}" data-i18n-ph="book.notes_hint"></textarea></label>
         <label class="hp" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-        <button type="submit" class="btn" id="submitBtn" data-i18n="book.submit">{% assign k = "book.submit" %}{% include t.html %}</button>
+        <button type="submit" class="btn btn--wa" id="submitBtn" data-i18n="book.submit">{% assign k = "book.submit" %}{% include t.html %}</button>
         <p class="privacy" data-i18n="book.privacy">{% assign k = "book.privacy" %}{% include t.html %}</p>
         <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
         <div class="sent" id="sentPanel" hidden>
           <p class="sent-hed" id="sentHed" data-i18n="book.almost">{% assign k = "book.almost" %}{% include t.html %}</p>
-          <p class="sent-hed" id="thanksHed" data-i18n="book.thanks_title" hidden>{% assign k = "book.thanks_title" %}{% include t.html %}</p>
           <p id="sentLine" data-i18n="book.send_line">{% assign k = "book.send_line" %}{% include t.html %}</p>
-          <p id="thanksLine" data-i18n="book.thanks_text" hidden>{% assign k = "book.thanks_text" %}{% include t.html %}</p>
-          <p id="errorLine" data-i18n="book.error_text" hidden>{% assign k = "book.error_text" %}{% include t.html %}</p>
           <div class="sent-actions">
             <a class="btn btn--ghost" id="waLink" href="#" target="_blank" rel="noopener" data-i18n="book.send_whatsapp">{% assign k = "book.send_whatsapp" %}{% include t.html %}</a>
             <a class="btn btn--ghost" id="smsLink" href="#" data-i18n="book.send_sms">{% assign k = "book.send_sms" %}{% include t.html %}</a>

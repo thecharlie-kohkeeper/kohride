@@ -217,17 +217,15 @@
   }
 
   /* ---------- The appointment card (Book page) ----------
-     If a Google Sheet link is set in Pages CMS → Settings, the request is saved there
-     (and you get an email). The WhatsApp / text buttons are always offered too. */
+     Pressing the button opens WhatsApp with the request already written out.
+     If a Google Sheet link is set in Pages CMS → Settings, a copy is also saved there. */
   (function form() {
     var form = document.getElementById('apptForm');
     if (!form) return;
     var msg = document.getElementById('formMsg');
     var sent = document.getElementById('sentPanel');
-    var btn = document.getElementById('submitBtn');
     var SHEET = form.getAttribute('data-sheet') || '';
     var PHONE = form.getAttribute('data-wa') || '66995798101';
-    var show = function (id, yes) { var el = document.getElementById(id); if (el) el.hidden = !yes; };
 
     // "Request this …" on the Vehicles page opens this page with ?v=<vehicle>
     var q = new URLSearchParams(location.search).get('v');
@@ -241,13 +239,6 @@
     date.min = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
     var cardNo = String(Math.floor(Math.random() * 9000) + 1000);
     document.getElementById('cardNo').textContent = cardNo;
-
-    function panel(kind) {           // kind: 'manual' | 'thanks' | 'error'
-      show('sentHed', kind !== 'thanks'); show('thanksHed', kind === 'thanks');
-      show('sentLine', kind === 'manual'); show('thanksLine', kind === 'thanks'); show('errorLine', kind === 'error');
-      sent.hidden = false;
-      sent.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
-    }
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -264,6 +255,8 @@
         return;
       }
       msg.textContent = '';
+      if (form.website && form.website.value) return;   // a robot filled the hidden field
+
       // the message to us is always in English, so the whole team can read it
       var d = form.date.value ? new Date(form.date.value + 'T12:00:00') : null;
       var dateText = d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -275,24 +268,26 @@
         (form.notes.value.trim() ? '\nNotes: ' + form.notes.value.trim() : '') +
         (current !== 'en' ? '\nLanguage: ' + current.toUpperCase() : '') +
         '\nCard no. ' + cardNo;
-      document.getElementById('waLink').href = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text);
+      var wa = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text);
+      document.getElementById('waLink').href = wa;
       document.getElementById('smsLink').href = 'sms:+' + PHONE + '?&body=' + encodeURIComponent(text);
 
-      if (!SHEET) { panel('manual'); return; }
+      // optional copy to the Google Sheet (doesn't wait, doesn't block WhatsApp)
+      if (SHEET) {
+        try {
+          fetch(SHEET, { method: 'POST', keepalive: true, body: new URLSearchParams({
+            name: form.name.value.trim(), phone: form.phone.value.trim(), vehicle: form.service.value,
+            date: form.date.value, time: form.time.value, notes: form.notes.value.trim(),
+            language: current.toUpperCase(), card: cardNo, page: location.href, website: ''
+          }) }).catch(function () {});
+        } catch (e) { /* older browsers: WhatsApp still opens */ }
+      }
 
-      var label = btn.innerHTML;
-      btn.disabled = true;
-      btn.textContent = t(current, 'book.sending', 'Sending…');
-      var body = new URLSearchParams({
-        name: form.name.value.trim(), phone: form.phone.value.trim(), vehicle: form.service.value,
-        date: form.date.value, time: form.time.value, notes: form.notes.value.trim(),
-        language: current.toUpperCase(), card: cardNo, page: location.href, website: form.website ? form.website.value : ''
-      });
-      fetch(SHEET, { method: 'POST', body: body })
-        .then(function (r) { return r.json(); })
-        .then(function (res) { panel(res && res.ok ? 'thanks' : 'error'); if (res && res.ok) form.reset(); })
-        .catch(function () { panel('error'); })
-        .then(function () { btn.disabled = false; btn.innerHTML = label; });
+      // open WhatsApp straight away; the backup buttons stay in case it was blocked
+      var w = window.open(wa, '_blank');
+      if (!w) location.href = wa;
+      sent.hidden = false;
+      sent.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
     });
   })();
 
