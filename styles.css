@@ -515,7 +515,7 @@ body{font-weight:400}
 .gallery{position:relative;margin:clamp(26px,4.5vh,48px) calc(-1 * var(--pad)) 0;padding-top:34px}
 .gallery .sticker{left:max(8px, calc(var(--pad) - 18px));top:0}
 .g-viewport{overflow:hidden;direction:ltr}
-.g-track{display:flex;gap:clamp(10px,1.2vw,18px);width:max-content;direction:ltr;animation:marquee var(--g-dur,60s) linear infinite}
+.g-track{display:flex;gap:clamp(10px,1.2vw,18px);width:max-content;direction:ltr;animation:marquee var(--m-dur,60s) linear infinite}
 .gallery:hover .g-track{animation-play-state:paused}
 @keyframes marquee{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 .g-card{
@@ -643,3 +643,47 @@ html:is([lang="th"],[lang="he"]) :is(.hed,.cover-hed,.hero-hed,.half-hed,.step h
 .btn[disabled]{opacity:.6;cursor:wait}
 .stars .off{color:rgba(13,13,13,.18)}
 .hp input{width:1px;height:1px;padding:0;border:0}
+
+/* ---------- Reviews: wide cards sliding in a row ---------- */
+.reviews{padding-bottom:0}
+.rv-marquee{position:relative;padding:clamp(28px,4vw,52px) 0 clamp(8px,1.5vw,16px)}
+.rv-viewport{overflow:hidden;direction:ltr;padding:8px 0 30px}
+.rv-track{display:flex;gap:clamp(14px,1.6vw,22px);width:max-content;animation:marquee-rev var(--m-dur,60s) linear infinite}
+.rv-marquee:hover .rv-track{animation-play-state:paused}
+@keyframes marquee-rev{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.review-card{
+  flex:none;margin:0;width:clamp(300px,38vw,520px);min-height:clamp(190px,15vw,220px);
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,1.4vw,20px);align-items:start;
+  background:var(--paper);padding:clamp(20px,2vw,28px) clamp(20px,2.2vw,30px);
+  box-shadow:0 22px 40px -30px rgba(13,13,13,.5);
+}
+[dir="rtl"] .review-card{direction:rtl}
+.rv-avatar{
+  width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--paper);
+  display:flex;align-items:center;justify-content:center;font-family:var(--f-serif);font-size:23px;line-height:1;
+}
+.rv-body{display:flex;flex-direction:column;min-height:100%}
+.review-card .stars{font-size:17px}
+.review-card blockquote{
+  margin:10px 0 14px;flex:1;font-family:var(--f-serif);font-size:clamp(17px,1.35vw,20px);line-height:1.42;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+}
+.review-card figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-top:1px solid var(--hair);padding-top:12px}
+.review-card figcaption strong{font-weight:500}
+.review-card figcaption .caps{font-size:9.5px;color:var(--graphite)}
+.reviews-end{padding-top:clamp(12px,2vw,24px);padding-bottom:clamp(56px,8vw,110px)}
+.reviews-end .how-cta{margin-top:0}
+@media (max-width:720px){
+  .review-card{width:84vw;grid-template-columns:1fr;gap:10px}
+  .rv-avatar{width:42px;height:42px;font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){
+  .rv-track{animation:none}
+  .rv-viewport{overflow-x:auto;padding-left:var(--pad);padding-right:var(--pad)}
+  .rv-track [aria-hidden="true"]{display:none}
+}
+
+/* ---------- Footer: one compact block (no slogan) ---------- */
+.site-foot{padding-top:clamp(44px,5.5vw,72px)}
+.foot-cols{border-bottom:0;padding-bottom:22px}
+.foot-base{margin-top:0}

@@ -28,16 +28,25 @@ key: qa
   <section class="reviews blush" id="reviews" data-tone="light" aria-labelledby="rv-title">
     <div class="runhead"><span>KohRide</span><span data-i18n="qa.reviews_label">{% assign k = "qa.reviews_label" %}{% include t.html %}</span></div>
     <h2 class="hed" id="rv-title" data-i18n="qa.reviews_headline">{% assign k = "qa.reviews_headline" %}{% include t.html %}</h2>
-    <div class="review-grid">
+  </section>
+  <div class="rv-marquee blush" aria-label="Customer reviews">
+    <div class="rv-viewport">
+      <div class="rv-track marquee-track" data-speed="35">
 {%- for r in site.data.reviews %}
 {%- assign stars = r.stars | default: 5 | plus: 0 %}
-      <figure class="review rise">
-        <div class="stars" role="img" aria-label="{{ stars }} out of 5 stars">{% for i in (1..5) %}{% if i <= stars %}<span>★</span>{% else %}<span class="off">★</span>{% endif %}{% endfor %}</div>
-        <blockquote><p>{{ r.text | escape | newline_to_br }}</p></blockquote>
-        <figcaption><strong>{{ r.name | escape }}</strong>{% if r.source and r.source != "" %}<span class="caps">{{ r.source | escape }}</span>{% endif %}</figcaption>
-      </figure>
+        <figure class="review-card">
+          <span class="rv-avatar" aria-hidden="true">{{ r.name | strip | slice: 0 | upcase }}</span>
+          <div class="rv-body">
+            <div class="stars" role="img" aria-label="{{ stars }} out of 5 stars">{% for i in (1..5) %}{% if i <= stars %}<span>★</span>{% else %}<span class="off">★</span>{% endif %}{% endfor %}</div>
+            <blockquote><p dir="auto">{{ r.text | escape | newline_to_br }}</p></blockquote>
+            <figcaption><strong dir="auto">{{ r.name | escape }}</strong>{% if r.source and r.source != "" %}<span class="caps">{{ r.source | escape }}</span>{% endif %}</figcaption>
+          </div>
+        </figure>
 {%- endfor %}
+      </div>
     </div>
+  </div>
+  <section class="reviews-end blush" data-tone="light">
     <div class="how-cta"><a href="book.html" class="btn-pill btn-pill--dark"><span data-i18n="common.book_button">{% assign k = "common.book_button" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></a></div>
   </section>
 {%- endif %}

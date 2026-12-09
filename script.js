@@ -162,21 +162,34 @@
     }
   }
 
-  /* ---------- The moving gallery: a seamless loop, left to right ---------- */
-  var track = document.getElementById('gTrack');
-  if (track) {
-    Array.prototype.slice.call(track.children).forEach(function (card) {
-      var copy = card.cloneNode(true);
-      copy.setAttribute('aria-hidden', 'true');
-      copy.querySelectorAll('img').forEach(function (img) { img.alt = ''; });
-      track.appendChild(copy);
+  /* ---------- Sliding rows (Home gallery, reviews): seamless loops ----------
+     Each .marquee-track is filled until one set is wider than the screen, then the set is
+     doubled so the slide can loop without a gap. data-speed = pixels per second. */
+  function buildMarquees() {
+    document.querySelectorAll('.marquee-track').forEach(function (track) {
+      if (track.getAttribute('data-built')) return;
+      track.setAttribute('data-built', '1');
+      var originals = Array.prototype.slice.call(track.children);
+      if (!originals.length) return;
+      var hide = function (el) {
+        el.setAttribute('aria-hidden', 'true');
+        el.querySelectorAll('img').forEach(function (img) { img.alt = ''; });
+        return el;
+      };
+      var view = track.parentElement, guard = 0;
+      while (track.scrollWidth < view.clientWidth + 80 && guard++ < 12) {
+        originals.forEach(function (c) { track.appendChild(hide(c.cloneNode(true))); });
+      }
+      Array.prototype.slice.call(track.children).forEach(function (c) { track.appendChild(hide(c.cloneNode(true))); });
     });
   }
   function sizeGallery() {
-    if (!track) return;
-    // about 45 pixels a second, whatever the screen size
-    track.style.setProperty('--g-dur', Math.max(20, track.scrollWidth / 2 / 45).toFixed(1) + 's');
+    document.querySelectorAll('.marquee-track').forEach(function (track) {
+      var speed = Number(track.getAttribute('data-speed')) || 45;
+      track.style.setProperty('--m-dur', Math.max(20, track.scrollWidth / 2 / speed).toFixed(1) + 's');
+    });
   }
+  buildMarquees();
 
   /* ---------- Header: frosted once scrolled, pale over dark parts ---------- */
   function update() {

@@ -36,7 +36,7 @@ key: home
         <span class="caps" data-i18n="common.sticker_day">{% assign k = "common.sticker_day" %}{% include t.html %}</span>
       </div>
       <div class="g-viewport">
-        <div class="g-track" id="gTrack">
+        <div class="g-track marquee-track" id="gTrack" data-speed="45">
 {%- for g in site.data.gallery %}
 {%- assign img = g.image %}{% include src.html %}
           <figure class="g-card g-card--{% if g.style == 'cutout' %}studio{% else %}photo{% endif %}">{% if g.image_webp and g.image_webp != "" %}{% assign img = g.image_webp %}{% assign main = src %}{% include src.html %}<picture><source type="image/webp" srcset="{{ src }}"><img src="{{ main }}" alt="{{ g.alt | escape }}" loading="lazy"></picture>{% else %}<img src="{{ src }}" alt="{{ g.alt | escape }}" loading="lazy">{% endif %}{% if g.label and g.label != "" %}<figcaption>{{ g.label }}</figcaption>{% endif %}</figure>
