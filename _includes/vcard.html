@@ -11,9 +11,9 @@
         <h3><em>{{ veh.brand }}</em> {{ veh.model }}</h3>
         <p class="vcard-desc" data-i18n="vehicle.{{ veh.id }}.description">{% assign s = veh.description.en %}{% assign lang = "en" %}{% include tr.html %}</p>
         <dl class="vcard-prices">
-          <div><dt data-i18n="common.price_day">{% assign k = "common.price_day" %}{% include t.html %}</dt><dd>THB {{ veh.price_day }}</dd></div>
-          <div><dt data-i18n="common.price_week">{% assign k = "common.price_week" %}{% include t.html %}</dt><dd>THB {{ veh.price_week }}</dd></div>
-          <div><dt data-i18n="common.price_month">{% assign k = "common.price_month" %}{% include t.html %}</dt><dd>THB {{ veh.price_month }}</dd></div>
+          <div><dt data-i18n="common.price_day">{% assign k = "common.price_day" %}{% include t.html %}</dt><dd>{% assign price = veh.price_day %}{% include format-price.html %}THB {{ fp }}</dd></div>
+          <div><dt data-i18n="common.price_week">{% assign k = "common.price_week" %}{% include t.html %}</dt><dd>{% assign price = veh.price_week %}{% include format-price.html %}THB {{ fp }}</dd></div>
+          <div><dt data-i18n="common.price_month">{% assign k = "common.price_month" %}{% include t.html %}</dt><dd>{% assign price = veh.price_month %}{% include format-price.html %}THB {{ fp }}</dd></div>
         </dl>
         <a class="vcard-cta" href="book.html?v={{ veh.id }}"><span data-i18n="vehicle.{{ veh.id }}.button">{% assign s = veh.button.en %}{% assign lang = "en" %}{% include tr.html %}</span> <span class="arr" aria-hidden="true">→</span></a>
         {% if veh.credit and veh.credit != "" %}<p class="credit">{{ veh.credit }}</p>{% endif %}

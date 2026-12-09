@@ -1,0 +1,2208 @@
+# Pages CMS — the admin forms for kohride-kpg.com. Sign in at https://app.pagescms.org with GitHub.
+# Each entry below is one section in the CMS sidebar.
+media:
+  input: images
+  output: /images
+content:
+- name: settings
+  label: Settings
+  type: file
+  path: _data/settings.yml
+  fields:
+  - name: whatsapp_display
+    label: WhatsApp number (as shown)
+    type: string
+    description: For example +66 99 579 8101
+  - name: whatsapp_number
+    label: WhatsApp number (digits only, with country code)
+    type: string
+    pattern:
+      regex: ^[0-9]+$
+      message: Digits only, e.g. 66995798101
+  - name: map_latitude
+    label: 'Office location: latitude'
+    type: string
+  - name: map_longitude
+    label: 'Office location: longitude'
+    type: string
+  - name: sticker_price
+    label: Circle tag price (THB)
+    type: string
+    description: The "Rentals from THB … a day" tag on the Home page
+  - name: booking_sheet_url
+    label: Booking sheet link
+    type: string
+    description: The Web app link from your Google Sheet script (ends with /exec). Leave empty to use WhatsApp only.
+- name: vehicles
+  label: Vehicles
+  type: file
+  path: _data/vehicles.yml
+  list: true
+  fields:
+  - name: id
+    label: Short code
+    type: string
+    required: true
+    description: Lowercase letters, no spaces, e.g. nmax. Used in links and price codes like {nmax.day}. Don’t change it once in use.
+    pattern:
+      regex: ^[a-z0-9_-]+$
+      message: Lowercase letters and numbers only
+  - name: type
+    label: Section
+    type: select
+    options:
+      values:
+      - value: two
+        label: 2 Wheelers
+      - value: four
+        label: 4 Wheelers
+  - name: brand
+    label: Name (shown in pink)
+    type: string
+    description: e.g. Yamaha NMAX
+  - name: model
+    label: Name, second part
+    type: string
+    description: e.g. 155cc
+  - name: image
+    label: Photo
+    type: image
+    description: 'Best: a cut-out on a transparent background (PNG), about 1600 px wide.'
+    options:
+      extensions:
+      - png
+      - jpg
+      - jpeg
+      - webp
+  - name: image_webp
+    label: Faster copy of the photo (optional)
+    type: image
+    description: Leave empty when you change the photo above.
+    options:
+      extensions:
+      - webp
+  - name: alt
+    label: Photo description (for blind visitors and Google)
+    type: string
+  - name: price_day
+    label: Price per day (THB)
+    type: string
+  - name: price_week
+    label: Price per week (THB)
+    type: string
+  - name: price_month
+    label: Price per month (THB)
+    type: string
+  - name: kind
+    label: Small line above the name
+    type: object
+    fields:
+    - name: en
+      label: English
+      type: string
+    - name: th
+      label: ไทย · Thai
+      type: string
+    - name: ru
+      label: Русский · Russian
+      type: string
+    - name: de
+      label: Deutsch · German
+      type: string
+    - name: he
+      label: עברית · Hebrew
+      type: string
+  - name: description
+    label: Description
+    type: object
+    fields:
+    - name: en
+      label: English
+      type: text
+    - name: th
+      label: ไทย · Thai
+      type: text
+    - name: ru
+      label: Русский · Russian
+      type: text
+    - name: de
+      label: Deutsch · German
+      type: text
+    - name: he
+      label: עברית · Hebrew
+      type: text
+    description: Put *stars* around words to make them pink. Press Enter for a new line.
+  - name: button
+    label: Button text
+    type: object
+    fields:
+    - name: en
+      label: English
+      type: string
+    - name: th
+      label: ไทย · Thai
+      type: string
+    - name: ru
+      label: Русский · Russian
+      type: string
+    - name: de
+      label: Deutsch · German
+      type: string
+    - name: he
+      label: עברית · Hebrew
+      type: string
+  - name: credit
+    label: Photo credit (optional)
+    type: text
+    description: Needed for photos from Wikimedia Commons. Leave empty for your own photos.
+- name: gallery
+  label: Home gallery
+  type: file
+  path: _data/gallery.yml
+  list: true
+  fields:
+  - name: image
+    label: Photo
+    type: image
+    options:
+      extensions:
+      - jpg
+      - jpeg
+      - png
+      - webp
+    description: Upright photos work best (4:5). About 1000 px wide is plenty.
+  - name: image_webp
+    label: Faster copy of the photo (optional)
+    type: image
+    options:
+      extensions:
+      - webp
+    description: Leave empty for new photos.
+  - name: alt
+    label: Photo description (for blind visitors and Google)
+    type: string
+  - name: label
+    label: Small caption on the photo
+    type: string
+  - name: style
+    label: Photo style
+    type: select
+    options:
+      values:
+      - value: photo
+        label: Photo (fills the card)
+      - value: cutout
+        label: Cut-out on grey background
+- name: reviews
+  label: Reviews
+  type: file
+  path: _data/reviews.yml
+  list: true
+  fields:
+  - name: name
+    label: Customer name
+    type: string
+    required: true
+  - name: stars
+    label: Stars
+    type: select
+    default: '5'
+    options:
+      values:
+      - '5'
+      - '4'
+      - '3'
+      - '2'
+      - '1'
+  - name: text
+    label: Their review
+    type: text
+    required: true
+    description: Copy the customer’s own words. Shown as written, in their language.
+  - name: source
+    label: Where they left it (optional)
+    type: string
+    description: e.g. Google, Facebook
+- name: faq
+  label: Q&A
+  type: file
+  path: _data/faq.yml
+  list: true
+  fields:
+  - name: question
+    label: Question
+    type: object
+    fields:
+    - name: en
+      label: English
+      type: string
+    - name: th
+      label: ไทย · Thai
+      type: string
+    - name: ru
+      label: Русский · Russian
+      type: string
+    - name: de
+      label: Deutsch · German
+      type: string
+    - name: he
+      label: עברית · Hebrew
+      type: string
+  - name: answer
+    label: Answer
+    type: object
+    fields:
+    - name: en
+      label: English
+      type: text
+    - name: th
+      label: ไทย · Thai
+      type: text
+    - name: ru
+      label: Русский · Russian
+      type: text
+    - name: de
+      label: Deutsch · German
+      type: text
+    - name: he
+      label: עברית · Hebrew
+      type: text
+    description: Put *stars* around words to make them pink. Press Enter for a new line. {whatsapp} shows your WhatsApp number, {map} the Google Maps link, and {nmax.day}, {nmax.week}, {nmax.month} (or
+      another vehicle’s short code) its current price.
+- name: texts
+  label: Page texts
+  type: group
+  items:
+  - name: text_common
+    label: Every page (header, footer, buttons)
+    type: file
+    path: _data/text/common.yml
+    fields:
+    - name: head_sub
+      label: Small text next to the logo
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: nav_label
+      label: Page tabs (for screen readers)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: nav_home
+      label: 'Tab: Home'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: nav_vehicles
+      label: 'Tab: Vehicles'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: nav_book
+      label: 'Tab: Book'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: nav_qa
+      label: 'Tab: Q&A'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: book_button
+      label: '"Book your ride" button'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: two_wheelers
+      label: '"2 Wheelers"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: four_wheelers
+      label: '"4 Wheelers"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: the_rentals
+      label: Section label "The rentals"
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: price_day
+      label: 'Price label: day'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: price_week
+      label: 'Price label: week'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: price_month
+      label: 'Price label: month'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: sticker_from
+      label: 'Circle tag: top line'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: sticker_day
+      label: 'Circle tag: bottom line'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: map_open
+      label: '"Open in Google Maps"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_whatsapp
+      label: 'Footer: WhatsApp label'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_hours
+      label: 'Footer: Hours label'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_hours_value
+      label: 'Footer: opening hours'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_where
+      label: 'Footer: Where label'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_where_value
+      label: 'Footer: location'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_what
+      label: 'Footer: What label'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_what_value
+      label: 'Footer: what you do'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_slogan
+      label: Footer slogan
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_place
+      label: 'Footer: bottom line'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: foot_top
+      label: 'Footer: "Back to top"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+  - name: text_home
+    label: Home page
+    type: file
+    path: _data/text/home.yml
+    fields:
+    - name: title
+      label: Browser tab title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: dateline_1
+      label: Cover line 1 (left)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: dateline_2
+      label: Cover line 2 (middle)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: dateline_3
+      label: Cover line 3 (right)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: kicker
+      label: Small line above the headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: headline
+      label: Headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: intro
+      label: Intro text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: second_button
+      label: Second button
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: gallery_label
+      label: Gallery (for screen readers)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_label
+      label: Black band (for screen readers)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_kicker_2
+      label: 'Band, 2 wheelers: small line'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_line_2
+      label: 'Band, 2 wheelers: after the day price'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_link_2
+      label: 'Band, 2 wheelers: link'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_kicker_4
+      label: 'Band, 4 wheelers: small line'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_line_4
+      label: 'Band, 4 wheelers: after the day price'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: band_link_4
+      label: 'Band, 4 wheelers: link'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: a_month
+      label: 'Band: after the month price'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: how_label
+      label: '"How it works" label'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: how_headline
+      label: '"How it works" headline'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: step_1
+      label: Step 1 title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: step_1_text
+      label: Step 1 text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: step_2
+      label: Step 2 title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: step_2_text
+      label: Step 2 text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: step_3
+      label: Step 3 title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: step_3_text
+      label: Step 3 text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: description
+      label: Google description (English only)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+  - name: text_vehicles
+    label: Vehicles page
+    type: file
+    path: _data/text/vehicles.yml
+    fields:
+    - name: title
+      label: Browser tab title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: kicker
+      label: Small line above the headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: headline
+      label: Headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: intro
+      label: Intro text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: jump_label
+      label: Jump buttons (for screen readers)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: two_intro
+      label: 2 Wheelers intro
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: four_intro
+      label: 4 Wheelers intro
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: photo_note
+      label: Note under the car photos
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: description
+      label: Google description (English only)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+  - name: text_book
+    label: Book page
+    type: file
+    path: _data/text/book.yml
+    fields:
+    - name: title
+      label: Browser tab title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: kicker
+      label: Small line above the headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: headline
+      label: Headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: intro
+      label: Intro text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line. {whatsapp} shows your WhatsApp number.
+    - name: map_office
+      label: 'Map: "Our office"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: map_gulf
+      label: 'Map: bottom caption'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: map_find
+      label: 'Map: "Find us"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: map_label
+      label: Map (for screen readers)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: card_title
+      label: 'Card: title'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: name
+      label: 'Card: Name'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: phone
+      label: 'Card: Phone'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: vehicle
+      label: 'Card: Vehicle'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: choose
+      label: 'Card: "Choose…"'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: date
+      label: 'Card: Date'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: time
+      label: 'Card: Time'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: notes
+      label: 'Card: Notes'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: notes_hint
+      label: 'Card: Notes hint'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: submit
+      label: 'Card: send button'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: missing
+      label: Message when something is missing ({list} = the missing fields)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: almost
+      label: 'After sending, no sheet: title'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: send_line
+      label: 'After sending, no sheet: text'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: send_whatsapp
+      label: '"Send on WhatsApp" button'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: send_sms
+      label: '"Send as text" button'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: card_no
+      label: 'Card: "No."'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: sending
+      label: Button while sending
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: thanks_title
+      label: 'After sending: thank-you title'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: thanks_text
+      label: 'After sending: thank-you text'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: error_text
+      label: 'If sending fails: text'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: privacy
+      label: Privacy line under the button
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: description
+      label: Google description (English only)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+  - name: text_qa
+    label: Q&A page
+    type: file
+    path: _data/text/qa.yml
+    fields:
+    - name: title
+      label: Browser tab title
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: kicker
+      label: Small line above the headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: headline
+      label: Headline
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: intro
+      label: Intro text
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text
+      - name: th
+        label: ไทย · Thai
+        type: text
+      - name: ru
+        label: Русский · Russian
+        type: text
+      - name: de
+        label: Deutsch · German
+        type: text
+      - name: he
+        label: עברית · Hebrew
+        type: text
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: reviews_label
+      label: 'Reviews: small label'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: reviews_headline
+      label: 'Reviews: headline'
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: string
+      - name: th
+        label: ไทย · Thai
+        type: string
+      - name: ru
+        label: Русский · Russian
+        type: string
+      - name: de
+        label: Deutsch · German
+        type: string
+      - name: he
+        label: עברית · Hebrew
+        type: string
+      description: Put *stars* around words to make them pink. Press Enter for a new line.
+    - name: description
+      label: Google description (English only)
+      type: object
+      fields:
+      - name: en
+        label: English
+        type: text

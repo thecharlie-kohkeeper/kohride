@@ -1,0 +1,6 @@
+{%- comment -%} Formats a price (price) with a thousands comma, whether it was typed 1200 or 1,200. Sets fp. {%- endcomment -%}
+{%- assign fp = price | append: "" | strip -%}
+{%- unless fp contains "," or fp contains "." -%}
+{%- assign plen = fp.size -%}
+{%- if plen > 3 -%}{%- assign pcut = plen | minus: 3 -%}{%- assign pa = fp | slice: 0, pcut -%}{%- assign pb = fp | slice: pcut, 3 -%}{%- assign fp = pa | append: "," | append: pb -%}{%- endif -%}
+{%- endunless -%}

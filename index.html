@@ -54,8 +54,8 @@ key: home
       <a class="half rise" href="vehicles.html#two-wheelers">
         <span class="caps half-kicker" data-i18n="home.band_kicker_2">{% assign k = "home.band_kicker_2" %}{% include t.html %}</span>
         <span class="half-hed"><em data-i18n="common.two_wheelers">{% assign k = "common.two_wheelers" %}{% include t.html %}</em></span>
-        <span class="half-row"><span class="band-num">THB {{ first.price_day }}</span><span class="caps" data-i18n="home.band_line_2">{% assign k = "home.band_line_2" %}{% include t.html %}</span></span>
-        <span class="half-row"><span class="band-num">THB {{ first.price_month }}</span><span class="caps" data-i18n="home.a_month">{% assign k = "home.a_month" %}{% include t.html %}</span></span>
+        <span class="half-row"><span class="band-num">{% assign price = first.price_day %}{% include format-price.html %}THB {{ fp }}</span><span class="caps" data-i18n="home.band_line_2">{% assign k = "home.band_line_2" %}{% include t.html %}</span></span>
+        <span class="half-row"><span class="band-num">{% assign price = first.price_month %}{% include format-price.html %}THB {{ fp }}</span><span class="caps" data-i18n="home.a_month">{% assign k = "home.a_month" %}{% include t.html %}</span></span>
         <span class="half-go caps"><span data-i18n="home.band_link_2">{% assign k = "home.band_link_2" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></span>
       </a>
 {%- endif %}
@@ -63,8 +63,8 @@ key: home
       <a class="half rise" href="vehicles.html#four-wheelers">
         <span class="caps half-kicker" data-i18n="home.band_kicker_4">{% assign k = "home.band_kicker_4" %}{% include t.html %}</span>
         <span class="half-hed"><em data-i18n="common.four_wheelers">{% assign k = "common.four_wheelers" %}{% include t.html %}</em></span>
-        <span class="half-row"><span class="band-num">THB {{ first.price_day }}</span><span class="caps" data-i18n="home.band_line_4">{% assign k = "home.band_line_4" %}{% include t.html %}</span></span>
-        <span class="half-row"><span class="band-num">THB {{ first.price_month }}</span><span class="caps" data-i18n="home.a_month">{% assign k = "home.a_month" %}{% include t.html %}</span></span>
+        <span class="half-row"><span class="band-num">{% assign price = first.price_day %}{% include format-price.html %}THB {{ fp }}</span><span class="caps" data-i18n="home.band_line_4">{% assign k = "home.band_line_4" %}{% include t.html %}</span></span>
+        <span class="half-row"><span class="band-num">{% assign price = first.price_month %}{% include format-price.html %}THB {{ fp }}</span><span class="caps" data-i18n="home.a_month">{% assign k = "home.a_month" %}{% include t.html %}</span></span>
         <span class="half-go caps"><span data-i18n="home.band_link_4">{% assign k = "home.band_link_4" %}{% include t.html %}</span> <span class="arr" aria-hidden="true">→</span></span>
       </a>
 {%- endif %}

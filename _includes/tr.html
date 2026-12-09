@@ -18,7 +18,9 @@
 {%- assign t1 = "{" | append: veh.id | append: ".day}" -%}
 {%- assign t2 = "{" | append: veh.id | append: ".week}" -%}
 {%- assign t3 = "{" | append: veh.id | append: ".month}" -%}
-{%- assign out = out | replace: t1, veh.price_day | replace: t2, veh.price_week | replace: t3, veh.price_month -%}
+{%- assign price = veh.price_day -%}{%- include format-price.html -%}{%- assign out = out | replace: t1, fp -%}
+{%- assign price = veh.price_week -%}{%- include format-price.html -%}{%- assign out = out | replace: t2, fp -%}
+{%- assign price = veh.price_month -%}{%- include format-price.html -%}{%- assign out = out | replace: t3, fp -%}
 {%- endfor -%}
 {%- endif -%}
 {{- out -}}
