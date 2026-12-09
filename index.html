@@ -1,510 +1,129 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KohRide — Scooter &amp; Car Rentals, Koh Phangan</title>
-<meta name="description" content="KohRide rents Yamaha NMAX scooters and Toyota and Mazda sedans on Koh Phangan, Thailand. Open 8AM–8PM. Call +66 99 579 8101.">
-<meta property="og:title" content="KohRide — Scooter &amp; car rentals, Koh Phangan">
-<meta property="og:description" content="Scooter & car rentals on Koh Phangan, Thailand.">
+<title data-i18n="title.home">KohRide — Scooter &amp; Car Rentals, Koh Phangan</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="KohRide rents Yamaha NMAX scooters and Toyota and Mazda sedans on Koh Phangan, Thailand. Open 8AM–8PM. WhatsApp +66 99 579 8101.">
+<meta property="og:title" content="KohRide — Scooter &amp; Car Rentals, Koh Phangan">
+<meta property="og:description" content="Scooter &amp; car rentals on Koh Phangan, Thailand.">
 <meta property="og:image" content="images/cover-scooter.jpg">
 <meta name="theme-color" content="#0D0D0D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Jost:wght@300;400;500;600;700&amp;family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;family=Noto+Sans+Hebrew:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script>document.documentElement.classList.add('js');</script>
 </head>
-<body>
+<body data-page="home">
 
-<!-- Load-in wipe -->
 <div class="wipe" aria-hidden="true"></div>
 
-<!-- Running header with the small logo -->
 <header class="site-head" id="siteHead">
-  <a href="#top" class="logo" id="logo" aria-label="KohRide — back to top"><span class="logo-main" id="logoMain">KohRide</span><span class="logo-sub">Koh Phangan</span></a>
-  <nav class="tabs" aria-label="Vehicles">
-    <a href="#two-wheelers" class="tab" data-part="two-wheelers"><span class="t-long">2 Wheelers</span><span class="t-short">2 Wheels</span></a>
-    <a href="#four-wheelers" class="tab" data-part="four-wheelers"><span class="t-long">4 Wheelers</span><span class="t-short">4 Wheels</span></a>
+  <a href="index.html" class="logo" aria-label="KohRide — home"><span class="logo-main">KohRide</span><span class="logo-sub" data-i18n="head.sub">Koh Phangan</span></a>
+  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.label">
+    <a href="index.html" class="tab active" aria-current="page" data-i18n="nav.home">Home</a>
+    <a href="vehicles.html" class="tab" data-i18n="nav.vehicles">Vehicles</a>
+    <a href="book.html" class="tab" data-i18n="nav.book">Book</a>
+    <a href="qa.html" class="tab" data-i18n="nav.qa">Q&amp;A</a>
   </nav>
-  <a href="#booking" class="nav-cta">Book</a>
+  <div class="lang" id="lang"></div>
 </header>
 
 <main id="top">
-<div class="spread-wrap" id="spreadWrap">
 
   <!-- ============ COVER ============ -->
-  <section class="cover" id="cover" data-tone="dark" aria-label="Cover">
+  <section class="cover" id="cover" data-tone="dark" aria-label="KohRide">
     <div class="cover-top">
-    <h1 class="masthead" id="masthead" aria-label="KohRide">
-      <span class="mh-line" aria-hidden="true"><span style="--i:0">K</span><span style="--i:1">o</span><span style="--i:2">h</span><span style="--i:3">R</span><span style="--i:4">i</span><span style="--i:5">d</span><span style="--i:6">e</span></span>
-    </h1>
-    <div class="dateline" id="dateline">
-      <span>Scooter &amp; Car Rentals</span>
-      <span class="dl-mid">Koh Phangan · Thailand</span>
-      <span>The Rentals Issue · <span class="js-year">2026</span></span>
-    </div>
+      <h1 class="masthead" id="masthead" aria-label="KohRide">
+        <span class="mh-line" aria-hidden="true"><span style="--i:0">K</span><span style="--i:1">o</span><span style="--i:2">h</span><span style="--i:3">R</span><span style="--i:4">i</span><span style="--i:5">d</span><span style="--i:6">e</span></span>
+      </h1>
+      <div class="dateline">
+        <span data-i18n="home.dl1">Scooter &amp; Car Rentals</span>
+        <span class="dl-mid" data-i18n="home.dl2">Koh Phangan · Thailand</span>
+        <span data-i18n="home.dl3">Open daily · 8AM — 8PM</span>
+      </div>
     </div>
     <div class="cover-body">
-    <div class="cover-lines">
-      <p class="caps cl-item">Scooter &amp; car rentals · Koh Phangan</p>
-      <p class="cover-hed cl-item">The island,<br><em>unlimited.</em></p>
-      <ul class="cl-list">
-        <li class="cl-item"><a href="#two-wheelers"><b>THB 500</b><span>a day for a Yamaha NMAX scooter</span></a></li>
-        <li class="cl-item"><a href="#four-wheelers"><b>THB 1,200</b><span>a day for a Toyota or Mazda sedan</span></a></li>
-      </ul>
-      <a href="#booking" class="cover-cta cl-item">Request an appointment <span aria-hidden="true">→</span></a>
-      <p class="cover-foot caps cl-item">Open 8AM — 8PM</p>
-    </div>
-      <div class="cover-portrait" id="coverSlot">
-        <img src="images/cover-scooter.jpg" alt="A scooter parked with a helmet resting on it" width="900" height="1200">
-    <div class="sticker" aria-label="Rentals from THB 500 a day">
-      <span class="caps">Rentals from</span>
-      <strong>THB 500</strong>
-      <span class="caps">a day</span>
-    </div>
+      <div class="cover-lines">
+        <p class="caps cl-item" data-i18n="home.kicker">Scooter &amp; car rentals · Koh Phangan</p>
+        <h2 class="cover-hed cl-item" data-i18n="home.hed">Ride and Glide<br><em>in Koh Phangan</em></h2>
+      </div>
+      <div class="cover-side">
+        <p class="cover-lede cl-item" data-i18n="home.lede">Yamaha NMAX scooters and Toyota and Mazda sedans — by the day, the week or the month.</p>
+        <div class="cover-ctas cl-item">
+          <a href="book.html" class="btn-pill btn-pill--light"><span data-i18n="home.cta">Book your ride</span> <span class="arr" aria-hidden="true">→</span></a>
+          <a href="vehicles.html" class="btn-pill btn-pill--line"><span data-i18n="home.cta2">See our vehicles</span></a>
+        </div>
       </div>
     </div>
-  </section>
-
-  <!-- ============ CONTENTS SPREAD ============ -->
-  <section class="contents paper" id="contents" data-tone="light" aria-labelledby="contents-title">
-    <div class="spread">
-      <div class="page page--left">
-        <div class="runhead"><span>KohRide</span><span>Contents</span></div>
-        <h2 class="hed" id="contents-title"><em>In this issue</em></h2>
-        <ol class="toc">
-          <li class="toc-part caps">The rentals</li>
-          <li><a href="#two-wheelers"><span class="roman">I</span><span class="toc-t"><em>2 Wheelers</em><small>The Yamaha NMAX 155cc scooter</small></span><span class="toc-n">05</span></a></li>
-          <li><a href="#four-wheelers"><span class="roman">II</span><span class="toc-t"><em>4 Wheelers</em><small>Toyota and Mazda sedans</small></span><span class="toc-n">06</span></a></li>
-          <li class="toc-part caps">And also</li>
-          <li><a href="#shelf"><span class="roman">III</span><span class="toc-t"><em>The Shelf</em><small>Everything we hand you, drawn</small></span><span class="toc-n">08</span></a></li>
-          <li><a href="#team"><span class="roman">IV</span><span class="toc-t"><em>The People</em><small>Who is behind the keys</small></span><span class="toc-n">09</span></a></li>
-          <li><a href="#qa"><span class="roman">V</span><span class="toc-t"><em>Questions &amp; Answers</em><small>The practical part</small></span><span class="toc-n">10</span></a></li>
-          <li><a href="#booking"><span class="roman">VI</span><span class="toc-t"><em>Booking</em><small>Request an appointment, 8AM to 8PM</small></span><span class="toc-n">11</span></a></li>
-        </ol>
-        <p class="folio">02</p>
+    <div class="gallery" aria-label="Photo gallery" data-i18n-aria="home.gallery">
+      <div class="sticker" aria-label="Rentals from THB 500 a day">
+        <span class="caps" data-i18n="st.from">Rentals from</span>
+        <strong>THB 500</strong>
+        <span class="caps" data-i18n="st.day">a day</span>
       </div>
-      <div class="page page--right">
-        <div class="runhead"><span>On the cover</span><span>Koh Phangan</span></div>
-        <figure class="contents-photo">
-          <div class="contents-slot" id="contentsSlot">
-            <img src="images/cover-scooter.jpg" alt="" loading="lazy" width="900" height="1200">
-          </div>
-          <figcaption><em>On the cover —</em> two wheels, the island way. Scooters by the day, from 8AM to 8PM. <span class="credit caps">Photo · Unsplash</span></figcaption>
-        </figure>
-        <p class="folio">03</p>
+      <div class="g-viewport">
+        <div class="g-track" id="gTrack">
+      <figure class="g-card g-card--photo"><img src="images/cover-scooter.jpg" alt="A scooter parked with a helmet resting on it" width="900" height="1200" loading="lazy"><figcaption>Koh Phangan</figcaption></figure>
+      <figure class="g-card g-card--studio"><picture><source type="image/webp" srcset="images/nmax-cutout.webp"><img src="images/nmax-cutout.png" alt="Yamaha NMAX 155cc scooter" width="1400" height="1401" loading="lazy"></picture><figcaption>Yamaha NMAX 155cc</figcaption></figure>
+      <figure class="g-card g-card--photo"><img src="images/island-beach.jpg" alt="A sandy beach beneath a forested hill on Koh Phangan" width="1200" height="800" loading="lazy"><figcaption>Koh Phangan</figcaption></figure>
+      <figure class="g-card g-card--studio"><picture><source type="image/webp" srcset="images/toyota-cutout.webp"><img src="images/toyota-cutout.png" alt="Toyota Corolla Altis sedan" width="1800" height="1089" loading="lazy"></picture><figcaption>Toyota Corolla Altis</figcaption></figure>
+      <figure class="g-card g-card--studio"><picture><source type="image/webp" srcset="images/mazda-cutout.webp"><img src="images/mazda-cutout.png" alt="Mazda2 sedan" width="1800" height="932" loading="lazy"></picture><figcaption>Mazda2</figcaption></figure>
+        </div>
       </div>
     </div>
   </section>
-</div><!-- /spread-wrap -->
 
-<!-- The flying cover photo (desktop, motion on) -->
-<!-- (inserted into .spread-wrap by script so it can sit above both pages) -->
-
-<!-- ============ THE TWO HALVES ============ -->
-<section class="band ink" data-tone="dark" aria-label="Our vehicles">
-  <div class="runhead runhead--dark"><span>KohRide</span><span>The rentals</span></div>
-  <div class="halves">
-    <a class="half rise" href="#two-wheelers">
-      <span class="caps half-kicker">Section I</span>
-      <span class="half-hed"><em>2 Wheelers</em></span>
-      <span class="half-row"><span class="band-num">THB 500</span><span class="caps">a day · Yamaha NMAX 155cc</span></span>
-      <span class="half-row"><span class="band-num">THB 9,000</span><span class="caps">a month</span></span>
-      <span class="half-go caps">See the scooter →</span>
-    </a>
-    <a class="half rise" href="#four-wheelers">
-      <span class="caps half-kicker">Section II</span>
-      <span class="half-hed"><em>4 Wheelers</em></span>
-      <span class="half-row"><span class="band-num">THB 1,200</span><span class="caps">a day · Toyota or Mazda sedan</span></span>
-      <span class="half-row"><span class="band-num">THB 12,000</span><span class="caps">a month</span></span>
-      <span class="half-go caps">See the sedans →</span>
-    </a>
-  </div>
-  <p class="folio folio--dark">04</p>
-</section>
-
-<!-- ================= THE RENTALS ================= -->
-<!-- ============ I. 2 WHEELERS ============ -->
-<section class="wheels paper" id="two-wheelers" data-tone="light" aria-labelledby="two-title">
-  <div class="runhead"><span>The rentals</span><span>I · 2 Wheelers</span></div>
-  <div class="wheels-grid">
-    <header class="wheels-head">
-      <span class="roman roman--xl">I</span>
-      <h2 class="hed" id="two-title"><em>2 Wheelers</em></h2>
-      <p class="lede">One scooter, three ways to rent it: by the day, the week or the month.</p>
-    </header>
-    <div class="vcards vcards--solo">
-    <article class="vcard">
-      <div class="vcard-stage">
-        <picture><source type="image/webp" srcset="images/nmax-cutout.webp"><img src="images/nmax-cutout.png" alt="Yamaha NMAX 155 scooter, white" width="1400" height="1401" loading="lazy"></picture>
-        <span class="car-shadow" aria-hidden="true"></span>
-        <span class="vcard-no">01</span>
-      </div>
-      <div class="vcard-body">
-        <p class="caps vcard-kind">Scooter · Automatic</p>
-        <h3><em>Yamaha NMAX</em> 155cc</h3>
-        <p class="vcard-desc">The automatic scooter — the easy way around the island.</p>
-        <dl class="vcard-prices">
-          <div><dt>Day</dt><dd>THB 500</dd></div>
-          <div><dt>Week</dt><dd>THB 3,000</dd></div>
-          <div><dt>Month</dt><dd>THB 9,000</dd></div>
-        </dl>
-        <a class="vcard-cta" href="#booking" data-service="Yamaha NMAX 155cc scooter">Request this scooter <span aria-hidden="true">→</span></a>
-        <p class="credit">Photo · <a href="https://commons.wikimedia.org/wiki/File:2025_Yamaha_NMAX_155_Standard.jpg" target="_blank" rel="noopener">Chanokchon</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original</p>
-      </div>
-    </article>
-    </div>
-  </div>
-  <p class="folio">05</p>
-</section>
-
-<!-- ============ II. 4 WHEELERS ============ -->
-<section class="wheels ink" id="four-wheelers" data-tone="dark" aria-labelledby="four-title">
-  <div class="runhead runhead--dark"><span>The rentals</span><span>II · 4 Wheelers</span></div>
-  <div class="wheels-grid">
-    <header class="wheels-head">
-      <span class="roman roman--xl">II</span>
-      <h2 class="hed" id="four-title"><em>4 Wheelers</em></h2>
-      <p class="lede">Two sedans, one price. 2014 to 2018 models, by the day, the week or the month.</p>
-    </header>
-    <div class="vcards">
-    <article class="vcard">
-      <div class="vcard-stage">
-        <picture><source type="image/webp" srcset="images/toyota-cutout.webp"><img src="images/toyota-cutout.png" alt="Toyota Corolla Altis sedan, white" width="1800" height="1089" loading="lazy"></picture>
-        <span class="car-shadow" aria-hidden="true"></span>
-        <span class="vcard-no">02</span>
-      </div>
-      <div class="vcard-body">
-        <p class="caps vcard-kind">Sedan · 2014–2018 models</p>
-        <h3><em>Toyota</em> Corolla Altis</h3>
-        <p class="vcard-desc">Four doors and room for the bags, for the days two wheels won’t do.</p>
-        <dl class="vcard-prices">
-          <div><dt>Day</dt><dd>THB 1,200</dd></div>
-          <div><dt>Week</dt><dd>THB 5,000</dd></div>
-          <div><dt>Month</dt><dd>THB 12,000</dd></div>
-        </dl>
-        <a class="vcard-cta" href="#booking" data-service="Toyota Corolla Altis sedan">Request the Toyota <span aria-hidden="true">→</span></a>
-        <p class="credit">Photo · <a href="https://commons.wikimedia.org/wiki/File:2016_Toyota_Corolla_Altis_2.0_V_in_White_Pearl_Crystal_Shine,_front_right.jpg" target="_blank" rel="noopener">Ethan Llamas</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original</p>
-      </div>
-    </article>
-    <article class="vcard">
-      <div class="vcard-stage">
-        <picture><source type="image/webp" srcset="images/mazda-cutout.webp"><img src="images/mazda-cutout.png" alt="Mazda2 sedan, red, seen from the back" width="1800" height="932" loading="lazy"></picture>
-        <span class="car-shadow" aria-hidden="true"></span>
-        <span class="vcard-no">03</span>
-      </div>
-      <div class="vcard-body">
-        <p class="caps vcard-kind">Sedan · 2014–2018 models</p>
-        <h3><em>Mazda2</em> sedan</h3>
-        <p class="vcard-desc">A compact four-door for island errands and runs to the pier.</p>
-        <dl class="vcard-prices">
-          <div><dt>Day</dt><dd>THB 1,200</dd></div>
-          <div><dt>Week</dt><dd>THB 5,000</dd></div>
-          <div><dt>Month</dt><dd>THB 12,000</dd></div>
-        </dl>
-        <a class="vcard-cta" href="#booking" data-service="Mazda2 sedan">Request the Mazda <span aria-hidden="true">→</span></a>
-        <p class="credit">Photo · <a href="https://commons.wikimedia.org/wiki/File:2017_Mazda2_(DL)_1.5_Standard_sedan_(2017-11-29).jpg" target="_blank" rel="noopener">EurovisionNim</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · cut out from the original</p>
-      </div>
-    </article>
-    </div>
-  </div>
-  <p class="cars-note caps">Pictures show the models we rent, not our own vehicles</p>
-  <p class="folio folio--dark">06 — 07</p>
-</section>
-
-
-<!-- ============ III. THE SHELF ============ -->
-<section class="shelf blush" id="shelf" data-tone="light" aria-labelledby="shelf-title">
-  <div class="runhead"><span>KohRide</span><span>III · The Shelf</span></div>
-  <header class="sec-head">
-    <span class="roman roman--xl">III</span>
-    <h2 class="hed" id="shelf-title"><em>On the shelf</em></h2>
-    <p class="lede">Everything we hand over, drawn from life.</p>
-  </header>
-
-  <div class="shelf-row">
-    <figure class="item rise">
-      <svg viewBox="0 0 220 140" class="drawing" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M24 98 C20 80 34 66 60 63 L118 60 C127 60 130 67 125 74 L116 90 L150 92"/>
-          <path d="M58 62 C64 50 98 47 118 54"/>
-          <path d="M150 92 L160 50 C162 41 168 37 176 37 L181 37"/>
-          <path d="M176 37 L173 27 M164 28 L188 23 M184 23 L188 11 M168 27 L166 14"/>
-          <path d="M181 37 L190 58 C192 64 190 70 186 74"/>
-          <path d="M184 48 L193 54"/>
-          <path d="M150 99 C155 82 188 81 196 99"/>
-          <path d="M66 104 L148 104"/>
-          <path d="M26 98 C30 84 66 84 74 98"/>
-          <circle cx="50" cy="106" r="21" fill="var(--paper)"/><circle cx="50" cy="106" r="8"/>
-          <circle cx="174" cy="106" r="21" fill="var(--paper)"/><circle cx="174" cy="106" r="8"/>
-          <path d="M14 132 L208 132" stroke-width="1" opacity=".5"/>
-        </g>
-      </svg>
-      <figcaption><span class="item-no">No. 1</span><em>Yamaha NMAX 155cc</em><span class="tag">THB 500 / day</span></figcaption>
-    </figure>
-
-    <figure class="item rise">
-      <svg viewBox="0 0 240 130" class="drawing" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 88 L15 72 C17 64 25 60 40 58 L72 55 L98 35 C102 32 108 31 114 31 L160 31 C168 31 174 33 180 39 L200 55 L220 59 C228 61 231 67 231 75 L229 90 Z" fill="var(--paper)"/>
-          <path d="M80 55 L102 38 L132 38 L132 55 Z"/>
-          <path d="M138 38 L160 38 C166 38 170 40 174 44 L186 55 L138 55 Z"/>
-          <path d="M135 57 L135 86 M84 70 L94 70 M150 70 L160 70"/>
-          <path d="M222 66 L230 68 M16 70 L22 70"/>
-          <circle cx="60" cy="90" r="17" fill="var(--paper)"/><circle cx="60" cy="90" r="7"/>
-          <circle cx="190" cy="90" r="17" fill="var(--paper)"/><circle cx="190" cy="90" r="7"/>
-          <path d="M8 120 L232 120" stroke-width="1" opacity=".5"/>
-        </g>
-      </svg>
-      <figcaption><span class="item-no">No. 2</span><em>Toyota sedan, 2014–18</em><span class="tag">THB 1,200 / day</span></figcaption>
-    </figure>
-
-    <figure class="item rise">
-      <svg viewBox="0 0 240 130" class="drawing" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 88 L16 70 C18 62 28 58 44 56 L76 52 L104 33 C108 30 114 29 120 29 L156 29 C166 29 174 32 182 40 L204 58 L222 62 C229 64 231 70 230 78 L228 90 Z" fill="var(--paper)"/>
-          <path d="M84 52 L108 35 L136 35 L136 52 Z"/>
-          <path d="M142 35 L158 35 C166 35 172 38 178 44 L188 53 L142 53 Z"/>
-          <path d="M139 55 L139 86 M90 68 L100 68 M154 68 L164 68"/>
-          <path d="M30 64 C60 60 200 60 226 70" opacity=".45"/>
-          <circle cx="62" cy="90" r="17" fill="var(--paper)"/><circle cx="62" cy="90" r="7"/>
-          <circle cx="192" cy="90" r="17" fill="var(--paper)"/><circle cx="192" cy="90" r="7"/>
-          <path d="M8 120 L232 120" stroke-width="1" opacity=".5"/>
-        </g>
-      </svg>
-      <figcaption><span class="item-no">No. 3</span><em>Mazda, 2014–18</em><span class="tag">THB 1,200 / day</span></figcaption>
-    </figure>
-  </div>
-  <div class="shelf-board" aria-hidden="true"></div>
-
-  <div class="shelf-row">
-    <figure class="item rise">
-      <svg viewBox="0 0 200 140" class="drawing" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="62" cy="44" r="20"/>
-          <path d="M76 58 L126 108 M108 90 L100 98 M116 98 L110 104 M122 104 L116 110"/>
-          <circle cx="56" cy="38" r="4"/>
-          <path d="M44 60 C40 74 46 86 58 92"/>
-          <path d="M58 92 L56 104 L104 128 L120 104 L70 82 Z" fill="var(--paper)"/>
-          <circle cx="64" cy="96" r="3"/>
-                  </g>
-      </svg>
-      <figcaption><span class="item-no">No. 4</span><em>The keys</em><span class="tag"><em>Scooter or sedan</em></span></figcaption>
-    </figure>
-
-    <figure class="item rise">
-      <svg viewBox="0 0 200 140" class="drawing" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M100 34 C80 26 46 26 22 34 L22 120 C46 112 80 112 100 120 C120 112 154 112 178 120 L178 34 C154 26 120 26 100 34 Z" fill="var(--paper)"/>
-          <path d="M100 34 L100 120"/>
-          <path d="M34 50 L88 46 M34 62 L88 58 M34 74 L80 70 M34 86 L88 82 M34 98 L72 95" opacity=".55"/>
-          <text x="139" y="84" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="30" fill="currentColor" stroke="none">8–8</text>
-          <path d="M118 96 L160 96" opacity=".55"/>
-        </g>
-      </svg>
-      <figcaption><span class="item-no">No. 5</span><em>The appointment book</em><span class="tag"><em>Open 8AM – 8PM</em></span></figcaption>
-    </figure>
-
-    <figure class="item rise">
-      <svg viewBox="0 0 200 140" class="drawing" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="74" y="14" width="56" height="112" rx="10" fill="var(--paper)"/>
-          <path d="M92 22 L112 22"/>
-          <rect x="80" y="30" width="44" height="80" rx="2" opacity=".55"/>
-          <text x="102" y="66" text-anchor="middle" font-family="Jost, sans-serif" font-size="7" letter-spacing="1" fill="currentColor" stroke="none">+66 99</text>
-          <text x="102" y="78" text-anchor="middle" font-family="Jost, sans-serif" font-size="7" letter-spacing="1" fill="currentColor" stroke="none">579 8101</text>
-          <circle cx="102" cy="118" r="3"/>
-          <path d="M142 40 C150 46 150 58 142 64 M150 32 C164 44 164 60 150 72" opacity=".6"/>
-        </g>
-      </svg>
-      <figcaption><span class="item-no">No. 6</span><em>The phone</em><span class="tag"><a href="tel:+66995798101">+66 99 579 8101</a></span></figcaption>
-    </figure>
-  </div>
-  <div class="shelf-board" aria-hidden="true"></div>
-  <p class="folio">08</p>
-</section>
-
-<!-- ============ IV. THE PEOPLE ============ -->
-<section class="team paper" id="team" data-tone="light" aria-labelledby="team-title">
-  <div class="runhead"><span>KohRide</span><span>IV · The People</span></div>
-  <header class="sec-head">
-    <span class="roman roman--xl">IV</span>
-    <h2 class="hed" id="team-title"><em>The people behind the keys</em></h2>
-  </header>
-  <div class="people">
-    <article class="person person--up">
-      <div class="portrait">
-        <picture><source type="image/webp" srcset="images/team-priit.webp"><img src="images/team-priit.jpg" alt="Priit Villemson smiling in a patterned white T-shirt against a concrete wall" width="600" height="800" loading="lazy"></picture>
-      </div>
-      <div class="namecard">
-        <h3><em>Priit Villemson</em></h3>
-        <p class="caps">Chief Executive Officer</p>
-        <p class="bio">Serial entrepreneur with 10+ years in hospitality. Owns Viirelaid Island in Estonia, KUUL Villas on Koh Phangan, and properties in Spain. The marketing and revenue brain of the company.</p>
-        <ul class="tags"><li>Marketing</li><li>Finance</li><li>10+ years</li></ul>
-      </div>
-    </article>
-    <article class="person person--down">
-      <div class="portrait">
-        <picture><source type="image/webp" srcset="images/team-tristan.webp"><img src="images/team-tristan.jpg" alt="Tristan Allik in a dark suit, speaking into a microphone" width="600" height="800" loading="lazy"></picture>
-      </div>
-      <div class="namecard">
-        <h3><em>Tristan Allik</em></h3>
-        <p class="caps">Director</p>
-        <p class="bio">Career hotelier from Estonia, now based full-time on Koh Phangan. Years of hotel management and his own events business mean he knows how to keep guests happy and things running smoothly.</p>
-        <ul class="tags"><li>Hotel management</li><li>Guest experience</li><li>Events</li></ul>
-      </div>
-    </article>
-  </div>
-  <p class="folio">09</p>
-</section>
-
-<!-- ============ V. Q&A ============ -->
-<section class="qa paper" id="qa" data-tone="light" aria-labelledby="qa-title">
-  <div class="runhead"><span>KohRide</span><span>V · Questions &amp; Answers</span></div>
-  <div class="qa-grid">
-    <div class="qa-side">
-      <span class="roman roman--xl">V</span>
-      <h2 class="hed" id="qa-title"><em>Questions,<br>answered</em></h2>
-      <figure class="qa-photo">
-        <img src="images/island-beach.jpg" alt="A sandy beach beneath a forested hill on Koh Phangan" loading="lazy">
-        <figcaption><em>Koh Phangan, Thailand.</em> <span class="credit caps">Photo · Unsplash</span></figcaption>
-      </figure>
-    </div>
-    <div class="qa-list">
-      <details open>
-        <summary><span class="q">Q.</span><em>How do I book?</em></summary>
-        <p>Request an appointment with the form below, or call us on <a href="tel:+66995798101">+66 99 579 8101</a>. We answer between 8AM and 8PM.</p>
-      </details>
-      <details>
-        <summary><span class="q">Q.</span><em>What does a rental cost?</em></summary>
-        <p>A Yamaha NMAX scooter is THB 500 a day, THB 3,000 a week or THB 9,000 a month. A Toyota sedan or Mazda is THB 1,200 a day, THB 5,000 a week or THB 12,000 a month.</p>
-      </details>
-      <details>
-        <summary><span class="q">Q.</span><em>What can I rent?</em></summary>
-        <p>Yamaha NMAX 155cc scooters, Toyota sedans, and Mazdas — the cars are 2014 to 2018 models.</p>
-      </details>
-      <details>
-        <summary><span class="q">Q.</span><em>When are you open?</em></summary>
-        <p>From 8AM to 8PM.</p>
-      </details>
-      <details>
-        <summary><span class="q">Q.</span><em>What do I need to bring to rent a vehicle?</em></summary>
-        <p>Just two things: a copy of your identification, and a deposit for the car.</p>
-      </details>
-      <details>
-        <summary><span class="q">Q.</span><em>Where do I collect the vehicle?</em></summary>
-        <p>At our office, between Thong Sala and Ban Tai. <a href="https://www.google.com/maps/search/?api=1&amp;query=9.706863,100.014953" target="_blank" rel="noopener" class="maps-inline"><svg class="pin-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.5" fill="currentColor"/></svg>Open it in Google Maps</a> (9.706863, 100.014953).</p>
-      </details>
-    </div>
-  </div>
-  <p class="folio">10</p>
-</section>
-
-<!-- ============ VI. BOOKING ============ -->
-<section class="booking ink" id="booking" data-tone="dark" aria-labelledby="book-title">
-  <div class="runhead runhead--dark"><span>KohRide</span><span>VI · Booking</span></div>
-  <header class="sec-head sec-head--dark">
-    <span class="roman roman--xl">VI</span>
-    <h2 class="hed" id="book-title"><em>Request an appointment</em></h2>
-    <p class="lede">Fill in the card, or call <a href="tel:+66995798101">+66 99 579 8101</a>. 8AM to 8PM.</p>
-  </header>
-
-  <div class="book-grid">
-    <figure class="map rise">
-      <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=9.706863,100.014953" target="_blank" rel="noopener" aria-label="Open our office in Google Maps (9.706863, 100.014953)">
-      <svg viewBox="0 0 420 380" role="img" aria-label="Hand-drawn map of Koh Phangan, with our office between Thong Sala and Ban Tai">
-        <defs>
-          <pattern id="waves" width="24" height="10" patternUnits="userSpaceOnUse">
-            <path d="M0 6 Q6 2 12 6 T24 6" fill="none" stroke="#C8B49A" stroke-width=".6" opacity=".35"/>
-          </pattern>
-        </defs>
-        <rect width="420" height="380" fill="url(#waves)"/>
-        <path class="island" d="M110 90 C140 60 175 55 190 70 C200 82 215 80 225 68 C245 50 285 52 300 70 C310 80 318 78 322 88 C326 98 336 96 340 106 C350 150 340 200 338 240 C336 270 342 300 330 330 C324 344 312 340 310 326 C306 306 298 296 286 298 C250 305 210 312 170 308 C130 304 100 290 88 266 C76 240 70 210 74 180 C78 150 82 120 110 90 Z" fill="#161514" stroke="#C8B49A" stroke-width="1.4"/>
-        <path d="M160 150 C180 125 240 130 260 160 C280 190 260 230 225 240 C190 248 160 225 158 195" fill="none" stroke="#C8B49A" stroke-width=".7" opacity=".45"/>
-        <path d="M195 170 C210 160 235 168 240 185 C244 200 228 212 212 210" fill="none" stroke="#C8B49A" stroke-width=".7" opacity=".35"/>
-        <g font-family="Jost, sans-serif" font-size="9" letter-spacing="2" fill="#FAF8F5" opacity=".85">
-          <text x="192" y="50" text-anchor="middle">CHALOKLUM</text>
-          <text x="324" y="64">THONG NAI PAN</text>
-          <text x="64" y="187" text-anchor="end">SRITHANU</text>
-          <text x="78" y="275" text-anchor="end">THONG SALA</text>
-          <text x="200" y="328" text-anchor="middle">BAN TAI</text>
-          <text x="340" y="350">HAAD RIN</text>
-        </g>
-        <g fill="#C8B49A"><circle cx="192" cy="70" r="2.5"/><circle cx="318" cy="84" r="2.5"/><circle cx="76" cy="184" r="2.5"/><circle cx="90" cy="268" r="2.5"/><circle cx="200" cy="309" r="2.5"/><circle cx="322" cy="334" r="2.5"/></g>
-        <g class="pin" transform="translate(160 291)">
-          <circle r="14" fill="none" stroke="#E9D3CC" stroke-width="1" stroke-dasharray="3 3"/>
-          <circle r="5" fill="#E9D3CC"/>
-        </g>
-        <text x="200" y="262" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="13" fill="#E9D3CC">KohRide</text>
-        <text x="200" y="274" text-anchor="middle" font-family="Jost, sans-serif" font-size="7.5" letter-spacing="1.5" fill="#E9D3CC" opacity=".8">OUR OFFICE</text>
-        <g transform="translate(40 52)" fill="none" stroke="#C8B49A" stroke-width="1">
-          <path d="M0 -18 L5 0 L0 18 L-5 0 Z"/>
-          <text y="-24" text-anchor="middle" font-family="Jost, sans-serif" font-weight="300" font-size="14" fill="#C8B49A" stroke="none">N</text>
-        </g>
-        <text x="20" y="368" font-family="Cormorant Garamond, Georgia, serif" font-size="12" fill="#C8B49A" opacity=".8">Gulf of Thailand — not to scale</text>
-      </svg>
+  <!-- ============ THE TWO HALVES ============ -->
+  <section class="band ink" data-tone="dark" aria-label="Our vehicles" data-i18n-aria="band.label">
+    <div class="runhead runhead--dark runhead--flush"><span>KohRide</span><span data-i18n="band.run">The rentals</span></div>
+    <div class="halves">
+      <a class="half rise" href="vehicles.html#two-wheelers">
+        <span class="caps half-kicker" data-i18n="band.k1">Scooters</span>
+        <span class="half-hed"><em data-i18n="band.h1">2 Wheelers</em></span>
+        <span class="half-row"><span class="band-num">THB 500</span><span class="caps" data-i18n="band.r1">a day · Yamaha NMAX 155cc</span></span>
+        <span class="half-row"><span class="band-num">THB 9,000</span><span class="caps" data-i18n="band.month">a month</span></span>
+        <span class="half-go caps"><span data-i18n="band.go1">See the scooter</span> <span class="arr" aria-hidden="true">→</span></span>
       </a>
-      <figcaption><span class="caps">Find us</span><a class="map-go caps" href="https://www.google.com/maps/search/?api=1&amp;query=9.706863,100.014953" target="_blank" rel="noopener"><svg class="pin-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.5" fill="currentColor"/></svg>9.706863° N, 100.014953° E · Open in Google Maps <span aria-hidden="true">→</span></a></figcaption>
-    </figure>
-
-    <div class="card-wrap rise">
-      <form class="appt-card" id="apptForm" novalidate>
-        <div class="card-top">
-          <span class="logo-sm">KohRide</span>
-          <span class="caps">Appointment card</span>
-        </div>
-        <label class="field"><span class="caps">Name</span><input type="text" name="name" autocomplete="name" required></label>
-        <label class="field"><span class="caps">Phone or WhatsApp</span><input type="tel" name="phone" autocomplete="tel" required></label>
-        <label class="field"><span class="caps">Service</span>
-          <select name="service" required>
-            <option value="">Choose…</option>
-            <option>Yamaha NMAX 155cc scooter</option>
-            <option>Toyota Corolla Altis sedan</option>
-            <option>Mazda2 sedan</option>
-          </select>
-        </label>
-        <div class="field-row">
-          <label class="field"><span class="caps">Date</span><input type="date" name="date" required></label>
-          <label class="field"><span class="caps">Time</span>
-            <select name="time" required>
-              <option value="">—</option>
-              <option>8:00 AM</option><option>9:00 AM</option><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option><option>3:00 PM</option><option>4:00 PM</option><option>5:00 PM</option><option>6:00 PM</option><option>7:00 PM</option>
-            </select>
-          </label>
-        </div>
-        <label class="field"><span class="caps">Notes</span><textarea name="notes" rows="2" placeholder="How long you need it for"></textarea></label>
-        <button type="submit" class="btn">Request appointment</button>
-        <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
-        <div class="sent" id="sentPanel" hidden>
-          <p class="sent-hed"><em>Almost done.</em></p>
-          <p>Send your request to us in one tap:</p>
-          <div class="sent-actions">
-            <a class="btn btn--ghost" id="waLink" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
-            <a class="btn btn--ghost" id="smsLink" href="#">Send as text</a>
-            <a class="btn btn--ghost" href="tel:+66995798101">Call us</a>
-          </div>
-        </div>
-        <span class="card-no">No. <span id="cardNo">0001</span></span>
-      </form>
+      <a class="half rise" href="vehicles.html#four-wheelers">
+        <span class="caps half-kicker" data-i18n="band.k2">Sedans</span>
+        <span class="half-hed"><em data-i18n="band.h2">4 Wheelers</em></span>
+        <span class="half-row"><span class="band-num">THB 1,200</span><span class="caps" data-i18n="band.r2">a day · Toyota or Mazda sedan</span></span>
+        <span class="half-row"><span class="band-num">THB 12,000</span><span class="caps" data-i18n="band.month">a month</span></span>
+        <span class="half-go caps"><span data-i18n="band.go2">See the sedans</span> <span class="arr" aria-hidden="true">→</span></span>
+      </a>
     </div>
-  </div>
-  <p class="folio folio--dark">11 — 12</p>
-</section>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="how paper" data-tone="light" aria-labelledby="how-title">
+    <div class="runhead"><span>KohRide</span><span data-i18n="how.run">How it works</span></div>
+    <h2 class="hed" id="how-title" data-i18n="how.hed">Three steps <em>to the road</em></h2>
+    <ol class="steps">
+      <li class="step rise"><span class="step-no">01</span><h3 data-i18n="how.s1">Choose your vehicle</h3><p data-i18n="how.s1t">A Yamaha NMAX scooter, or a Toyota or Mazda sedan.</p></li>
+      <li class="step rise"><span class="step-no">02</span><h3 data-i18n="how.s2">Request an appointment</h3><p data-i18n="how.s2t">Fill in the booking card, or message us on WhatsApp between 8AM and 8PM.</p></li>
+      <li class="step rise"><span class="step-no">03</span><h3 data-i18n="how.s3">Collect and ride</h3><p data-i18n="how.s3t">Bring a copy of your ID and the deposit, and pick up at our office between Thong Sala and Ban Tai.</p></li>
+    </ol>
+    <div class="how-cta"><a href="book.html" class="btn-pill btn-pill--dark"><span data-i18n="home.cta">Book your ride</span> <span class="arr" aria-hidden="true">→</span></a></div>
+  </section>
 </main>
 
-<!-- ============ FOOTER ============ -->
 <footer class="site-foot ink" data-tone="dark">
   <div class="foot-cols">
-    <div><span class="caps">Call</span><a href="tel:+66995798101">+66 99 579 8101</a></div>
-    <div><span class="caps">Hours</span><span>8AM — 8PM</span></div>
-    <div><span class="caps">Where</span><span>Koh Phangan, Thailand</span></div>
-    <div><span class="caps">What</span><span>Scooter &amp; car rentals</span></div>
+    <div><span class="caps" data-i18n="foot.call">WhatsApp</span><a href="https://wa.me/66995798101" target="_blank" rel="noopener" dir="ltr">+66 99 579 8101</a></div>
+    <div><span class="caps" data-i18n="foot.hours">Hours</span><span data-i18n="foot.hours.v">8AM — 8PM</span></div>
+    <div><span class="caps" data-i18n="foot.where">Where</span><span data-i18n="foot.where.v">Koh Phangan, Thailand</span></div>
+    <div><span class="caps" data-i18n="foot.what">What</span><span data-i18n="foot.what.v">Scooter &amp; car rentals</span></div>
   </div>
-  <p class="foot-name foot-slogan" id="footName">The whole island,<br><em>yours to ride.</em></p>
-  <div class="foot-base caps"><span>© <span class="js-year">2026</span> KohRide · Unlimited Services Co.</span><span>Koh Phangan · Thailand</span><a href="#top">Back to the cover ↑</a></div>
+  <p class="foot-name foot-slogan" data-i18n="foot.slogan">The whole island,<br><em>yours to ride.</em></p>
+  <div class="foot-base caps"><span>© <span class="js-year">2026</span> KohRide · Unlimited Services Co.</span><span data-i18n="foot.place">Koh Phangan · Thailand</span><a href="#top"><span data-i18n="foot.top">Back to top</span> ↑</a></div>
 </footer>
 
+<script src="i18n.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

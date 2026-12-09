@@ -1,52 +1,159 @@
-/* KohRide — page motion and the appointment card */
+/* KohRide — header, language switch, gallery, motion and the appointment card */
 (function () {
   'use strict';
 
   var root = document.documentElement;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var calm = reduced.matches;
-
-  var cover = document.getElementById('cover');
-  var masthead = document.getElementById('masthead');
-  var mhLine = masthead.querySelector('.mh-line');
-  var logo = document.getElementById('logo');
-  var logoMain = document.getElementById('logoMain');
-  var tabs = document.querySelectorAll('.tab');
-  var parts = [document.getElementById('two-wheelers'), document.getElementById('four-wheelers')];
   var head = document.getElementById('siteHead');
-  var wrap = document.getElementById('spreadWrap');
-  var coverSlot = document.getElementById('coverSlot');
-  var contentsSlot = document.getElementById('contentsSlot');
-  var contents = document.getElementById('contents');
-  var footName = document.getElementById('footName');
+  var masthead = document.getElementById('masthead');
 
   /* ---------- Small details ---------- */
   var year = String(new Date().getFullYear());
   document.querySelectorAll('.js-year').forEach(function (el) { el.textContent = year; });
 
-  /* ---------- Fit the masthead and footer name to full width ---------- */
+  /* =========================================================
+     Languages: English, Thai, Russian, German, Hebrew
+     The English text is the page itself; the others live in i18n.js.
+     ========================================================= */
+  var DICT = window.KR_I18N || {};
+  var LANGS = [
+    { code: 'en', label: 'EN', name: 'English' },
+    { code: 'th', label: 'TH', name: 'ไทย' },
+    { code: 'ru', label: 'RU', name: 'Русский' },
+    { code: 'de', label: 'DE', name: 'Deutsch' },
+    { code: 'he', label: 'HE', name: 'עברית', rtl: true }
+  ];
+  var FLAGS = {
+    en: '<svg viewBox="0 0 60 40" aria-hidden="true"><clipPath id="fgb"><path d="M0 0h60v40H0z"/></clipPath><g clip-path="url(#fgb)"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#C8102E" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="12" d="M30 0v40M0 20h60"/><path stroke="#C8102E" stroke-width="7" d="M30 0v40M0 20h60"/></g></svg>',
+    th: '<svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#A51931" d="M0 0h60v40H0z"/><path fill="#F4F5F8" d="M0 6.67h60v26.66H0z"/><path fill="#2D2A4A" d="M0 13.33h60v13.34H0z"/></svg>',
+    ru: '<svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v13.33H0z"/><path fill="#0039A6" d="M0 13.33h60v13.34H0z"/><path fill="#D52B1E" d="M0 26.67h60V40H0z"/></svg>',
+    he: '<svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v40H0z"/><path fill="#0038B8" d="M0 4h60v5H0zM0 31h60v5H0z"/><g fill="none" stroke="#0038B8" stroke-width="1.8"><path d="M30 12.2l6.8 11.8H23.2z"/><path d="M30 27.8l-6.8-11.8h13.6z"/></g></svg>',
+    de: '<svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#000" d="M0 0h60v13.33H0z"/><path fill="#DD0000" d="M0 13.33h60v13.34H0z"/><path fill="#FFCE00" d="M0 26.67h60V40H0z"/></svg>'
+  };
+  var CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+
+  var english = new Map();   // element -> { html, ph, aria }
+  document.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-aria]').forEach(function (el) {
+    english.set(el, {
+      html: el.hasAttribute('data-i18n') ? el.innerHTML : null,
+      ph: el.getAttribute('placeholder'),
+      aria: el.getAttribute('aria-label')
+    });
+  });
+
+  function t(lang, key, fallback) {
+    var d = DICT[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, key) ? d[key] : fallback;
+  }
+
+  var current = 'en';
+  function store(lang) { try { localStorage.setItem('kr-lang', lang); } catch (e) { /* private mode */ } }
+  function stored() { try { return localStorage.getItem('kr-lang'); } catch (e) { return null; } }
+
+  function applyLang(lang) {
+    var info = LANGS.filter(function (l) { return l.code === lang; })[0] || LANGS[0];
+    lang = info.code;
+    current = lang;
+    root.lang = lang;
+    root.dir = info.rtl ? 'rtl' : 'ltr';
+    english.forEach(function (en, el) {
+      if (en.html !== null) {
+        var key = el.getAttribute('data-i18n');
+        el.innerHTML = lang === 'en' ? en.html : t(lang, key, en.html);
+      }
+      if (el.hasAttribute('data-i18n-ph')) el.setAttribute('placeholder', lang === 'en' ? en.ph : t(lang, el.getAttribute('data-i18n-ph'), en.ph));
+      if (el.hasAttribute('data-i18n-aria')) el.setAttribute('aria-label', lang === 'en' ? en.aria : t(lang, el.getAttribute('data-i18n-aria'), en.aria));
+    });
+    // carry the language to the other pages, even where the browser keeps no storage
+    document.querySelectorAll('a[href]').forEach(function (a) {
+      var href = a.getAttribute('href');
+      if (!/^(index|vehicles|book|qa)\.html/.test(href)) return;
+      var parts = href.split('#'), base = parts[0].replace(/([?&])lang=[a-z]{2}&?/, '$1').replace(/[?&]$/, '');
+      if (lang !== 'en') base += (base.indexOf('?') > -1 ? '&' : '?') + 'lang=' + lang;
+      a.setAttribute('href', base + (parts[1] !== undefined ? '#' + parts[1] : ''));
+    });
+    drawLangButton();
+    if (masthead) fitMasthead();
+  }
+
+  /* ---------- The language toggle ---------- */
+  var langBox = document.getElementById('lang');
+  var langBtn, langMenu;
+  function drawLangButton() {
+    if (!langBtn) return;
+    var info = LANGS.filter(function (l) { return l.code === current; })[0];
+    langBtn.innerHTML = '<span class="flag">' + FLAGS[info.code] + '</span><span>' + info.label + '</span>' + CHEV;
+    langBtn.setAttribute('aria-label', 'Language: ' + info.name);
+    langMenu.querySelectorAll('.lang-opt').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.getAttribute('data-lang') === current));
+    });
+  }
+  if (langBox) {
+    langBtn = document.createElement('button');
+    langBtn.type = 'button';
+    langBtn.className = 'lang-btn';
+    langBtn.setAttribute('aria-haspopup', 'listbox');
+    langBtn.setAttribute('aria-expanded', 'false');
+    langMenu = document.createElement('ul');
+    langMenu.className = 'lang-menu';
+    langMenu.setAttribute('role', 'listbox');
+    langMenu.hidden = true;
+    LANGS.forEach(function (l) {
+      var li = document.createElement('li');
+      li.innerHTML = '<button type="button" class="lang-opt" role="option" data-lang="' + l.code + '" lang="' + l.code + '"' +
+        (l.rtl ? ' dir="rtl"' : '') + '><span class="flag">' + FLAGS[l.code] + '</span><b>' + l.label + '</b><span>' + l.name + '</span></button>';
+      langMenu.appendChild(li);
+    });
+    langBox.appendChild(langBtn);
+    langBox.appendChild(langMenu);
+
+    var open = function (yes) {
+      langMenu.hidden = !yes;
+      langBtn.setAttribute('aria-expanded', String(yes));
+      if (yes) { var sel = langMenu.querySelector('[aria-selected="true"]'); if (sel) sel.focus(); }
+    };
+    langBtn.addEventListener('click', function () { open(langMenu.hidden); });
+    langMenu.addEventListener('click', function (e) {
+      var b = e.target.closest('.lang-opt');
+      if (!b) return;
+      var lang = b.getAttribute('data-lang');
+      store(lang);
+      applyLang(lang);
+      open(false);
+      langBtn.focus();
+    });
+    langMenu.addEventListener('keydown', function (e) {
+      var opts = Array.prototype.slice.call(langMenu.querySelectorAll('.lang-opt'));
+      var i = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
+      if (e.key === 'Escape') { open(false); langBtn.focus(); }
+    });
+    document.addEventListener('click', function (e) { if (!langBox.contains(e.target)) open(false); });
+  }
+
+  /* ---------- Fit the big KohRide name on the home cover ---------- */
   function textWidth(el) {
     var r = document.createRange();
     r.selectNodeContents(el);
     return r.getBoundingClientRect().width;
   }
-  // Fill the width with the name, but never let it take more than about
-  // a quarter of the screen's height. If it is capped, the letters are
-  // spaced out a little and centred.
+  // Fill the width with the name, but never more than about a quarter of the screen's height.
   function fitMasthead() {
+    var mhLine = masthead.querySelector('.mh-line');
     masthead.style.letterSpacing = '';
     var target = masthead.clientWidth;
     masthead.style.fontSize = '100px';
     var w = textWidth(mhLine);
     if (!w) return;
     var fs = 100 * target / w;
-    var cap = window.innerWidth > 720 ? window.innerHeight * 0.26 / 0.86 : Infinity;
+    var cap = window.innerWidth > 720 ? window.innerHeight * 0.22 / 0.86 : Infinity;
     if (fs > cap) {
       fs = cap;
       masthead.style.fontSize = fs.toFixed(2) + 'px';
       masthead.style.letterSpacing = '0px';
       var w2 = textWidth(mhLine);
-      // spread the letters a little to fill the width, but not so far that the name falls apart
       var gaps = Math.max(1, mhLine.children.length - 1);
       var extra = Math.max(0, Math.min((target - w2) / gaps * 0.98, 0.03 * fs));
       masthead.style.letterSpacing = extra.toFixed(2) + 'px';
@@ -54,125 +161,49 @@
       masthead.style.fontSize = fs.toFixed(2) + 'px';
     }
   }
-  function fitFooter() {
-    if (!footName || footName.classList.contains('foot-slogan')) return; // the slogan wraps on its own
-    var target = footName.clientWidth;
-    footName.style.fontSize = '100px';
-    var w = textWidth(footName);
-    if (w > 0) footName.style.fontSize = (100 * target / w * 0.995).toFixed(2) + 'px';
+
+  /* ---------- The moving gallery: a seamless loop, left to right ---------- */
+  var track = document.getElementById('gTrack');
+  if (track) {
+    Array.prototype.slice.call(track.children).forEach(function (card) {
+      var copy = card.cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      copy.querySelectorAll('img').forEach(function (img) { img.alt = ''; });
+      track.appendChild(copy);
+    });
+  }
+  function sizeGallery() {
+    if (!track) return;
+    // about 45 pixels a second, whatever the screen size
+    track.style.setProperty('--g-dur', Math.max(20, track.scrollWidth / 2 / 45).toFixed(1) + 's');
   }
 
-  /* ---------- Scroll-linked motion ---------- */
-  var flyEl = null, flyOn = false;
-  var f = {};
-
-  function lerp(a, b, t) { return a + (b - a) * t; }
-  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function relRect(el) {
-    var a = el.getBoundingClientRect(), b = wrap.getBoundingClientRect();
-    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
-  }
-
-  function setup() {
-    calm = reduced.matches;
-    fitFooter();
-
-    masthead.style.visibility = '';
-    fitMasthead();
-
-    // Cover photo: flies onto the right-hand page of the contents spread
-    flyOn = !calm && window.innerWidth > 720;
-    root.classList.toggle('fly-on', flyOn);
-    if (flyOn) {
-      if (!flyEl) {
-        flyEl = document.createElement('div');
-        flyEl.className = 'fly';
-        flyEl.setAttribute('aria-hidden', 'true');
-        var img = coverSlot.querySelector('img').cloneNode();
-        img.alt = '';
-        img.removeAttribute('loading');
-        flyEl.appendChild(img);
-        wrap.appendChild(flyEl);
-      }
-      flyEl.style.display = '';
-      f.a = relRect(coverSlot);
-      f.b = relRect(contentsSlot);
-      f.end = Math.max(1, contents.offsetTop - 0);
-    } else if (flyEl) {
-      flyEl.style.display = 'none';
-    }
-    update();
-  }
-
+  /* ---------- Header: frosted once scrolled, pale over dark parts ---------- */
   function update() {
-    var y = window.scrollY;
-
-    // The big name scrolls away under the header; the small logo takes over.
-    var hh = head.offsetHeight;
-    var gone = masthead.getBoundingClientRect().bottom < hh;
-    logo.classList.toggle('show', gone);
-    head.classList.toggle('scrolled', y > 8);
-
-    if (flyOn && flyEl) {
-      var q = ease(clamp(y / f.end));
-      flyEl.style.left = lerp(f.a.x, f.b.x, q).toFixed(2) + 'px';
-      flyEl.style.top = lerp(f.a.y, f.b.y, q).toFixed(2) + 'px';
-      flyEl.style.width = lerp(f.a.w, f.b.w, q).toFixed(2) + 'px';
-      flyEl.style.height = lerp(f.a.h, f.b.h, q).toFixed(2) + 'px';
-    }
-
-    // Header tone: pale over photos and black pages, dark over paper
-    var probe = (head.offsetHeight / 2);
-    var dark = false;
+    head.classList.toggle('scrolled', window.scrollY > 8);
+    var probe = head.offsetHeight / 2, dark = false;
     var secs = document.querySelectorAll('[data-tone]');
     for (var i = 0; i < secs.length; i++) {
       var r = secs[i].getBoundingClientRect();
       if (r.top <= probe && r.bottom > probe) { dark = secs[i].getAttribute('data-tone') === 'dark'; break; }
     }
     head.classList.toggle('on-dark', dark);
-
-    // Which half of the page are we in? Light up that tab.
-    var hb = head.offsetHeight + 1, current = '';
-    parts.forEach(function (p) {
-      if (!p) return;
-      var r = p.getBoundingClientRect();
-      if (r.top <= hb && r.bottom > hb) current = p.id;
-    });
-    tabs.forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-part') === current); });
   }
-
   var ticking = false;
-  function onScroll() {
+  window.addEventListener('scroll', function () {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(function () { ticking = false; update(); });
-  }
-
+  }, { passive: true });
   var resizeTimer;
-  function onResize() {
+  window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(setup, 120);
-  }
+    resizeTimer = setTimeout(function () { if (masthead) fitMasthead(); sizeGallery(); update(); }, 120);
+  });
 
   /* ---------- Reveal on scroll ---------- */
-  function addStrips() {
-    document.querySelectorAll('.strips-host').forEach(function (host) {
-      if (host.querySelector('.strips')) return;
-      var s = document.createElement('div');
-      s.className = 'strips';
-      s.setAttribute('aria-hidden', 'true');
-      for (var i = 0; i < 6; i++) {
-        var sp = document.createElement('span');
-        sp.style.setProperty('--s', i);
-        s.appendChild(sp);
-      }
-      host.appendChild(s);
-    });
-  }
-
   function reveals() {
-    var els = document.querySelectorAll('.rise, .namecard, .map, .vcard');
+    var els = document.querySelectorAll('.rise, .map, .vcard');
     if (calm || !('IntersectionObserver' in window)) {
       els.forEach(function (el) { el.classList.add('in'); });
       return;
@@ -181,20 +212,24 @@
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
       });
-    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
     els.forEach(function (el) { io.observe(el); });
   }
 
-  /* ---------- The appointment card ---------- */
+  /* ---------- The appointment card (Book page) ---------- */
   (function form() {
     var form = document.getElementById('apptForm');
     if (!form) return;
     var msg = document.getElementById('formMsg');
     var sent = document.getElementById('sentPanel');
     var PHONE = '66995798101';
+    var VEHICLE = { nmax: 'Yamaha NMAX 155cc scooter', toyota: 'Toyota Corolla Altis sedan', mazda: 'Mazda2 sedan' };
+    var q = new URLSearchParams(location.search).get('v');
+    if (q && VEHICLE[q]) form.service.value = VEHICLE[q];
+
     var date = form.querySelector('[name=date]');
-    var t = new Date();
-    date.min = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    var d0 = new Date();
+    date.min = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
     document.getElementById('cardNo').textContent = String(Math.floor(Math.random() * 9000) + 1000);
 
     form.addEventListener('submit', function (ev) {
@@ -204,22 +239,24 @@
         var field = el.closest('.field');
         var bad = !el.value.trim();
         field.classList.toggle('err', bad);
-        if (bad) missing.push(field.querySelector('.caps').textContent.toLowerCase());
+        if (bad) missing.push(field.querySelector('.caps').textContent.toLocaleLowerCase(current));
       });
       if (missing.length) {
-        msg.textContent = 'Please add your ' + missing.join(', ') + '.';
+        msg.textContent = t(current, 'f.missing', 'Please add your {list}.').replace('{list}', missing.join(', '));
         sent.hidden = true;
         return;
       }
       msg.textContent = '';
+      // the message to us is always in English, so the whole team can read it
       var d = form.date.value ? new Date(form.date.value + 'T12:00:00') : null;
       var dateText = d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       var text = 'Hello KohRide, I would like to request an appointment.\n' +
         'Name: ' + form.name.value.trim() + '\n' +
         'Phone: ' + form.phone.value.trim() + '\n' +
-        'Service: ' + form.service.value + '\n' +
+        'Vehicle: ' + form.service.value + '\n' +
         'Date: ' + dateText + ' at ' + form.time.value +
-        (form.notes.value.trim() ? '\nNotes: ' + form.notes.value.trim() : '');
+        (form.notes.value.trim() ? '\nNotes: ' + form.notes.value.trim() : '') +
+        (current !== 'en' ? '\nLanguage: ' + current.toUpperCase() : '');
       document.getElementById('waLink').href = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text);
       document.getElementById('smsLink').href = 'sms:+' + PHONE + '?&body=' + encodeURIComponent(text);
       sent.hidden = false;
@@ -228,14 +265,18 @@
   })();
 
   /* ---------- Start ---------- */
-  addStrips();
+  var fromUrl = new URLSearchParams(location.search).get('lang');
+  var first = fromUrl || stored() || 'en';
+  if (fromUrl) store(fromUrl);
+  applyLang(first);
 
   function start() {
-    setup();
+    if (masthead) fitMasthead();
+    sizeGallery();
+    update();
     reveals();
     requestAnimationFrame(function () { root.classList.add('is-loaded'); });
   }
-
   var started = false;
   function go() { if (!started) { started = true; start(); } }
   if (document.fonts && document.fonts.ready) {
@@ -244,19 +285,6 @@
   } else {
     window.addEventListener('load', go);
   }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onResize);
-  window.addEventListener('load', function () { if (started) setup(); });
+  window.addEventListener('load', function () { if (started) { if (masthead) fitMasthead(); sizeGallery(); } });
   if (reduced.addEventListener) reduced.addEventListener('change', function () { location.reload(); });
-})();
-
-/* "Request this …" buttons pick the vehicle in the booking form */
-(function(){
-  var f = document.querySelector('form');
-  document.querySelectorAll('.vcard-cta').forEach(function(a){
-    a.addEventListener('click', function(){
-      if (f && f.service) f.service.value = a.getAttribute('data-service');
-    });
-  });
 })();

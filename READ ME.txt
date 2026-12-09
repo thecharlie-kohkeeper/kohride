@@ -2,58 +2,70 @@ KohRide — WEBSITE (by Unlimited Services Co.)
 =============================================
 
 To view it: double-click index.html. It opens in your web browser.
-The fonts (Cormorant Garamond for headings, Jost for everything else) load from
-Google Fonts, so you need to be online for them to show.
+Fonts load from Google Fonts, so you need to be online for them to show.
 
-Files
+PAGES
 -----
-index.html   the page itself (all the words are in here)
-styles.css   colours, fonts and layout
-script.js    the motion and the appointment card
+index.html      Home — headline, moving photo gallery, the two vehicle types, how it works
+vehicles.html   Vehicles — the scooter card (2 Wheelers) and the two sedan cards (4 Wheelers)
+book.html       Book — the map and the appointment card
+qa.html         Q&A — question cards, then customer reviews
 
-PLACEHOLDERS TO FILL IN
------------------------
-None left.
+OTHER FILES
+-----------
+styles.css      colours, fonts and layout (shared by all pages)
+script.js       header, language switch, gallery, motion and the appointment card
+i18n.js         the translations: Thai, Russian, Hebrew and German
+images/         all the pictures
+favicon.ico, favicon-32.png, apple-touch-icon.png   the little "K" tab icon
+
+When you upload to GitHub, upload ALL of these, keeping the images folder as it is.
+
+LANGUAGES
+---------
+The toggle at the top right switches between English, Thai, Russian, German and Hebrew.
+English is written in the pages themselves. The other four are in i18n.js — to change a word,
+find it there and change it. Hebrew reads right to left and the page flips automatically.
+The translations were written by Claude: have a native speaker look them over if you can.
+Thai text uses the Sukhumvit Set font on iPhones and Macs (it is built in there) and the free
+Noto Sans Thai elsewhere. Hebrew uses Noto Sans Hebrew.
+
+TO DO
+-----
+1. Reviews (qa.html): three placeholder cards marked [ ... ]. Replace each with a real
+   customer's words, name and where they left the review (e.g. Google). Until then,
+   don't upload qa.html, or customers will see the placeholders.
+2. Home gallery (index.html): to add a photo, put it in the images folder, then copy one
+   <figure class="g-card ..."> line and change the file name, description and label.
+   Use g-card--photo for photos and g-card--studio for cut-outs on the grey background.
 
 OFFICE LOCATION
 ---------------
 9.706863, 100.014953 — pinned on the map. The map, the "Find us" line and the
 Q&A answer "Where do I collect the vehicle?" all open it in Google Maps.
 
-PRICES ON THE PAGE
-------------------
+PRICES ON THE PAGES
+-------------------
 Yamaha NMAX scooter      THB 500 a day · 3,000 a week · 9,000 a month
 Toyota sedan or Mazda    THB 1,200 a day · 5,000 a week · 12,000 a month
+(Prices appear on Home, Vehicles and Q&A, and in each language in i18n.js.)
 
 PHOTOS
 ------
-In the "images" folder (vehicle cut-outs made from free Wikimedia Commons photos):
+Vehicle cut-outs made from free Wikimedia Commons photos:
   nmax-cutout      Yamaha NMAX 155 — photo by Chanokchon, CC BY-SA 4.0
   toyota-cutout    Toyota Corolla Altis (white) — photo by Ethan Llamas, CC BY-SA 4.0
   mazda-cutout     Mazda2 sedan (red) — photo by EurovisionNim, CC BY-SA 4.0 (number plate blanked)
-  These licences let you use the pictures as long as the photographer is credited
-  (the page does this on each vehicle card). The cut-outs themselves fall under the same licence.
-  They show the right models, but not your own vehicles — swap in photos of your fleet when you can.
-
-Team photos (from kohkeeper.com/about):
-  team-priit.jpg, team-tristan.jpg   (with .webp copies)
-
-Other photos (also in the "images" folder now, so the site works without depending on other websites):
-  cover-scooter.jpg   Scooter with helmet (Unsplash, free)  -> swap for your own NMAX photo
+  The licence requires crediting the photographer; each vehicle card does this.
+  They show the right models, not your own vehicles — swap in photos of your fleet when you can.
+Other photos:
+  cover-scooter.jpg   Scooter with helmet (Unsplash, free)
   island-beach.jpg    Koh Phangan beach (Unsplash, free)
-  (The villa-*.jpg pictures are no longer used — you can delete them.)
+No longer used (safe to delete from the images folder): villa-*.jpg, team-priit.*, team-tristan.*
 
-To swap a photo: save your own picture into the "images" folder with the same file name.
-
-The vehicle cards
-----------------
-The page has two sections: 2 Wheelers (the scooter) and 4 Wheelers (Toyota and Mazda).
-Each vehicle has its own card with its prices. The "Request" button on a card jumps to
-the booking form with that vehicle already chosen. To add a vehicle later, copy one
-<article class="vcard"> block in index.html and change the words, prices and picture.
-
-The appointment card
+THE APPOINTMENT CARD
 --------------------
-There is no server behind the form. When a visitor fills it in, the page offers
-"Send on WhatsApp", "Send as text" and "Call us", all to +66 99 579 8101,
-with their request already written out.
+There is no server behind the form yet. When a visitor fills it in, the page offers
+"Send on WhatsApp" and "Send as text", both to +66 99 579 8101,
+with their request already written out in English. A "Request" button on a vehicle card
+opens the Book page with that vehicle already chosen.
