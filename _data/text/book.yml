@@ -102,11 +102,11 @@ notes_hint:
   de: Wie lange Sie es brauchen
   he: לכמה זמן אתם צריכים אותו
 submit:
-  en: Request appointment
-  th: ส่งคำขอนัดหมาย
-  ru: Отправить заявку
-  de: Termin anfragen
-  he: שליחת בקשה
+  en: "Send on WhatsApp"
+  th: "ส่งทาง WhatsApp"
+  ru: "Отправить в WhatsApp"
+  de: "Per WhatsApp senden"
+  he: "שליחה ב-WhatsApp"
 missing:
   en: Please add your {list}.
   th: 'กรุณากรอก: {list}'
@@ -120,11 +120,11 @@ almost:
   de: '*Fast geschafft.*'
   he: '*כמעט סיימנו.*'
 send_line:
-  en: 'Send your request to us in one tap:'
-  th: 'ส่งคำขอถึงเราได้ในคลิกเดียว:'
-  ru: 'Отправьте нам заявку в одно касание:'
-  de: 'Senden Sie uns Ihre Anfrage mit einem Tipp:'
-  he: 'שלחו לנו את הבקשה בלחיצה אחת:'
+  en: "WhatsApp opens with your request already written — just press Send. If it didn’t open, use a button below:"
+  th: "WhatsApp จะเปิดพร้อมข้อความคำขอของคุณ — เพียงกดส่ง หากไม่เปิด ให้ใช้ปุ่มด้านล่าง:"
+  ru: "WhatsApp откроется с уже готовой заявкой — просто нажмите «Отправить». Если он не открылся, нажмите кнопку ниже:"
+  de: "WhatsApp öffnet sich mit Ihrer fertigen Anfrage — tippen Sie nur auf Senden. Falls nicht, nutzen Sie einen Button unten:"
+  he: "וואטסאפ ייפתח עם הבקשה שלכם כבר כתובה — רק לחצו על שליחה. אם הוא לא נפתח, השתמשו בכפתור למטה:"
 send_whatsapp:
   en: Send on WhatsApp
   th: ส่งทาง WhatsApp
