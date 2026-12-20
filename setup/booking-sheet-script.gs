@@ -30,7 +30,8 @@ var TELEGRAM_CHAT_ID = '';
 // -----------------------------------------------------------------------------
 
 var SHEET_NAME = 'Bookings';
-var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from'];
+var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from',
+  'Booking ID', 'Return date', 'Return time']; // the website fills the first 12; add new headings at the end
 var TIME_ZONE = 'Asia/Bangkok';
 var STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up', 'Returned', 'Cancelled'];
 
@@ -231,7 +232,11 @@ var ACTIONS = {
   login: { run: login_ },
   session: { role: 'staff', run: function (p, me) { return { name: me.name }; } },
   logout: { role: 'staff', run: logout_ },
-  today: { role: 'staff', run: today_ }
+  today: { role: 'staff', run: today_ },
+  listBookings: { role: 'staff', run: listBookings_ },
+  getBooking: { role: 'staff', run: getBooking_ },
+  updateBooking: { role: 'staff', run: updateBooking_ },
+  createBooking: { role: 'staff', run: createBooking_ }
 };
 
 function api_(p) {
@@ -268,6 +273,25 @@ function locked_(fn) {
     SpreadsheetApp.flush();
     lock.releaseLock();
   }
+}
+
+// Runs fn once per request ID. A repeat (slow signal, double tap) gets the first answer again.
+function once_(request, me, fn) {
+  if (!/^[0-9a-f]{32}$/.test(String(request || ''))) fail_('invalid');
+  var cache = CacheService.getScriptCache(), key = 'once_' + me.id + '_' + request;
+  var before = cache.get(key);
+  if (before) return JSON.parse(before);
+  var out = fn();
+  cache.put(key, JSON.stringify(out), SESSION_IDLE_S);
+  return out;
+}
+
+function parse_(json) {
+  try {
+    var o = JSON.parse(json);
+    if (o && typeof o === 'object') return o;
+  } catch (e) { /* falls through */ }
+  fail_('invalid');
 }
 
 // ---- Signing in -------------------------------------------------------------
@@ -347,7 +371,7 @@ function today_() {
 
   var pickups = [], requests = [];
   bookings_().forEach(function (b) {
-    var item = { name: b.name, vehicle: b.vehicle, date: b.date, time: b.time };
+    var item = { id: b.id, name: b.name, vehicle: b.vehicle, date: b.date, time: b.time };
     if (b.status === 'New') {
       item.received = b.received;
       requests.push(item);
@@ -378,28 +402,193 @@ function today_() {
   };
 }
 
-// Every booking with its date as yyyy-MM-dd and its time as HH:mm ('' if empty or unreadable).
-// Google Sheets turns dates and times into its own values, so times are read as they are shown.
+// ---- Bookings -----------------------------------------------------------------
+
+// What staff may change on a booking: field → heading in the Sheet and longest text.
+var BOOKING_FIELDS = {
+  status: ['Status', 20], name: ['Name', 80], phone: ['Phone / WhatsApp', 40], vehicle: ['Vehicle', 80],
+  date: ['Date', 10], time: ['Time', 5], returnDate: ['Return date', 10], returnTime: ['Return time', 5],
+  staffNotes: ['Staff notes', 1000]
+};
+var OPEN_STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up'];
+// "Picked up" and "Returned" are set by check-out and check-in, so no rental skips its record.
+var STAFF_STATUSES = ['New', 'Contacted', 'Confirmed', 'Cancelled'];
+var SOURCES = ['Walk-in', 'Phone', 'WhatsApp'];
+var RECENT_DAYS = 30;
+
+// Normally: everything open, plus the last 30 days. With older=1: a search through all bookings.
+function listBookings_(p) {
+  var all = bookings_(), found;
+  if (p.older) {
+    found = all.filter(function (b) { return matches_(b, p); });
+  } else {
+    var since = Date.now() - RECENT_DAYS * 86400000;
+    var day = Utilities.formatDate(new Date(since), TIME_ZONE, 'yyyy-MM-dd');
+    found = all.filter(function (b) {
+      return OPEN_STATUSES.indexOf(b.status) > -1 || b.date >= day || b.received >= since;
+    });
+  }
+  found.sort(function (a, b) { return (a.date + a.time) > (b.date + b.time) ? -1 : 1; });
+  return { bookings: found.slice(0, 300), more: found.length > 300 || (!p.older && found.length < all.length) };
+}
+
+// Same rules as matches() in staff.js.
+function matches_(b, p) {
+  if (p.status && p.status.split(',').indexOf(b.status) < 0) return false;
+  if (p.from && !(b.date >= p.from)) return false;
+  if (p.to && !(b.date && b.date <= p.to)) return false;
+  var q = String(p.q || '').trim().toLowerCase();
+  if (!q) return true;
+  var digits = q.replace(/\D/g, '').replace(/^0+/, '');
+  return [b.name, b.phone, b.vehicle, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
+    (digits.length > 3 && b.phone.replace(/\D/g, '').indexOf(digits) > -1);
+}
+
+function getBooking_(p) {
+  return { booking: findBooking_(bookings_(), p.id) };
+}
+
+function findBooking_(list, id) {
+  var b = list.filter(function (x) { return x.id && x.id === id; })[0];
+  if (!b) fail_('gone');
+  return b;
+}
+
+// changes = { field: new value }, was = { field: the value that phone was showing }.
+// If someone else changed the same field in between, nothing is saved and the portal is told.
+function updateBooking_(p, me) {
+  var changes = parse_(p.changes), was = parse_(p.was);
+  return locked_(function () {
+    var b = findBooking_(readBookings_(), p.id);
+    var next = JSON.parse(JSON.stringify(b)), cells = {}, done = [];
+    Object.keys(changes).forEach(function (field) {
+      if (!Object.prototype.hasOwnProperty.call(BOOKING_FIELDS, field)) fail_('invalid');
+      var rule = BOOKING_FIELDS[field];
+      var value = String(changes[field] == null ? '' : changes[field]).trim().slice(0, rule[1]);
+      if (value === b[field]) return;                     // already saved (a repeat after a lost reply)
+      if (b[field] !== String(was[field] == null ? '' : was[field])) fail_('changed', { booking: b });
+      next[field] = value;
+      cells[rule[0]] = cell_(field, value);
+      done.push(field === 'staffNotes' ? 'Staff notes changed' : rule[0] + ': ' + (b[field] || '–') + ' → ' + (value || '–'));
+    });
+    if (!done.length) return { booking: b };
+    if (STAFF_STATUSES.indexOf(b.status) < 0 && (done.length > 1 || next.staffNotes === b.staffNotes)) fail_('closed');
+    if (next.status !== b.status && STAFF_STATUSES.indexOf(next.status) < 0) fail_('invalid');
+    if (done.length > 1 || (next.staffNotes === b.staffNotes && next.status !== 'Cancelled')) checkBooking_(next);
+    setCells_('Bookings', b.row, cells);
+    log_(me, 'Booking changed', b.id + ' ' + next.name, done.join('; '));
+    next.wa = waNumber_(next.phone);
+    return { booking: next };
+  });
+}
+
+// A walk-in or phone booking made by staff. "request" makes a repeated tap or retry harmless.
+function createBooking_(p, me) {
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var b = {};
+      Object.keys(BOOKING_FIELDS).forEach(function (field) {
+        b[field] = String(p[field] == null ? '' : p[field]).trim().slice(0, BOOKING_FIELDS[field][1]);
+      });
+      if (STAFF_STATUSES.indexOf(b.status) < 0 || SOURCES.indexOf(p.source) < 0) fail_('invalid');
+      if (!b.name || !b.phone || !b.vehicle || !b.date || !b.time) fail_('missing');
+      checkBooking_(b);
+      b.id = newBookingId_();
+      var record = { Received: new Date(), 'Booking ID': b.id, 'Sent from': p.source };
+      Object.keys(BOOKING_FIELDS).forEach(function (field) { record[BOOKING_FIELDS[field][0]] = cell_(field, b[field]); });
+      append_('Bookings', record);
+      log_(me, 'Booking added', b.id + ' ' + b.name, p.source + '; ' + b.vehicle + '; ' + b.date + ' ' + b.time, p.request);
+      return { id: b.id };
+    });
+  });
+}
+
+function checkBooking_(b) {
+  [b.date, b.returnDate].forEach(function (d) { if (d && !realDate_(d)) fail_('invalid'); });
+  [b.time, b.returnTime].forEach(function (t) { if (t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) fail_('invalid'); });
+  if (!b.name || !b.phone) fail_('missing');
+  if (b.status === 'Confirmed' && (!b.vehicle || !b.date || !b.returnDate)) fail_('return_date');
+  if (b.returnDate && b.date && (b.returnDate + (b.returnTime || '24')) <= (b.date + b.time)) fail_('return_early');
+}
+
+function realDate_(d) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(d)) return false;
+  var x = new Date(d + 'T00:00:00Z');
+  return !isNaN(x.getTime()) && x.toISOString().slice(0, 10) === d;
+}
+
+// Dates stay real dates in the Sheet. Everything else is written as plain text, so a phone number
+// keeps its first 0 and a note like "1/2" doesn't turn into a date.
+function cell_(field, value) {
+  var s = clean_(value, BOOKING_FIELDS[field][1]);
+  if (!s || s.charAt(0) === "'" || field === 'date' || field === 'returnDate' || field === 'status') return s;
+  return "'" + s;
+}
+
+// Every booking with a Booking ID. Website bookings get theirs the first time the portal reads them.
 function bookings_() {
+  var list = readBookings_(), seen = {};
+  var bad = list.some(function (b) { var again = !b.id || seen[b.id]; seen[b.id] = true; return again; });
+  if (!bad) return list;
+  return locked_(function () {
+    var sheet = getSheet_(), used = {};
+    var col = headings_(sheet).indexOf('Booking ID') + 1;
+    var range = sheet.getRange(2, col, sheet.getLastRow() - 1, 1), ids = range.getValues();
+    readBookings_().forEach(function (b) {
+      if (!b.id || used[b.id]) ids[b.row - 2][0] = newBookingId_(); // missing, or a row someone copied
+      used[b.id] = true;
+    });
+    range.setValues(ids);
+    return readBookings_();
+  });
+}
+
+function newBookingId_() {
+  return 'B' + Utilities.getUuid().slice(0, 8).toUpperCase();
+}
+
+// Dates come out as yyyy-MM-dd and times as HH:mm ('' if empty or unreadable).
+// Google Sheets turns dates and times into its own values, so times are read as they are shown.
+function readBookings_() {
   var sheet = getSheet_();
   var zone = sheet.getParent().getSpreadsheetTimeZone();
   var range = sheet.getDataRange();
   var values = range.getValues(), shown = range.getDisplayValues();
   var col = {};
   values[0].forEach(function (h, i) { col[h] = i; });
+  HEADERS.forEach(function (h) { if (col[h] === undefined) fail_('sheet'); });
   var list = [];
   for (var i = 1; i < values.length; i++) {
     var v = values[i];
     if (v[col.Name] === '' && v[col['Phone / WhatsApp']] === '') continue;
-    var date = v[col.Date];
+    var text = function (h) { return isDate_(v[col[h]]) ? shown[i][col[h]] : String(v[col[h]]); };
+    var ymd = function (h) {
+      var d = v[col[h]];
+      return isDate_(d) ? Utilities.formatDate(d, zone, 'yyyy-MM-dd') : (realDate_(String(d)) ? d : '');
+    };
+    var phone = text('Phone / WhatsApp').trim();
+    if (/^[689]\d{8}$/.test(phone)) phone = '0' + phone;   // the Sheet dropped the 0 of a Thai mobile number
+    var from = text('Sent from');
     list.push({
-      row: i + 1, status: String(v[col.Status]), name: String(v[col.Name]), vehicle: String(v[col.Vehicle]),
-      date: isDate_(date) ? Utilities.formatDate(date, zone, 'yyyy-MM-dd') : (/^\d{4}-\d\d-\d\d$/.test(date) ? date : ''),
-      time: time24_(shown[i][col.Time]),
+      row: i + 1, id: text('Booking ID'), status: text('Status') || 'New', name: text('Name').trim(), phone: phone,
+      wa: waNumber_(phone), vehicle: text('Vehicle').trim(), date: ymd('Date'), time: time24_(shown[i][col.Time]),
+      returnDate: ymd('Return date'), returnTime: time24_(shown[i][col['Return time']]),
+      notes: text('Notes'), staffNotes: text('Staff notes').trim(), language: text('Language'),
+      source: /^https?:/.test(from) ? 'Website' : from,
       received: isDate_(v[col.Received]) ? v[col.Received].getTime() : null
     });
   }
   return list;
+}
+
+// Digits for a wa.me link, with country code. Numbers without one are taken as Thai. '' if unusable.
+function waNumber_(phone) {
+  var s = String(phone).replace(/[^\d+]/g, '');
+  var digits = s.replace(/\D/g, '');
+  if (digits.indexOf('00') === 0) digits = digits.slice(2);
+  else if (s.charAt(0) !== '+' && /^0\d{8,9}$/.test(digits)) digits = '66' + digits.slice(1);
+  if (/^660\d{8,9}$/.test(digits)) digits = '66' + digits.slice(3); // +66 081… typed with the 0
+  return digits.length >= 8 && digits.length <= 15 ? digits : '';
 }
 
 // '9:00 AM' or '09:00:00' → '09:00'
@@ -489,6 +678,10 @@ function tab_(name) {
   return ss.getSheetByName(name) || ss.insertSheet(name, ss.getSheets().length);
 }
 
+function headings_(sheet) {
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+}
+
 // Every filled row as { heading: value, _row: row number }.
 function rows_(name) {
   var values = tab_(name).getDataRange().getValues();
@@ -503,13 +696,13 @@ function rows_(name) {
 // Text passed to append_ and setCells_ must already have been through clean_.
 function append_(name, record) {
   var sheet = tab_(name);
-  var heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var heads = headings_(sheet);
   sheet.appendRow(heads.map(function (h) { return record[h] === undefined ? '' : record[h]; }));
 }
 
 function setCells_(name, row, changes) {
   var sheet = tab_(name);
-  var heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var heads = headings_(sheet);
   Object.keys(changes).forEach(function (h) {
     var col = heads.indexOf(h) + 1;
     if (!col) throw new Error('Missing heading "' + h + '" in ' + name + '. Run KohRide → Set up.');

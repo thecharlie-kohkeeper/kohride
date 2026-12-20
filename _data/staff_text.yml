@@ -28,7 +28,7 @@ no_pickups: { en: No pickups today. }
 no_returns: { en: No returns today. }
 no_requests: { en: No new requests. }
 no_vehicles: { en: No vehicles in the Fleet tab yet. }
-more: { en: '+ {n} more in the Bookings tab' }
+more: { en: 'See all {n} requests' }
 late_min: { en: '{n} min late' }
 late_hours: { en: '{n} h late' }
 late_days: { en: '{n} days late' }
@@ -48,3 +48,70 @@ err_network: { en: 'No connection. Check your signal and try again.' }
 err_busy: { en: 'The system is busy. Please try again in a moment.' }
 err_server: { en: 'Something went wrong. Please try again.' }
 err_setup: { en: The portal is not connected to the booking sheet yet. }
+err_sheet: { en: 'The Google Sheet needs an update: choose KohRide → Set up in the Sheet.' }
+err_gone: { en: This booking is no longer in the Sheet. }
+err_changed: { en: 'Someone else just changed this booking. Check the new details, then try again.' }
+err_closed: { en: 'This vehicle is already picked up or returned, so only the staff notes can change.' }
+err_missing: { en: Please fill in the fields marked in red. }
+err_invalid: { en: 'Something in the form is not right. Please check it.' }
+err_return_date: { en: 'Add the vehicle, pickup date and return date to confirm.' }
+err_return_early: { en: The return must be after the pickup. }
+menu: { en: Menu }
+bookings: { en: Bookings }
+new_booking: { en: New booking }
+search: { en: 'Name, phone or vehicle' }
+status: { en: Status }
+pickup_date: { en: Pickup date }
+any_date: { en: Any date }
+tomorrow: { en: Tomorrow }
+next_7: { en: Next 7 days }
+choose_dates: { en: 'Choose dates…' }
+from: { en: From }
+to: { en: To }
+open_ones: { en: Open }
+all: { en: All }
+found: { en: '{n} bookings' }
+found_1: { en: 1 booking }
+none_found: { en: No bookings match. }
+loading: { en: 'Loading…' }
+older: { en: Search older bookings too }
+show_more: { en: Show more }
+bk_new: { en: New }
+bk_contacted: { en: Contacted }
+bk_confirmed: { en: Confirmed }
+bk_picked_up: { en: Picked up }
+bk_returned: { en: Returned }
+bk_cancelled: { en: Cancelled }
+back: { en: Back }
+call: { en: Call }
+whatsapp: { en: WhatsApp }
+no_whatsapp: { en: 'This phone number has no country code, so WhatsApp can’t open it.' }
+change_status: { en: Change status }
+edit: { en: Edit details }
+edit_title: { en: Edit booking }
+confirm_title: { en: Confirm booking }
+phone: { en: Phone }
+name: { en: Name }
+vehicle: { en: Vehicle }
+pickup: { en: Pickup }
+return: { en: Return }
+time: { en: Time }
+return_day: { en: Return date }
+customer_notes: { en: Customer }
+language: { en: Language }
+came_from: { en: From }
+received: { en: Received }
+staff_notes: { en: Staff notes }
+save_notes: { en: Save notes }
+save: { en: Save }
+save_confirm: { en: Save and confirm }
+add_booking: { en: Add booking }
+saving: { en: 'Saving…' }
+saved: { en: Saved. }
+not_set: { en: Not set }
+choose: { en: 'Choose…' }
+how_booked: { en: How did they book? }
+src_walk_in: { en: Walk-in }
+src_phone: { en: Phone }
+src_whatsapp: { en: WhatsApp }
+src_website: { en: Website }

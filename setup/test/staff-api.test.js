@@ -18,7 +18,7 @@ test('public booking still saves the same 12 columns and sends the email', () =>
   const g = ready();
   assert.deepEqual(g.post(BOOKING), { ok: true });
   const row = g.tab('Bookings').getDataRange().getValues()[1];
-  assert.equal(row.length, 12);
+  assert.ok(row.slice(12).every(x => x === ''), 'only the first 12 columns are written');
   assert.deepEqual(row.slice(1, 5), ['New', 'Anna', '+49 170 1234567', 'Yamaha NMAX 155cc']);
   assert.equal(row[7], '=1+1', 'a formula is stored as plain text');
   assert.equal(g.mails.length, 1);
@@ -52,9 +52,13 @@ test('setup creates every tab and can be repeated without losing anything', () =
 
 test('setup keeps extra columns the owner added', () => {
   const g = load();
-  g.run.getSheet_().getRange(1, 1, 1, 13).setValues([[...g.run.HEADERS, 'My column']]);
+  g.run.getSheet_().getRange(1, 1, 1, 13).setValues([[...g.run.HEADERS.slice(0, 12), 'My column']]);
   g.run.setup();
   assert.equal(g.tab('Bookings').getRange(1, 13).getValues()[0][0], 'My column');
+  g.answers = ['Nok', PIN, PIN]; g.run.addAdmin(); g.post(BOOKING);
+  const b = g.post({ action: 'listBookings', token: login(g).token }).bookings[0];
+  assert.match(b.id, /^B[0-9A-F]{8}$/);
+  assert.equal(g.tab('Bookings').getRange(2, 13).getValues()[0][0], '', 'the owner\'s column is not used');
 });
 
 test('no PIN is ever stored, and weak or mistyped PINs are refused', () => {
@@ -189,7 +193,9 @@ test('today: pickups and web requests', () => {
 test('today: a real website booking shows up as a request', () => {
   const g = ready();
   g.post(BOOKING);
-  assert.deepEqual(today(g).requests, [{ name: 'Anna', vehicle: 'Yamaha NMAX 155cc', date: '2027-01-12', time: '09:00', received: g.now }]);
+  const [r] = today(g).requests;
+  assert.match(r.id, /^B/);
+  assert.deepEqual(r, { id: r.id, name: 'Anna', vehicle: 'Yamaha NMAX 155cc', date: '2027-01-12', time: '09:00', received: g.now });
 });
 
 test('today: the day changes at midnight on Koh Phangan, not in London', () => {
@@ -217,4 +223,131 @@ test('times are read however the Sheet shows them', () => {
   const f = load().run.time24_;
   assert.deepEqual(['9:00 AM', '12:00 AM', '12:30 PM', '7:00 pm', '14:05', '9:00:00', '', 'noon'].map(x => f(x)),
     ['09:00', '00:00', '12:30', '19:00', '14:05', '09:00', '', '']);
+});
+
+// ---- Bookings ----
+const REQ = 'ab'.repeat(16);
+const WALKIN = { name: 'Som', phone: '0812345678', vehicle: 'Mazda2 sedan', date: '2027-01-10', time: '10:30', returnDate: '2027-01-12', returnTime: '10:30', staffNotes: '1/2', status: 'Confirmed', source: 'Walk-in', request: REQ };
+function desk() {
+  const g = ready(), token = login(g).token;
+  g.call = (action, data = {}) => g.post({ action, token, ...data });
+  g.update = (b, changes, was = b) => g.call('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(was) });
+  g.list = p => g.call('listBookings', p).bookings;
+  return g;
+}
+
+test('booking actions need a sign-in', () => {
+  const g = ready();
+  for (const action of ['listBookings', 'getBooking', 'updateBooking', 'createBooking']) assert.equal(g.post({ action }).error, 'session');
+});
+
+test('website bookings get a lasting ID; copied rows get their own', () => {
+  const g = desk();
+  g.post(BOOKING);
+  const [b] = g.list();
+  assert.equal(g.list()[0].id, b.id);
+  assert.deepEqual([b.name, b.phone, b.wa, b.date, b.time, b.source, b.status], ['Anna', '+49 170 1234567', '491701234567', '2027-01-12', '09:00', 'Website', 'New']);
+  g.tab('Bookings').data.push(g.tab('Bookings').data[1].slice());
+  const ids = g.list().map(x => x.id);
+  assert.equal(new Set(ids).size, 2);
+  assert.ok(ids.includes(b.id));
+});
+
+test('confirming needs a return date, after the pickup', () => {
+  const g = desk();
+  g.post(BOOKING);
+  const [b] = g.list();
+  assert.equal(g.update(b, { status: 'Contacted' }).booking.status, 'Contacted');
+  const c = g.call('getBooking', { id: b.id }).booking;
+  assert.equal(g.update(c, { status: 'Confirmed' }).error, 'return_date');
+  assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-11' }).error, 'return_early');
+  assert.equal(g.update(c, { returnDate: '2027-02-30' }).error, 'invalid');
+  assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-12', returnTime: '08:00' }).error, 'return_early');
+  assert.equal(g.call('getBooking', { id: b.id }).booking.status, 'Contacted', 'nothing is saved after an error');
+  const ok = g.update(c, { status: 'Confirmed', returnDate: '2027-01-14', returnTime: '09:00' });
+  assert.deepEqual([ok.booking.status, ok.booking.returnDate, ok.booking.returnTime], ['Confirmed', '2027-01-14', '09:00']);
+  assert.deepEqual(g.call('getBooking', { id: b.id }).booking, ok.booking);
+  assert.match(g.rows('Log').at(-1).Details, /Status: Contacted → Confirmed; Return date: – → 2027-01-14/);
+});
+
+test('two phones cannot overwrite each other, and a repeat is harmless', () => {
+  const g = desk();
+  g.post(BOOKING);
+  const [b] = g.list();
+  g.update(b, { staffNotes: 'Wants two helmets' });
+  const clash = g.update(b, { staffNotes: 'Called' });
+  assert.equal(clash.error, 'changed');
+  assert.equal(clash.booking.staffNotes, 'Wants two helmets');
+  const logs = g.rows('Log').length;
+  assert.equal(g.update(b, { staffNotes: 'Wants two helmets' }).ok, true);
+  assert.equal(g.rows('Log').length, logs);
+  assert.equal(g.update(b, { status: 'Cancelled' }).ok, true, 'another field is still free to change');
+});
+
+test('only check-out and check-in may set Picked up or Returned', () => {
+  const g = desk();
+  g.post(BOOKING);
+  const [b] = g.list();
+  for (const status of ['Picked up', 'Returned', 'Nonsense', '']) assert.equal(g.update(b, { status }).error, 'invalid');
+  assert.equal(g.update(b, { row: 1 }).error, 'invalid');
+  assert.equal(g.call('updateBooking', { id: b.id, changes: 'x', was: '{}' }).error, 'invalid');
+  assert.equal(g.update({ id: 'B0' }, { status: 'New' }).error, 'gone');
+  g.run.setCells_('Bookings', 2, { Status: 'Picked up' });
+  const out = g.list()[0];
+  assert.equal(g.update(out, { status: 'New' }).error, 'closed');
+  assert.equal(g.update(out, { name: 'X', staffNotes: 'y' }).error, 'closed');
+  assert.equal(g.update(out, { staffNotes: 'Flat tyre' }).ok, true);
+});
+
+test('walk-in booking: saved once, as plain text, without an email', () => {
+  const g = desk();
+  const r = g.call('createBooking', WALKIN);
+  assert.equal(r.ok, true);
+  assert.deepEqual(g.call('createBooking', WALKIN).id, r.id, 'a double tap gives the same booking');
+  assert.equal(g.rows('Bookings').length, 1);
+  const b = g.call('getBooking', { id: r.id }).booking;
+  for (const k of ['name', 'phone', 'vehicle', 'date', 'time', 'returnDate', 'returnTime', 'staffNotes', 'status', 'source']) assert.equal(b[k], WALKIN[k], k);
+  assert.equal(b.wa, '66812345678');
+  assert.equal(g.mails.length, 0);
+  assert.deepEqual(names(today(g).pickups), ['Som']);
+  const next = { ...WALKIN, request: 'cd'.repeat(16) };
+  assert.equal(g.call('createBooking', { ...next, name: ' ' }).error, 'missing');
+  assert.equal(g.call('createBooking', { ...next, returnDate: '' }).error, 'return_date');
+  assert.equal(g.call('createBooking', { ...next, source: 'Hacker' }).error, 'invalid');
+  assert.equal(g.call('createBooking', { ...next, request: '' }).error, 'invalid');
+  assert.equal(g.call('createBooking', { ...next, name: '=HYPERLINK("x")' }).ok, true);
+  assert.equal(g.rows('Bookings')[1].Name, '=HYPERLINK("x")', 'kept as text, not run as a formula');
+});
+
+test('WhatsApp numbers', () => {
+  const wa = load().run.waNumber_;
+  for (const [a, b] of [['0812345678', '66812345678'], ['+66 81 234 5678', '66812345678'], ['+66 (0)81 234 5678', '66812345678'], ['0049 170 1234567', '491701234567'], ['+44 7700 900123', '447700900123'], ['66812345678', '66812345678'], ['-', ''], ['123', '']]) assert.equal(wa(a), b, a);
+});
+
+test('a Thai number that lost its 0 in the Sheet is repaired', () => {
+  const g = desk();
+  g.post({ ...BOOKING, phone: '0812345678' });
+  assert.equal(g.rows('Bookings')[0]['Phone / WhatsApp'], 812345678);
+  const [b] = g.list();
+  assert.deepEqual([b.phone, b.wa], ['0812345678', '66812345678']);
+});
+
+test('the list keeps open and recent bookings; older ones by search', () => {
+  const g = desk();
+  book(g, 'Old done', 'Returned', '2026-10-01', '9:00 AM');
+  book(g, 'Old open', 'Confirmed', '2026-10-01', '9:00 AM');
+  g.tab('Bookings').data.slice(1).forEach(r => { r[0] = at('2026-09-30T09:00:00'); });
+  book(g, 'Recent', 'Cancelled', '2027-01-02', '9:00 AM');
+  const r = g.call('listBookings');
+  assert.deepEqual(names(r.bookings), ['Recent', 'Old open']);
+  assert.equal(r.more, true);
+  assert.deepEqual(names(g.list({ older: 1, q: 'old' })).sort(), ['Old done', 'Old open']);
+  assert.deepEqual(names(g.list({ older: 1, status: 'Returned,Cancelled', from: '2026-09-01', to: '2026-12-31' })), ['Old done']);
+});
+
+test('a Sheet that was not set up again gives a clear error, and bookings still arrive', () => {
+  const g = ready();
+  g.tab('Bookings').data[0].length = 12;
+  assert.equal(g.post({ action: 'listBookings', token: login(g).token }).error, 'sheet');
+  assert.equal(g.post(BOOKING).ok, true);
 });
