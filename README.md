@@ -101,7 +101,15 @@ A private page where staff run the daily business on their phones. It uses the s
 - **Late:** the first 2 hours are free. After that, each day (or part of one) costs an extra day.
 - **Early:** the agreed days are still charged.
 - Staff can change the number of days, but have to write why. The same goes for extra charges. Both are in the **Log** tab.
-- The total is what the rental costs. It doesn't subtract a deposit you keep.
+- The total is what the rental costs. It doesn't subtract a deposit you keep. What was already paid is shown below it.
+
+**Payments:** open a booking and tap **Add payment**. Choose whether the customer pays you or you give money back, what it is for (rental or deposit), the amount, and cash, transfer or card. After check-in the booking shows what is still to pay.
+- **Cash deposits are recorded by themselves** at check-out, and again at check-in if you give them back. Don't add them a second time.
+- **Keeping part of a deposit** of 2,000 for 800 of damage: at check-in, add 800 as an extra charge and answer **No** to "deposit given back". Then add two payments: 2,000 deposit out, and 800 rental in. The drawer ends up right: 1,200 went out.
+- **Typed the wrong amount?** Payments can't be changed or deleted. Add one the other way and write why.
+- You can't give back more than was paid.
+
+**Closing the shift:** at the bottom of **Today**, tap **Today's cash**. It shows cash in, cash out and the difference, which is how much the cash drawer should have changed. Transfers and card payments are listed separately. Staff can see today and yesterday, admins any day. Cash that isn't part of a booking, such as buying petrol, isn't counted.
 
 **Photos** are saved in a private folder, **KohRide rental photos**, in the Google Drive of the account that owns the script. File names start with the Booking ID. A photo someone removes before finishing a check-out or check-in stays in that folder; you can delete it there.
 Google asks for access to your whole Drive, because scripts like this can't ask for just one folder. The script only uses that folder. If you'd rather keep it apart, use a separate Google account for KohRide.

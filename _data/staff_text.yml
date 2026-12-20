@@ -231,3 +231,40 @@ deposit_label: { en: Deposit }
 dep_given_back: { en: Given back }
 dep_kept: { en: Not given back }
 days_label: { en: Days }
+err_not_confirmed_pay: { en: 'This is still a new request. Change its status first.' }
+err_too_much: { en: 'That is more than we received. The most you can give back is {last}.' }
+payments: { en: Payments }
+paid: { en: Paid }
+still_to_pay: { en: Still to pay }
+to_refund: { en: To give back }
+deposit_held: { en: Deposit we hold }
+owes: { en: 'Still to pay: {amount}' }
+gets_back: { en: 'Paid too much. To give back: {amount}' }
+add_payment: { en: Add payment }
+direction: { en: In or out? }
+money_in: { en: Customer pays us }
+money_out: { en: We give back }
+pay_for: { en: What for? }
+pay_rental: { en: Rental }
+pay_deposit: { en: Deposit }
+pay_method: { en: How? }
+by_cash: { en: Cash }
+by_transfer: { en: Transfer }
+by_card: { en: Card }
+amount: { en: Amount (THB) }
+pay_note: { en: Note (optional) }
+pay_why: { en: 'Why are we giving money back?' }
+deposit_auto: { en: 'Check-out and check-in already record the cash deposit. Only add one here if something was different.' }
+save_in: { en: 'Save {amount} in' }
+save_out: { en: 'Save {amount} out' }
+pay_first: { en: 'Your first try was already saved, without the last change. Please check the payments below.' }
+cash_today: { en: "Today's cash" }
+cash_title: { en: Cash of the day }
+cash_in: { en: Cash in }
+cash_out: { en: Cash out }
+cash_left: { en: Difference }
+cash_hint: { en: 'The cash drawer should have changed by this much on this day. Deposits are included.' }
+not_cash: { en: Not cash }
+no_payments: { en: No payments on this day. }
+day_before: { en: Day before }
+day_after: { en: Day after }

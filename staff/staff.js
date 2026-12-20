@@ -71,7 +71,7 @@
     return t(TEXT[key] ? key : 'err_server', err);
   }
   function show(id) {
-    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'checkScreen', 'fleetScreen', 'vehicleScreen'].forEach(function (s) { $(s).hidden = s !== id; });
+    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'checkScreen', 'fleetScreen', 'vehicleScreen', 'cashScreen'].forEach(function (s) { $(s).hidden = s !== id; });
     var inside = id !== 'nameScreen' && id !== 'pinScreen';
     $('signOut').hidden = $('nav').hidden = !inside;
     document.body.classList.toggle('has-nav', inside);
@@ -86,8 +86,8 @@
     show('pinScreen');
   }
 
-  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #checkin/ID, #new,
-  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new.
+  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #checkin/ID, #pay/ID, #new,
+  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new, #cash, #cash/DATE.
   // Using the address means the phone's own Back button works.
   function route() {
     if (!session) return;
@@ -99,13 +99,15 @@
     else if ((page === 'edit' || page === 'confirm') && parts[1]) showForm(parts[1], page === 'confirm');
     else if (page === 'checkout' && parts[1]) showCheckOut(parts[1]);
     else if (page === 'checkin' && parts[1]) showCheckIn(parts[1]);
+    else if (page === 'pay' && parts[1]) showPay(parts[1]);
+    else if (page === 'cash') showCash(parts[1]);
     else if (page === 'new') showForm(null);
     else if (page === 'fleet') showFleet();
     else if (page === 'vehicle' && parts[1]) showVehicle(parts[1]);
     else if (page === 'vehicle-edit' && parts[1]) showVehicleForm(parts[1]);
     else if (page === 'vehicle-new') showVehicleForm(null);
     else showToday();
-    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin|pay)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -265,6 +267,7 @@
     }
 
     drawFleet(d.fleet);
+    $('today').appendChild(link('st-act st-edit', t('cash_today'), '#cash'));
   }
 
   function drawFleet(fleet) {
@@ -436,6 +439,7 @@
     if (known) draw(known);
     api('getBooking', { id: id }).then(function (r) {
       if (r.rental) r.booking.rental = r.rental;
+      if (r.money) r.booking.money = r.money;
       bookings[id] = r.booking;
       if (onPage(page, id) && !saving && (!known || JSON.stringify(known) !== JSON.stringify(r.booking))) draw(r.booking);
     }, function (err) {
@@ -453,6 +457,7 @@
     return api('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(was) }).then(function (r) {
       saving = false;
       if (b.rental) r.booking.rental = b.rental;
+      if (b.money) r.booking.money = b.money;
       bookings[b.id] = r.booking;
       loadedAt = fleetAt = 0;
       return r.booking;
@@ -545,6 +550,7 @@
       box.appendChild(link('st-act st-act--main st-go', t('check_in'), '#checkin/' + b.id));
       box.appendChild(link('st-act st-edit', t('extend'), '#edit/' + b.id));
     }
+    if (b.money) drawMoney(box, b);
     if (b.rental) drawRental(box, b);
 
     if (!closed) {
@@ -1247,9 +1253,10 @@
         if (p[x[0]]) parts.push(t('x_' + x[0], { n: p[x[0]], price: thousands(x[1]) }));
       });
       total = p.total + Number(more);
-      [[t('rental'), parts.join('\n') + '\n= ' + baht(p.total)], Number(more) ? [t('extra_short'), baht(more)] : null, [t('total'), baht(total)]].forEach(function (f, i) {
+      [[t('rental'), parts.join('\n') + '\n= ' + baht(p.total)], Number(more) ? [t('extra_short'), baht(more)] : null, [t('total'), baht(total)],
+        quote.paid ? [t('paid'), baht(quote.paid)] : null, quote.paid ? [t(total < quote.paid ? 'to_refund' : 'still_to_pay'), baht(Math.abs(total - quote.paid))] : null].forEach(function (f, i) {
         if (!f) return;
-        var row = el('div', i === 2 ? 'st-total' : '');
+        var row = el('div', i === (quote.paid ? 4 : 2) ? 'st-total' : '');
         row.appendChild(el('dt', '', f[0]));
         row.appendChild(el('dd', '', f[1]));
         sum.appendChild(row);
@@ -1298,6 +1305,163 @@
         route();
       });
     };
+  }
+
+  /* ---------- Payments ---------- */
+  // What the customer still owes (more than 0) or gets back (less than 0). Known only after the return.
+  function owed(b) { return b.rental && b.rental.backAt ? Number(b.rental.total) - b.money.paid : 0; }
+
+  function payRows(box, rows, withName) {
+    var ul = el('ul', 'st-list');
+    rows.forEach(function (p) {
+      var out = p.direction === 'Out', li = el('li'), left = el('div'), kind = TEXT['pay_' + slug(p.purpose)] ? t('pay_' + slug(p.purpose)) : p.purpose;
+      var method = TEXT['by_' + slug(p.method)] ? t('by_' + slug(p.method)) : p.method;
+      left.appendChild(el('b', '', withName ? p.name || t('no_name') : kind));
+      left.appendChild(el('span', '', (withName ? [kind, method, clock(p.when)] : [method, moment(p.when), p.by]).filter(Boolean).join(' · ')));
+      if (p.note) left.appendChild(el('span', '', p.note === 'Check-out' ? t('check_out') : p.note === 'Check-in' ? t('check_in') : p.note));
+      var to = li;
+      if (withName && p.booking) { to = link('', undefined, '#booking/' + p.booking); li.appendChild(to); }
+      to.appendChild(left);
+      to.appendChild(el('div', 'when ' + (out ? 'st-out' : 'ok'), (out ? '− ' : '+ ') + thousands(p.amount)));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
+  function drawMoney(box, b) {
+    var m = b.money, due = owed(b);
+    box.appendChild(el('h2', 'st-sub', t('payments')));
+    if (due) box.appendChild(el('p', 'st-warn', t(due > 0 ? 'owes' : 'gets_back', { amount: baht(Math.abs(due)) })));
+    factList(box, [['paid', b.rental || m.paid ? baht(m.paid) : ''], ['deposit_held', m.held > 0 ? baht(m.held) : '']]);
+    if (m.list.length) payRows(box, m.list, false);
+    box.appendChild(link('st-act st-edit' + (due ? ' st-act--main' : ''), t('add_payment'), '#pay/' + b.id));
+  }
+
+  function showPay(id) {
+    var form = $('formScreen');
+    show('formScreen');
+    form.textContent = '';
+    form.removeAttribute('data-touched');
+    form.appendChild(el('p', 'st-hint', t('loading')));
+    withBooking(id, 'pay', function (b) {
+      if (b.money && !form.getAttribute('data-touched')) drawPay(b); // never wipe what someone is typing
+    });
+  }
+
+  function drawPay(b) {
+    var form = $('formScreen'), due = owed(b), request = randomId();
+    var v = { purpose: 'Rental', direction: due < 0 ? 'Out' : 'In', method: '' }, groups = {};
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
+    form.appendChild(el('h1', 'st-hed', t('add_payment')));
+    form.appendChild(el('p', 'st-hint', b.name + (b.vehicle ? ' · ' + b.vehicle : '')));
+    if (due) form.appendChild(el('p', 'st-warn', t(due > 0 ? 'owes' : 'gets_back', { amount: baht(Math.abs(due)) })));
+    if (b.money.held > 0) form.appendChild(el('p', 'st-hint', t('deposit_held') + ': ' + baht(b.money.held)));
+
+    var touched = function () { form.setAttribute('data-touched', '1'); };
+    var pick = function (k) { return function (x) { v[k] = x; touched(); draw(); }; };
+    choice(form, 'direction', [['In', t('money_in')], ['Out', t('money_out')]], v.direction, pick('direction'));
+    choice(form, 'pay_for', [['Rental', t('pay_rental')], ['Deposit', t('pay_deposit')]], v.purpose, pick('purpose'));
+    var amount = labelled(form, 'amount', typed('text'), due ? String(Math.abs(due)) : '');
+    amount.inputMode = 'numeric';
+    amount.maxLength = 9;
+    groups.method = choice(form, 'pay_method', [['Cash', t('by_cash')], ['Transfer', t('by_transfer')], ['Card', t('by_card')]], v.method, pick('method'));
+    var why = labelled(form, 'pay_note', typed('text'), '');
+    why.maxLength = 200;
+    var hint = el('p', 'st-hint st-small', t('deposit_auto'));
+    form.appendChild(hint);
+    var submit = el('button', 'btn');
+    submit.type = 'submit';
+    form.appendChild(submit);
+    var clean = function () { return amount.value.replace(/[ ,]/g, ''); };
+    var draw = function () {
+      var n = clean();
+      why.parentNode.firstChild.textContent = t(v.direction === 'Out' && v.purpose === 'Rental' ? 'pay_why' : 'pay_note');
+      hint.hidden = v.purpose !== 'Deposit';
+      submit.textContent = /^[1-9]\d{0,6}$/.test(n) ? t(v.direction === 'In' ? 'save_in' : 'save_out', { amount: baht(n) }) : t('save');
+    };
+    draw();
+    [amount, why].forEach(function (i) { i.addEventListener('input', function () { i.classList.remove('st-bad'); touched(); draw(); }); });
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var n = clean(), bad = false;
+      var mark = function (node, wrong) { node.classList.toggle('st-bad', wrong); bad = bad || wrong; };
+      mark(amount, !/^[1-9]\d{0,6}$/.test(n));
+      mark(groups.method, !v.method);
+      mark(why, v.direction === 'Out' && v.purpose === 'Rental' && !why.value.trim());
+      if (bad) { note(t('err_missing'), true); window.scrollTo(0, 0); return; }
+      note('');
+      touched();
+      saving = true;
+      lock(form, true);
+      submit.textContent = t('saving');
+      var sent = [v.direction, v.method, v.purpose, n].join();
+      api('addPayment', { id: b.id, request: request, direction: v.direction, purpose: v.purpose, method: v.method, amount: n, note: why.value.trim() }).then(function (r) {
+        saving = false;
+        delete bookings[b.id];
+        if (!onPage('pay', b.id)) return;
+        // The signal dropped, but the first try had arrived, and something was changed before the second try.
+        if (r.saved !== sent) goBack('booking/' + b.id, t('pay_first'), true);
+        else goBack('booking/' + b.id, t('saved'));
+      }, function (err) {
+        saving = false;
+        if (!onPage('pay', b.id) && err.code !== 'session') return;
+        lock(form, false);
+        draw();
+        if (err.code === 'too_much') { amount.classList.add('st-bad'); err.last = baht(err.last); }
+        failed(err);
+      });
+    };
+  }
+
+  /* ---------- Cash of the day ---------- */
+  function showCash(date) {
+    var box = $('cashScreen'), at = location.hash, today = bangkokDay(Date.now());
+    date = /^\d{4}-\d\d-\d\d$/.test(date || '') ? date : today;
+    show('cashScreen');
+    box.textContent = '';
+    box.appendChild(link('st-back', '← ' + t('today'), '#today'));
+    box.appendChild(el('h1', 'st-hed', t('cash_title')));
+    var head = el('div', 'st-cal-head');
+    var move = function (n, text, label, off) {
+      var btn = button('', text, function () { history.replaceState(null, '', '#cash/' + addDays(date, n)); route(); });
+      btn.setAttribute('aria-label', t(label));
+      btn.disabled = off;
+      head.appendChild(btn);
+    };
+    // Staff can go back one day, to close a shift after midnight. Admins can open any day.
+    move(-1, '←', 'day_before', session.role !== 'admin' && date <= addDays(today, -1));
+    head.appendChild(el('span', '', date === today ? t('today') + ', ' + day(date, true) : day(date, true)));
+    move(1, '→', 'day_after', date >= today);
+    box.appendChild(head);
+    var body = el('div');
+    body.appendChild(el('p', 'st-hint', t('loading')));
+    box.appendChild(body);
+    api('dayCash', { date: date }).then(function (d) {
+      if (location.hash !== at || !session) return;
+      body.textContent = '';
+      var cash = d.totals.Cash, left = cash.In - cash.Out;
+      factList(body, [['cash_in', baht(cash.In)], ['cash_out', baht(cash.Out)], ['total', (left < 0 ? '− ' : '') + baht(Math.abs(left))]]);
+      body.firstChild.lastChild.firstChild.textContent = t('cash_left');
+      body.appendChild(el('p', 'st-hint st-small', t('cash_hint')));
+      var other = [];
+      ['Transfer', 'Card'].forEach(function (m) {
+        var x = d.totals[m];
+        if (x.In || x.Out) other.push(['by_' + slug(m), '+ ' + baht(x.In) + (x.Out ? '\n− ' + baht(x.Out) : '')]);
+      });
+      if (other.length) { body.appendChild(el('h2', 'st-sub', t('not_cash'))); factList(body, other); }
+      body.appendChild(el('h2', 'st-sub', t('payments') + ' (' + d.list.length + ')'));
+      if (d.list.length) payRows(body, d.list, true);
+      else body.appendChild(el('p', 'st-none', t('no_payments')));
+      body.appendChild(button('st-act st-wide', t('refresh'), route));
+    }, function (err) {
+      if (location.hash !== at && err.code !== 'session') return;
+      body.textContent = '';
+      if (err.code !== 'session') body.appendChild(button('btn', t('refresh'), route));
+      failed(err);
+    });
   }
 
   /* ---------- Fleet ---------- */

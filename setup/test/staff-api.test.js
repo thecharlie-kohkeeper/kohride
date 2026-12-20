@@ -685,3 +685,73 @@ test('check-in needs a check-out, and an old Sheet gives a clear error', () => {
   assert.equal(old.back('2027-01-12T10:00:00').error, 'sheet');
   assert.deepEqual([old.rows('Rentals')[0].Status, old.rows('Rentals')[0]['Km in']], ['Out', ''], 'nothing half-saved');
 });
+
+// ---- Payments ----
+const pay = (g, extra) => g.call('addPayment', { id: g.id, request: hex(), direction: 'In', method: 'Cash', purpose: 'Rental', amount: '2400', note: '', ...extra });
+const money = g => { const { paid, held } = g.call('getBooking', { id: g.id }).money; return [paid, held]; };
+
+test('payments: the cash deposit is recorded at check-out and check-in by itself', () => {
+  const g = rented();
+  assert.deepEqual(money(g), [0, 3000]);
+  assert.equal(g.back('2027-01-12T10:00:00').ok, true);
+  assert.deepEqual(money(g), [0, 0]);
+  const [a, b] = g.rows('Payments');
+  assert.deepEqual([a.Direction, a.Method, a.For, a.Amount, a['Booking ID'], a['Rental ID']], ['In', 'Cash', 'Deposit', 3000, g.id, g.rows('Rentals')[0]['Rental ID']]);
+  assert.deepEqual([b.Direction, b.Amount, b.Staff], ['Out', 3000, 'Nok']);
+});
+
+test('payments: a kept deposit, a passport and a part given back earlier', () => {
+  const kept = rented();
+  kept.back('2027-01-12T10:00:00', { depositReturned: 'No' });
+  assert.deepEqual(money(kept), [0, 3000]);
+  const passport = rented({ depositType: 'Passport held', depositAmount: '' });
+  passport.back('2027-01-12T10:00:00');
+  assert.equal(passport.rows('Payments').length, 0);
+  const part = rented();
+  assert.equal(pay(part, { direction: 'Out', purpose: 'Deposit', amount: '1000' }).ok, true);
+  part.back('2027-01-12T10:00:00');
+  assert.deepEqual([money(part), part.rows('Payments').at(-1).Amount], [[0, 0], 2000]);
+  const before = rented(); // checked out before payments existed
+  before.tab('Payments').data.length = 1;
+  before.back('2027-01-12T10:00:00');
+  assert.equal(before.rows('Payments')[0].Amount, 3000);
+});
+
+test('payments: add, repeat, refund and refuse', () => {
+  const g = rented(), request = hex();
+  assert.equal(pay(g, { request, note: '=1+1' }).saved, 'In,Cash,Rental,2400');
+  assert.equal(pay(g, { request, amount: '9' }).saved, 'In,Cash,Rental,2400', 'a repeat tells what was saved the first time');
+  assert.equal(g.rows('Payments').length, 2);
+  assert.equal(g.call('quote', { id: g.id }).quote.paid, 2400);
+  for (const [extra, code] of [[{ amount: '0' }, 'invalid'], [{ amount: '-5' }, 'invalid'], [{ amount: '1.5' }, 'invalid'], [{ method: 'Gold' }, 'invalid'], [{ direction: 'x' }, 'invalid'], [{ purpose: '' }, 'invalid'],
+    [{ direction: 'Out', amount: '2401', note: 'x' }, 'too_much'], [{ direction: 'Out', amount: '100' }, 'reason'], [{ direction: 'Out', purpose: 'Deposit', amount: '3001' }, 'too_much'], [{ id: 'B0' }, 'gone'], [{ request: '' }, 'invalid']]) assert.equal(pay(g, extra).error, code, JSON.stringify(extra));
+  assert.equal(pay(g, { direction: 'Out', amount: '400', note: 'Typed too much' }).ok, true);
+  assert.deepEqual(money(g), [2000, 3000]);
+  assert.match(g.rows('Log').at(-1).Details, /400 Cash, Rental \(Typed too much\)/);
+  assert.equal(g.errors.length, 0);
+});
+
+test('cash of the day: totals by method, Bangkok days, and who may look', () => {
+  const g = rented();
+  pay(g); pay(g, { method: 'Transfer', amount: '700' }); pay(g, { direction: 'Out', amount: '100', note: 'Discount' });
+  const d = g.call('dayCash');
+  assert.deepEqual(JSON.parse(JSON.stringify(d.totals)), { Cash: { In: 5400, Out: 100 }, Transfer: { In: 700, Out: 0 }, Card: { In: 0, Out: 0 } });
+  assert.deepEqual([d.list.length, d.list[0].name], [4, 'Som']);
+  addStaff(g, 'Lek', OTHER);
+  g.now = at('2027-01-11T00:30:00').getTime();
+  const as = (token, date) => g.post({ action: 'dayCash', token, date });
+  const lek = login(g, 'Lek', OTHER).token, nok = login(g).token;
+  assert.equal(as(lek, '').list.length, 0, 'a new day after midnight in Thailand');
+  assert.equal(as(lek, '2027-01-10').list.length, 4, 'staff can still close yesterday');
+  assert.equal(as(lek, '2027-01-09').error, 'role');
+  assert.equal(as(nok, '2026-12-01').ok, true);
+  assert.equal(as(nok, 'x').error, 'invalid');
+});
+
+test('payments: an old Payments tab stops check-out before anything is saved', () => {
+  const g = pickup();
+  g.tab('Payments').data[0].length = 8;
+  assert.equal(g.out().error, 'sheet');
+  assert.equal(g.rows('Rentals').length, 0);
+  assert.equal(pay(g).error, 'sheet');
+});

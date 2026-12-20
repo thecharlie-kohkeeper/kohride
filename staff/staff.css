@@ -163,6 +163,9 @@ a.st-refresh{display:flex;align-items:center;text-decoration:none}
 .staff form .st-album{margin-bottom:4px}
 .st-group+.st-hint{margin-top:6px}
 
+/* Payments */
+.staff .st-list .when.st-out{color:#a3423a}
+
 /* Check-out */
 .st-group{margin:18px 0 0;padding:0;border:0;min-width:0}
 .st-group legend{padding:0;margin-bottom:6px}

@@ -45,7 +45,7 @@ var TABS = {
     'Fuel out', 'Helmets', 'Deposit type', 'Deposit amount', 'Photos out', 'Out by', 'Back at', 'Km in', 'Fuel in',
     'Damage', 'Photos in', 'Extra charges', 'Extra reason', 'Deposit returned', 'Total', 'In by',
     'Rates', 'Days', 'Days reason'],
-  Payments: ['Payment ID', 'When', 'Rental ID', 'Direction', 'Method', 'Amount', 'Note', 'Staff'],
+  Payments: ['Payment ID', 'When', 'Rental ID', 'Direction', 'Method', 'Amount', 'Note', 'Staff', 'Booking ID', 'For'],
   Maintenance: ['Maintenance ID', 'Date', 'Fleet ID', 'Type', 'Km', 'Cost', 'Notes', 'Next due km', 'Next due date', 'Staff'],
   Log: ['When', 'Staff ID', 'Staff', 'Action', 'Item', 'Details', 'Request ID']
 };
@@ -60,6 +60,7 @@ var DROPDOWNS = [
   ['Rentals', 'Deposit returned', ['Yes', 'No']],
   ['Payments', 'Direction', ['In', 'Out'], ['#D7E8D0', '#F2D0CC']],
   ['Payments', 'Method', ['Cash', 'Transfer', 'Card']],
+  ['Payments', 'For', ['Rental', 'Deposit']],
   ['Maintenance', 'Type', ['Oil change', 'Tyres', 'Repair', 'Other']]
 ];
 
@@ -248,7 +249,9 @@ var ACTIONS = {
   photo: { role: 'staff', run: photo_ },
   checkOut: { role: 'staff', run: checkOut_ },
   quote: { role: 'staff', run: quote_ },
-  checkIn: { role: 'staff', run: checkIn_ }
+  checkIn: { role: 'staff', run: checkIn_ },
+  addPayment: { role: 'staff', run: addPayment_ },
+  dayCash: { role: 'staff', run: dayCash_ } // staff: today and yesterday; admins: any day
 };
 
 function api_(p) {
@@ -463,6 +466,7 @@ function getBooking_(p) {
   var b = withPlate_(findBooking_(bookings_(), p.id));
   var out = { booking: b };
   if (STAFF_STATUSES.indexOf(b.status) < 0) out.rental = rentalInfo_(rentalOf_(b.id));
+  if (b.status !== 'New') out.money = moneyOf_(b.id);
   return out;
 }
 
@@ -718,7 +722,9 @@ function checkOut_(p, me) {
         'Photos out': photos.map(photoLink_).join('\n'), 'Out by': clean_(me.name, 40),
         Rates: ratesText_(prices && prices[unit.vehicle]) // today's prices also count if they change before the return
       };
+      paymentsReady_();
       append_('Rentals', rental);
+      if (amount) pay_(me, b.id, rental['Rental ID'], 'In', 'Cash', 'Deposit', Number(amount), 'Check-out');
       setCells_('Bookings', b.row, cells);
       setCells_('Fleet', unit.row, { Status: 'Rented', Km: Number(km) });
       log_(me, 'Checked out', b.id + ' ' + b.name, unit.id + ' ' + unit.plate + '; km ' + km + '; due ' + b.returnDate + ' ' + b.returnTime +
@@ -850,6 +856,7 @@ function quote_(p) {
   var q = daysFor_(o.rental['Out at'].getTime(), o.rental['Due back'].getTime(), now);
   q.rates = o.rates;
   q.lateMinutes = Math.max(0, Math.floor((now - o.rental['Due back'].getTime()) / 60000));
+  q.paid = moneyOf_(o.booking.id).paid;
   return { quote: q, booking: withPlate_(o.booking), rental: rentalInfo_(o.rental) };
 }
 
@@ -874,6 +881,12 @@ function checkIn_(p, me) {
       // The phone must have shown this same total, or the customer was told something else.
       if (String(p.suggested) !== String(q.days) || String(p.total) !== String(total)) fail_('total');
       if (days !== q.days && !daysReason) fail_('reason');
+      paymentsReady_();
+      // A cash deposit goes back out of the drawer, less any part that was given back earlier.
+      var money = moneyOf_(b.id), back = 0;
+      if (r['Deposit type'] === 'Cash' && p.depositReturned === 'Yes') {
+        back = money.list.some(function (x) { return x.purpose === 'Deposit'; }) ? money.held : Number(r['Deposit amount']) || 0;
+      }
 
       setCells_('Rentals', r._row, {
         'Back at': now, 'Km in': Number(km), 'Fuel in': cell_('fuel', p.fuel, 10), Damage: cell_('damage', damage, 500),
@@ -883,6 +896,7 @@ function checkIn_(p, me) {
       });
       if (o.unit) setCells_('Fleet', o.unit.row, { Status: after, Km: Number(km) });
       setCells_('Bookings', b.row, { Status: 'Returned' });
+      if (back > 0) pay_(me, b.id, r['Rental ID'], 'Out', 'Cash', 'Deposit', back, 'Check-in');
       log_(me, 'Checked in', b.id + ' ' + b.name, (o.unit ? o.unit.id + ' ' + o.unit.plate : r['Fleet ID']) + '; km ' + km + '; days ' + days +
         (days === q.days ? '' : ' instead of ' + q.days + ' (' + daysReason + ')') + '; extra ' + extra + (extraReason ? ' (' + extraReason + ')' : '') +
         '; total ' + total + '; deposit returned: ' + (p.depositReturned || 'no deposit') + (damage ? '; damage: ' + damage : '') +
@@ -890,6 +904,81 @@ function checkIn_(p, me) {
       return { id: b.id, total: total };
     });
   });
+}
+
+// ---- Payments -------------------------------------------------------------------
+// Payments are only ever added. A mistake is put right with a second payment the other way, so the
+// cash total of a day never changes without a trace.
+
+var METHODS = ['Cash', 'Transfer', 'Card'];
+
+// Stops before anything is saved if the Payments tab misses a heading (run KohRide → Set up).
+function paymentsReady_() {
+  var heads = headings_(tab_('Payments'));
+  if (TABS.Payments.some(function (h) { return heads.indexOf(h) < 0; })) fail_('sheet');
+}
+
+function pay_(me, bookingId, rentalId, direction, method, purpose, amount, note) {
+  append_('Payments', {
+    'Payment ID': 'P' + Utilities.getUuid().slice(0, 8).toUpperCase(), When: new Date(), 'Rental ID': rentalId || '', 'Booking ID': bookingId,
+    Direction: direction, Method: method, For: purpose, Amount: amount, Note: cell_('note', note, 200), Staff: clean_(me.name, 40)
+  });
+}
+
+function readPayments_() {
+  return rows_('Payments').map(function (r) {
+    return {
+      id: String(r['Payment ID']), when: isDate_(r.When) ? r.When.getTime() : null, booking: String(r['Booking ID'] || ''), direction: String(r.Direction),
+      method: String(r.Method), purpose: String(r.For || 'Rental'), amount: Number(r.Amount) || 0, note: String(r.Note), by: String(r.Staff)
+    };
+  });
+}
+
+// One booking's payments: what was paid for the rental, and how much deposit we hold.
+function moneyOf_(bookingId) {
+  var money = { paid: 0, held: 0 };
+  money.list = readPayments_().filter(function (p) { return p.booking === bookingId; });
+  money.list.forEach(function (p) {
+    money[p.purpose === 'Deposit' ? 'held' : 'paid'] += p.direction === 'Out' ? -p.amount : p.amount;
+  });
+  return money;
+}
+
+function addPayment_(p, me) {
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var b = findBooking_(readBookings_(), p.id), amount = String(p.amount || ''), note = clean_(p.note, 200);
+      if (b.status === 'New') fail_('not_confirmed_pay');
+      if (!/^[1-9]\d{0,6}$/.test(amount) || ['In', 'Out'].indexOf(p.direction) < 0 || METHODS.indexOf(p.method) < 0 || ['Rental', 'Deposit'].indexOf(p.purpose) < 0) fail_('invalid');
+      paymentsReady_();
+      if (p.direction === 'Out') {
+        var money = moneyOf_(b.id), most = p.purpose === 'Deposit' ? money.held : money.paid;
+        if (Number(amount) > most) fail_('too_much', { last: Math.max(0, most) }); // can't give back more than we got
+        if (p.purpose === 'Rental' && !note) fail_('reason');
+      }
+      var rental = rentalOf_(b.id);
+      pay_(me, b.id, rental && rental['Rental ID'], p.direction, p.method, p.purpose, Number(amount), note);
+      log_(me, p.direction === 'In' ? 'Payment in' : 'Payment out', b.id + ' ' + b.name, amount + ' ' + p.method + ', ' + p.purpose + (note ? ' (' + note + ')' : ''), p.request);
+      return { saved: [p.direction, p.method, p.purpose, amount].join() };
+    });
+  });
+}
+
+// Everything paid in and out on one day, for closing the shift.
+function dayCash_(p, me) {
+  var now = Date.now(), ymd = function (ms) { return Utilities.formatDate(new Date(ms), TIME_ZONE, 'yyyy-MM-dd'); };
+  var today = ymd(now), yesterday = ymd(now - DAY_MS), date = String(p.date || today);
+  if (!realDate_(date)) fail_('invalid');
+  if (me.role !== 'admin' && date !== today && date !== yesterday) fail_('role');
+  var names = {}, totals = {};
+  METHODS.forEach(function (m) { totals[m] = { In: 0, Out: 0 }; });
+  var list = readPayments_().filter(function (x) { return x.when !== null && ymd(x.when) === date; });
+  if (list.length) readBookings_().forEach(function (b) { names[b.id] = b.name; });
+  list.forEach(function (x) {
+    x.name = names[x.booking] || '';
+    if (totals[x.method] && totals[x.method][x.direction] !== undefined) totals[x.method][x.direction] += x.amount;
+  });
+  return { date: date, today: today, totals: totals, list: list.sort(function (a, b) { return b.when - a.when; }) };
 }
 
 // ---- Photos --------------------------------------------------------------------
