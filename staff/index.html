@@ -83,12 +83,24 @@ layout: null
 
   <form class="st-screen" id="formScreen" novalidate hidden></form>
 
+  <section class="st-screen" id="fleetScreen" hidden>
+    <div class="st-top">
+      <h1 class="st-hed" data-i18n="fleet"></h1>
+      <a class="st-refresh" id="addVehicle" href="#vehicle-new" data-i18n="add_vehicle"></a>
+    </div>
+    <p class="st-hint st-small" id="fleetInfo" aria-live="polite"></p>
+    <div id="fleetList"></div>
+  </section>
+
+  <section class="st-screen" id="vehicleScreen" hidden></section>
+
 </main>
 
 <nav class="st-nav" id="nav" data-i18n-aria="menu" hidden>
   <a href="#today" data-i18n="today"></a>
   <a href="#bookings" data-i18n="bookings"></a>
   <a href="#new" data-i18n="new_booking"></a>
+  <a href="#fleet" data-i18n="fleet"></a>
 </nav>
 
 <script>window.KR_VEHICLES = { {%- for v in site.data.vehicles -%}{{ v.id | jsonify }}: {{ v.brand | append: " " | append: v.model | jsonify | replace: "</", "<\/" }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} };</script>

@@ -31,7 +31,7 @@ var TELEGRAM_CHAT_ID = '';
 
 var SHEET_NAME = 'Bookings';
 var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from',
-  'Booking ID', 'Return date', 'Return time']; // the website fills the first 12; add new headings at the end
+  'Booking ID', 'Return date', 'Return time', 'Fleet ID']; // the website fills the first 12; add new headings at the end
 var TIME_ZONE = 'Asia/Bangkok';
 var STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up', 'Returned', 'Cancelled'];
 
@@ -236,7 +236,10 @@ var ACTIONS = {
   listBookings: { role: 'staff', run: listBookings_ },
   getBooking: { role: 'staff', run: getBooking_ },
   updateBooking: { role: 'staff', run: updateBooking_ },
-  createBooking: { role: 'staff', run: createBooking_ }
+  createBooking: { role: 'staff', run: createBooking_ },
+  fleet: { role: 'staff', run: fleet_ },
+  addVehicle: { role: 'admin', run: addVehicle_ },
+  updateVehicle: { role: 'admin', run: updateVehicle_ }
 };
 
 function api_(p) {
@@ -372,10 +375,12 @@ function today_() {
   var pickups = [], requests = [];
   bookings_().forEach(function (b) {
     var item = { id: b.id, name: b.name, vehicle: b.vehicle, date: b.date, time: b.time };
+    if (b.status !== 'New') item.plate = b.fleetId ? String((byId[b.fleetId] || {}).Plate || b.fleetId) : '';
     if (b.status === 'New') {
       item.received = b.received;
       requests.push(item);
     } else if (b.date === today && (b.status === 'Contacted' || b.status === 'Confirmed')) {
+      item.noUnit = b.status === 'Confirmed' && !b.fleetId;
       pickups.push(item);
     } else if (b.date && b.date < today && b.status === 'Confirmed') {
       pickups.push(item); // confirmed, but nobody came: staff should call or cancel
@@ -408,7 +413,7 @@ function today_() {
 var BOOKING_FIELDS = {
   status: ['Status', 20], name: ['Name', 80], phone: ['Phone / WhatsApp', 40], vehicle: ['Vehicle', 80],
   date: ['Date', 10], time: ['Time', 5], returnDate: ['Return date', 10], returnTime: ['Return time', 5],
-  staffNotes: ['Staff notes', 1000]
+  staffNotes: ['Staff notes', 1000], fleetId: ['Fleet ID', 30]
 };
 var OPEN_STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up'];
 // "Picked up" and "Returned" are set by check-out and check-in, so no rental skips its record.
@@ -418,7 +423,8 @@ var RECENT_DAYS = 30;
 
 // Normally: everything open, plus the last 30 days. With older=1: a search through all bookings.
 function listBookings_(p) {
-  var all = bookings_(), found;
+  var all = bookings_(), plates = plates_(), found;
+  all.forEach(function (b) { b.plate = plates[b.fleetId] || ''; });
   if (p.older) {
     found = all.filter(function (b) { return matches_(b, p); });
   } else {
@@ -440,12 +446,12 @@ function matches_(b, p) {
   var q = String(p.q || '').trim().toLowerCase();
   if (!q) return true;
   var digits = q.replace(/\D/g, '').replace(/^0+/, '');
-  return [b.name, b.phone, b.vehicle, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
+  return [b.name, b.phone, b.vehicle, b.plate, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
     (digits.length > 3 && b.phone.replace(/\D/g, '').indexOf(digits) > -1);
 }
 
 function getBooking_(p) {
-  return { booking: findBooking_(bookings_(), p.id) };
+  return { booking: withPlate_(findBooking_(bookings_(), p.id)) };
 }
 
 function findBooking_(list, id) {
@@ -460,25 +466,18 @@ function updateBooking_(p, me) {
   var changes = parse_(p.changes), was = parse_(p.was);
   return locked_(function () {
     var b = findBooking_(readBookings_(), p.id);
-    var next = JSON.parse(JSON.stringify(b)), cells = {}, done = [];
-    Object.keys(changes).forEach(function (field) {
-      if (!Object.prototype.hasOwnProperty.call(BOOKING_FIELDS, field)) fail_('invalid');
-      var rule = BOOKING_FIELDS[field];
-      var value = String(changes[field] == null ? '' : changes[field]).trim().slice(0, rule[1]);
-      if (value === b[field]) return;                     // already saved (a repeat after a lost reply)
-      if (b[field] !== String(was[field] == null ? '' : was[field])) fail_('changed', { booking: b });
-      next[field] = value;
-      cells[rule[0]] = cell_(field, value);
-      done.push(field === 'staffNotes' ? 'Staff notes changed' : rule[0] + ': ' + (b[field] || '–') + ' → ' + (value || '–'));
-    });
-    if (!done.length) return { booking: b };
+    var d = compare_(b, changes, was, BOOKING_FIELDS, 'booking'), next = d.next, done = d.done;
+    if (!done.length) return { booking: withPlate_(b) };
     if (STAFF_STATUSES.indexOf(b.status) < 0 && (done.length > 1 || next.staffNotes === b.staffNotes)) fail_('closed');
     if (next.status !== b.status && STAFF_STATUSES.indexOf(next.status) < 0) fail_('invalid');
-    if (done.length > 1 || (next.staffNotes === b.staffNotes && next.status !== 'Cancelled')) checkBooking_(next);
-    setCells_('Bookings', b.row, cells);
+    if (done.length > 1 || (next.staffNotes === b.staffNotes && next.status !== 'Cancelled')) {
+      checkBooking_(next);
+      if (next.status === 'Confirmed') checkFree_(next, readBookings_());
+    }
+    setCells_('Bookings', b.row, d.cells);
     log_(me, 'Booking changed', b.id + ' ' + next.name, done.join('; '));
     next.wa = waNumber_(next.phone);
-    return { booking: next };
+    return { booking: withPlate_(next) };
   });
 }
 
@@ -493,9 +492,10 @@ function createBooking_(p, me) {
       if (STAFF_STATUSES.indexOf(b.status) < 0 || SOURCES.indexOf(p.source) < 0) fail_('invalid');
       if (!b.name || !b.phone || !b.vehicle || !b.date || !b.time) fail_('missing');
       checkBooking_(b);
+      if (b.status === 'Confirmed') checkFree_(b, readBookings_());
       b.id = newBookingId_();
       var record = { Received: new Date(), 'Booking ID': b.id, 'Sent from': p.source };
-      Object.keys(BOOKING_FIELDS).forEach(function (field) { record[BOOKING_FIELDS[field][0]] = cell_(field, b[field]); });
+      Object.keys(BOOKING_FIELDS).forEach(function (field) { record[BOOKING_FIELDS[field][0]] = cell_(field, b[field], BOOKING_FIELDS[field][1]); });
       append_('Bookings', record);
       log_(me, 'Booking added', b.id + ' ' + b.name, p.source + '; ' + b.vehicle + '; ' + b.date + ' ' + b.time, p.request);
       return { id: b.id };
@@ -509,6 +509,28 @@ function checkBooking_(b) {
   if (!b.name || !b.phone) fail_('missing');
   if (b.status === 'Confirmed' && (!b.vehicle || !b.date || !b.returnDate)) fail_('return_date');
   if (b.returnDate && b.date && (b.returnDate + (b.returnTime || '24')) <= (b.date + b.time)) fail_('return_early');
+  if (b.status === 'Confirmed' && !b.fleetId) fail_('unit');
+}
+
+// Compares the wanted changes with the Sheet. Returns { next, cells to write, done (for the Log) }.
+// Stops if someone else changed one of the same fields since that phone loaded them.
+function compare_(current, changes, was, fields, kind) {
+  var out = { next: JSON.parse(JSON.stringify(current)), cells: {}, done: [] };
+  Object.keys(changes).forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(fields, field)) fail_('invalid');
+    var heading = fields[field][0], before = String(current[field]);
+    var value = String(changes[field] == null ? '' : changes[field]).trim().slice(0, fields[field][1]);
+    if (value === before) return;                         // already saved (a repeat after a lost reply)
+    if (before !== String(was[field] == null ? '' : was[field])) {
+      var latest = {};
+      latest[kind] = kind === 'booking' ? withPlate_(current) : current;
+      fail_('changed', latest);
+    }
+    out.next[field] = value;
+    out.cells[heading] = cell_(field, value, fields[field][1]);
+    out.done.push(/[Nn]otes$/.test(field) ? heading + ' changed' : heading + ': ' + (before || '–') + ' → ' + (value || '–'));
+  });
+  return out;
 }
 
 function realDate_(d) {
@@ -519,8 +541,8 @@ function realDate_(d) {
 
 // Dates stay real dates in the Sheet. Everything else is written as plain text, so a phone number
 // keeps its first 0 and a note like "1/2" doesn't turn into a date.
-function cell_(field, value) {
-  var s = clean_(value, BOOKING_FIELDS[field][1]);
+function cell_(field, value, max) {
+  var s = clean_(value, max);
   if (!s || s.charAt(0) === "'" || field === 'date' || field === 'returnDate' || field === 'status') return s;
   return "'" + s;
 }
@@ -573,12 +595,123 @@ function readBookings_() {
       row: i + 1, id: text('Booking ID'), status: text('Status') || 'New', name: text('Name').trim(), phone: phone,
       wa: waNumber_(phone), vehicle: text('Vehicle').trim(), date: ymd('Date'), time: time24_(shown[i][col.Time]),
       returnDate: ymd('Return date'), returnTime: time24_(shown[i][col['Return time']]),
-      notes: text('Notes'), staffNotes: text('Staff notes').trim(), language: text('Language'),
+      fleetId: text('Fleet ID'), notes: text('Notes'), staffNotes: text('Staff notes').trim(), language: text('Language'),
       source: /^https?:/.test(from) ? 'Website' : from,
       received: isDate_(v[col.Received]) ? v[col.Received].getTime() : null
     });
   }
   return list;
+}
+
+// ---- Fleet --------------------------------------------------------------------
+
+var FLEET_FIELDS = { plate: ['Plate', 20], status: ['Status', 20], km: ['Km', 7], notes: ['Notes', 500] };
+// "Rented" is set by check-out and check-in.
+var ADMIN_FLEET_STATUSES = ['Available', 'Maintenance', 'Out of service'];
+
+// All vehicles, and when each one is taken (from about a month ago onwards).
+function fleet_() {
+  var since = Utilities.formatDate(new Date(Date.now() - 62 * 86400000), TIME_ZONE, 'yyyy-MM-dd');
+  return { vehicles: readFleet_(), busy: busy_(bookings_()).filter(function (x) { return x.to >= since; }) };
+}
+
+function readFleet_() {
+  return rows_('Fleet').map(function (f) {
+    return {
+      row: f._row, id: String(f['Fleet ID']), vehicle: String(f.Vehicle), plate: String(f.Plate).trim(),
+      status: String(f.Status), km: String(f.Km), notes: String(f.Notes).trim()
+    };
+  });
+}
+
+// When vehicles are taken: confirmed bookings and vehicles that are out, as 'yyyy-MM-ddTHH:mm' texts.
+// Without a time, the whole day counts. A vehicle that is late stays taken until the end of today.
+function busy_(bookings) {
+  var tonight = Utilities.formatDate(new Date(), TIME_ZONE, 'yyyy-MM-dd') + 'T24:00';
+  return bookings.filter(function (b) {
+    return b.fleetId && b.date && (b.status === 'Confirmed' || b.status === 'Picked up');
+  }).map(function (b) {
+    var to = (b.returnDate || b.date) + 'T' + (b.returnDate && b.returnTime || '24:00');
+    if (b.status === 'Picked up' && to < tonight) to = tonight;
+    return { fleetId: b.fleetId, bookingId: b.id, name: b.name, status: b.status, from: b.date + 'T' + (b.time || '00:00'), to: to };
+  });
+}
+
+// Refuses a confirmed booking if its vehicle is unknown, out of service or already taken then.
+// Must run inside locked_, so two phones can't take the same vehicle at the same moment.
+function checkFree_(b, bookings) {
+  var unit = readFleet_().filter(function (f) { return f.id === b.fleetId; })[0];
+  if (!unit || unit.status === 'Out of service') fail_('unit');
+  var mine = busy_([b])[0];
+  var clash = busy_(bookings).filter(function (x) {
+    return x.fleetId === b.fleetId && x.bookingId !== b.id && x.from < mine.to && mine.from < x.to;
+  })[0];
+  if (clash) fail_('taken', { by: clash.name });
+}
+
+function addVehicle_(p, me) {
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var type = String(p.vehicle || '');
+      if (!/^[A-Za-z0-9_-]{1,24}$/.test(type)) fail_('invalid');
+      var fleet = readFleet_(), last = 0;
+      fleet.forEach(function (f) {
+        var m = f.id.indexOf(type + '-') === 0 && /^\d+$/.exec(f.id.slice(type.length + 1));
+        if (m) last = Math.max(last, Number(m[0]));
+      });
+      var v = { id: type + '-' + (last + 1) };
+      Object.keys(FLEET_FIELDS).forEach(function (k) { v[k] = String(p[k] == null ? '' : p[k]).trim().slice(0, FLEET_FIELDS[k][1]); });
+      checkVehicle_(v, fleet);
+      append_('Fleet', {
+        'Fleet ID': cell_('id', v.id, 30), Vehicle: cell_('vehicle', type, 24), Plate: cell_('plate', v.plate, 20),
+        Status: v.status, Km: v.km === '' ? '' : Number(v.km), Notes: cell_('notes', v.notes, 500)
+      });
+      log_(me, 'Vehicle added', v.id + ' ' + v.plate, '', p.request);
+      return { id: v.id };
+    });
+  });
+}
+
+function updateVehicle_(p, me) {
+  var changes = parse_(p.changes), was = parse_(p.was);
+  return locked_(function () {
+    var fleet = readFleet_();
+    var v = fleet.filter(function (f) { return f.id === p.id; })[0];
+    if (!v) fail_('gone');
+    var d = compare_(v, changes, was, FLEET_FIELDS, 'vehicle');
+    if (!d.done.length) return { vehicle: v };
+    if (d.next.status !== v.status) {
+      var out = readBookings_().some(function (b) { return b.fleetId === v.id && b.status === 'Picked up'; });
+      if (out) fail_('is_out');
+    }
+    checkVehicle_(d.next, fleet, d.next.status === v.status);
+    if (d.cells.Km) d.cells.Km = Number(d.next.km);
+    setCells_('Fleet', v.row, d.cells);
+    log_(me, 'Vehicle changed', v.id + ' ' + d.next.plate, d.done.join('; '));
+    return { vehicle: d.next };
+  });
+}
+
+function checkVehicle_(v, fleet, sameStatus) {
+  if (!v.plate) fail_('missing');
+  if (!/^\d{0,7}$/.test(v.km) || (!sameStatus && ADMIN_FLEET_STATUSES.indexOf(v.status) < 0)) fail_('invalid');
+  var key = plateKey_(v.plate);
+  if (fleet.some(function (f) { return f.id !== v.id && plateKey_(f.plate) === key; })) fail_('plate');
+}
+
+function plateKey_(plate) {
+  return plate.replace(/[\s-]/g, '').toUpperCase();
+}
+
+function plates_() {
+  var map = {};
+  readFleet_().forEach(function (f) { map[f.id] = f.plate; });
+  return map;
+}
+
+function withPlate_(b) {
+  b.plate = b.fleetId ? plates_()[b.fleetId] || '' : '';
+  return b;
 }
 
 // Digits for a wa.me link, with country code. Numbers without one are taken as Thai. '' if unusable.

@@ -27,7 +27,7 @@ vehicles: { en: Vehicles }
 no_pickups: { en: No pickups today. }
 no_returns: { en: No returns today. }
 no_requests: { en: No new requests. }
-no_vehicles: { en: No vehicles in the Fleet tab yet. }
+no_vehicles: { en: No vehicles yet. An admin can add them under Fleet. }
 more: { en: 'See all {n} requests' }
 late_min: { en: '{n} min late' }
 late_hours: { en: '{n} h late' }
@@ -54,7 +54,7 @@ err_changed: { en: 'Someone else just changed this booking. Check the new detail
 err_closed: { en: 'This vehicle is already picked up or returned, so only the staff notes can change.' }
 err_missing: { en: Please fill in the fields marked in red. }
 err_invalid: { en: 'Something in the form is not right. Please check it.' }
-err_return_date: { en: 'Add the vehicle, pickup date and return date to confirm.' }
+err_return_date: { en: 'To confirm, set the dates and choose which vehicle they get.' }
 err_return_early: { en: The return must be after the pickup. }
 menu: { en: Menu }
 bookings: { en: Bookings }
@@ -115,3 +115,39 @@ src_walk_in: { en: Walk-in }
 src_phone: { en: Phone }
 src_whatsapp: { en: WhatsApp }
 src_website: { en: Website }
+err_unit: { en: Choose which vehicle they get. It must be in service. }
+err_taken: { en: 'That vehicle is already booked then ({by}). Choose another vehicle or other dates.' }
+err_plate: { en: Another vehicle already has this plate. }
+err_is_out: { en: 'This vehicle is out with a customer. Check it in first.' }
+err_role: { en: Only an admin can do this. }
+fleet: { en: Fleet }
+add_vehicle: { en: Add vehicle }
+edit_vehicle: { en: Edit vehicle }
+add_title: { en: Add a vehicle }
+model: { en: Model }
+plate: { en: Plate }
+km: { en: Km }
+km_now: { en: 'Km now' }
+notes: { en: Notes }
+which_one: { en: Which one }
+booked_then: { en: booked }
+free_count: { en: '{n} of {total} free for these dates' }
+pick_dates: { en: Set both dates to see which are free. }
+no_units: { en: 'No vehicles of this model yet. An admin can add them under Fleet.' }
+no_unit: { en: No vehicle chosen yet }
+free_now: { en: Free }
+free_until: { en: 'Free until {date}' }
+back_at: { en: 'Back {date}' }
+late_back: { en: Late }
+calendar: { en: Calendar }
+prev_month: { en: Previous month }
+next_month: { en: Next month }
+day_free: { en: Free }
+day_part: { en: Part of the day }
+day_full: { en: Booked }
+upcoming: { en: Current and coming bookings }
+no_upcoming: { en: No bookings. }
+move_bookings: { en: This vehicle is out of service but still has bookings. Give them another vehicle. }
+gone_vehicle: { en: This vehicle is no longer in the Sheet. }
+booked_until: { en: 'Booked until {date}' }
+err_none_free: { en: 'No vehicle of this model is free then. Choose other dates or another model.' }

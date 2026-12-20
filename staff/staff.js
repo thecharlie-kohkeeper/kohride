@@ -46,7 +46,7 @@
       .catch(function () { throw { code: 'network' }; })
       .then(function (reply) {
         clearTimeout(timer);
-        if (!reply.ok) throw { code: reply.error, minutes: reply.minutes, booking: reply.booking };
+        if (!reply.ok) throw { code: reply.error, minutes: reply.minutes, booking: reply.booking, vehicle: reply.vehicle, by: reply.by };
         if (session && session.token === token && reply.ttl) keepSession(reply);
         return reply;
       }, function (err) { clearTimeout(timer); throw err; });
@@ -71,7 +71,7 @@
     return t(TEXT[key] ? key : 'err_server', err);
   }
   function show(id) {
-    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen'].forEach(function (s) { $(s).hidden = s !== id; });
+    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'fleetScreen', 'vehicleScreen'].forEach(function (s) { $(s).hidden = s !== id; });
     var inside = id !== 'nameScreen' && id !== 'pinScreen';
     $('signOut').hidden = $('nav').hidden = !inside;
     document.body.classList.toggle('has-nav', inside);
@@ -86,7 +86,8 @@
     show('pinScreen');
   }
 
-  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #new.
+  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #new,
+  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new.
   // Using the address means the phone's own Back button works.
   function route() {
     if (!session) return;
@@ -97,8 +98,12 @@
     else if (page === 'booking' && parts[1]) showBooking(parts[1]);
     else if ((page === 'edit' || page === 'confirm') && parts[1]) showForm(parts[1], page === 'confirm');
     else if (page === 'new') showForm(null);
+    else if (page === 'fleet') showFleet();
+    else if (page === 'vehicle' && parts[1]) showVehicle(parts[1]);
+    else if (page === 'vehicle-edit' && parts[1]) showVehicleForm(parts[1]);
+    else if (page === 'vehicle-new') showVehicleForm(null);
     else showToday();
-    var tab = page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -124,9 +129,9 @@
 
   // Nothing about customers stays on the page after signing out.
   function wipe() {
-    ['today', 'list', 'bookingScreen', 'formScreen'].forEach(function (id) { $(id).textContent = ''; });
+    ['today', 'list', 'bookingScreen', 'formScreen', 'fleetList', 'vehicleScreen'].forEach(function (id) { $(id).textContent = ''; });
     $('q').value = '';
-    bookings = {}; listAt = 0; listError = null; older = false; listY = 0;
+    bookings = {}; listAt = 0; listError = null; older = false; listY = 0; fleet = null; fleetAt = 0;
   }
 
   function showToday() {
@@ -238,7 +243,8 @@
       }));
     }
     list(section(t('pickups'), d.pickups.length), d.pickups.map(function (x) {
-      return [x.name, x.vehicle, x.time, x.date < d.date ? t('missed', { date: day(x.date, true) }) : '', x.id];
+      return [x.name, car({ vehicle: x.vehicle, plate: x.plate }), x.time,
+        x.date < d.date ? t('missed', { date: day(x.date, true) }) : x.noUnit ? t('no_unit') : '', x.id];
     }), t('no_pickups'));
     list(section(t('returns'), d.returns.length), d.returns.map(function (x) {
       return [x.name, car(x), x.due === null ? t('no_date') : clock(x.due)];
@@ -338,7 +344,7 @@
     var q = c.q.toLowerCase();
     if (!q) return true;
     var digits = q.replace(/\D/g, '').replace(/^0+/, '');
-    return [b.name, b.phone, b.vehicle, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
+    return [b.name, b.phone, b.vehicle, b.plate, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
       (digits.length > 3 && b.phone.replace(/\D/g, '').indexOf(digits) > -1);
   }
 
@@ -398,7 +404,7 @@
       var li = el('li'), a = el('a'), left = el('div');
       a.href = '#booking/' + b.id;
       left.appendChild(el('b', '', b.name || t('no_name')));
-      left.appendChild(el('span', '', b.vehicle));
+      left.appendChild(el('span', '', b.vehicle + (b.plate ? ' · ' + b.plate.replace(/ /g, '\u00a0') : '')));
       left.appendChild(tag(b.status));
       a.appendChild(left);
       a.appendChild(el('div', 'when' + (b.date && b.date < now && filter < 4 && b.status !== 'Picked up' ? ' warn' : ''),
@@ -444,7 +450,7 @@
     return api('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(was) }).then(function (r) {
       saving = false;
       bookings[b.id] = r.booking;
-      loadedAt = 0;
+      loadedAt = fleetAt = 0;
       return r.booking;
     }, function (err) {
       saving = false;
@@ -498,7 +504,7 @@
     if (!b.wa) box.appendChild(el('p', 'st-hint st-small', t('no_whatsapp')));
 
     var facts = el('dl', 'st-facts');
-    [['phone', b.phone], ['vehicle', b.vehicle || t('not_set')], ['pickup', dayTime(b.date, b.time)], ['return', dayTime(b.returnDate, b.returnTime)],
+    [['phone', b.phone], ['vehicle', b.vehicle || t('not_set')], ['plate', b.plate || b.fleetId || (b.status === 'Confirmed' ? t('no_unit') : '')], ['pickup', dayTime(b.date, b.time)], ['return', dayTime(b.returnDate, b.returnTime)],
       ['customer_notes', b.notes], ['language', b.language], ['came_from', sourceText(b.source)],
       ['received', b.received ? day(bangkokDay(b.received), true) + ', ' + clock(b.received) : '']].forEach(function (f) {
       if (!f[1]) return;
@@ -537,7 +543,7 @@
       ['New', 'Contacted', 'Confirmed', 'Cancelled'].forEach(function (s) {
         var btn = button('st-act is-' + slug(s), statusText(s), function () {
           if (saving || s === b.status) return;
-          if (s === 'Confirmed' && !(b.vehicle && b.date && b.returnDate)) { location.hash = '#confirm/' + b.id; return; }
+          if (s === 'Confirmed' && !(b.vehicle && b.date && b.returnDate && b.fleetId)) { location.hash = '#confirm/' + b.id; return; }
           save({ status: s }, btn);
         });
         btn.setAttribute('aria-pressed', String(s === b.status));
@@ -615,6 +621,7 @@
     var cars = Object.keys(window.KR_VEHICLES || {}).map(function (k) { return window.KR_VEHICLES[k]; });
     if (b.vehicle && cars.indexOf(b.vehicle) < 0) cars.push(b.vehicle);
     field(form, 'vehicle', 'vehicle', select([['', t('choose')]].concat(cars.map(function (c) { return [c, c]; }))), b.vehicle);
+    var unitAt = el('div');
     var two = function () { var d = el('div', 'st-two st-lab-row'); form.appendChild(d); return d; };
     var out = two(), back = two();
     field(out, 'date', 'pickup_date', input('date'), b.date);
@@ -630,6 +637,45 @@
       notes.maxLength = 1000;
       field(form, 'staffNotes', 'staff_notes', notes, '');
     }
+    // Which vehicle of that model. Taken ones can't be chosen; the script checks again when saving.
+    form.insertBefore(unitAt, isNew ? inputs.status.parentNode : null);
+    var unit = field(unitAt, 'fleetId', 'which_one', el('select'), '');
+    unit.parentNode.className = 'st-lab';
+    var unitHint = el('p', 'st-hint st-small');
+    unitAt.appendChild(unitHint);
+    var wanted = b.fleetId || '';
+    unit.addEventListener('change', function () { wanted = unit.value; });
+    var drawUnits = function () {
+      if (!fleet || !unit.isConnected) return;
+      var model = modelId(inputs.vehicle.value);
+      var units = fleet.vehicles.filter(function (f) { return (!model || f.vehicle === model) && (f.status !== 'Out of service' || f.id === b.fleetId); });
+      var dates = inputs.date.value && inputs.returnDate.value;
+      var from = inputs.date.value + 'T' + (inputs.time.value || '00:00'), to = inputs.returnDate.value + 'T' + (inputs.returnTime.value || '24:00');
+      var free = units.filter(function (f) { return f.status !== 'Out of service' && !(dates && clash(f.id, from, to, b.id)); });
+      var isFree = function (id) { return free.some(function (f) { return f.id === id; }); };
+      unit.textContent = '';
+      var add = function (value, text, off) { var o = el('option', '', text); o.value = value; o.disabled = !!off; unit.appendChild(o); };
+      add('', t('choose'));
+      units.forEach(function (f) {
+        var why = f.status === 'Out of service' ? t('st_out') : !isFree(f.id) ? t('booked_then') : f.status === 'Maintenance' ? t('st_maintenance') : '';
+        add(f.id, f.plate + (model ? '' : ' · ' + vehicleName(f.vehicle)) + (why ? ' – ' + why : ''), !isFree(f.id));
+      });
+      var confirmed = isNew ? inputs.status.value === 'Confirmed' : confirming || b.status === 'Confirmed';
+      if (wanted && isFree(wanted)) unit.value = wanted;
+      else if (confirmed && dates && inputs.vehicle.value) { // suggest one that is ready now, or else any free one
+        var best = free.filter(function (f) { return f.status === 'Available'; })[0] || free[0];
+        unit.value = best ? best.id : '';
+      }
+      if (unit.value) unit.classList.remove('st-bad');
+      unitHint.textContent = !inputs.vehicle.value ? '' : !units.length ? t('no_units') : dates ? t('free_count', { n: free.length, total: units.length }) : t('pick_dates');
+    };
+    ['vehicle', 'date', 'time', 'returnDate', 'returnTime', 'status'].forEach(function (k) {
+      if (inputs[k]) inputs[k].addEventListener('input', drawUnits);
+    });
+    unitHint.textContent = t('loading');
+    drawUnits();
+    loadFleet(drawUnits, function (err) { if (unit.isConnected) { unitHint.textContent = ''; failed(err); } });
+
     var label = t(isNew ? 'add_booking' : confirming ? 'save_confirm' : 'save');
     var submit = el('button', 'btn', label);
     submit.type = 'submit';
@@ -642,26 +688,26 @@
       Object.keys(inputs).forEach(function (k) { v[k] = inputs[k].value.trim(); });
       if (confirming) v.status = 'Confirmed';
       var status = v.status || b.status, bad = [];
-      ['name', 'phone'].concat(isNew || status === 'Confirmed' ? ['vehicle', 'date'] : [], isNew ? ['time'] : [], status === 'Confirmed' ? ['returnDate'] : [])
+      ['name', 'phone'].concat(isNew || status === 'Confirmed' ? ['vehicle', 'date'] : [], isNew ? ['time'] : [], status === 'Confirmed' ? ['returnDate', 'fleetId'] : [])
         .forEach(function (k) { if (!v[k]) bad.push(k); });
       var early = !bad.length && v.returnDate && v.date && v.returnDate + (v.returnTime || '24') <= v.date + v.time;
       if (early) bad.push('returnDate');
       Object.keys(inputs).forEach(function (k) { inputs[k].classList.toggle('st-bad', bad.indexOf(k) > -1); });
       if (bad.length) {
-        note(t(early ? 'err_return_early' : 'err_missing'), true);
+        note(t(early ? 'err_return_early' : bad.join() !== 'fleetId' ? 'err_missing' : unit.querySelector('option:not([value=""]):not(:disabled)') ? 'err_unit' : 'err_none_free'), true);
         inputs[bad[0]].focus();
         return;
       }
       var changes = {}, job;
       if (!isNew) {
-        Object.keys(v).forEach(function (k) { if (v[k] !== b[k]) changes[k] = v[k]; });
+        Object.keys(v).forEach(function (k) { if (v[k] !== b[k] && (k !== 'fleetId' || fleet)) changes[k] = v[k]; });
         if (!Object.keys(changes).length) { location.hash = '#booking/' + b.id; return; }
         job = change(b, changes);
       } else {
         saving = true;
         note('');
         v.request = request;   // the same for every retry, so a booking is never added twice
-        job = api('createBooking', v).then(function (r) { saving = false; loadedAt = 0; listAt = 0; return r; }, function (err) { saving = false; throw err; });
+        job = api('createBooking', v).then(function (r) { saving = false; loadedAt = listAt = fleetAt = 0; return r; }, function (err) { saving = false; throw err; });
       }
       var at = location.hash;
       lock(form, true);
@@ -675,8 +721,283 @@
         submit.textContent = label;
         if (err.code === 'changed') goBack('booking/' + b.id, errorText(err), true);
         else failed(err);
+        if (err.code === 'taken' || err.code === 'unit') { fleetAt = 0; loadFleet(drawUnits, function () {}); }
       });
     };
+  }
+
+  /* ---------- Fleet ---------- */
+  var fleet = null, fleetAt = 0;   // { vehicles, busy }
+
+  function loadFleet(then, failedThen) {
+    if (fleet && Date.now() - fleetAt < 15000) { then(); return; }
+    var token = session.token;
+    api('fleet').then(function (r) {
+      if (!session || session.token !== token) return;
+      fleet = r;
+      fleetAt = Date.now();
+      then();
+    }, function (err) {
+      if (session && session.token === token) (failedThen || failed)(err);
+    });
+  }
+  function modelId(name) {
+    var names = window.KR_VEHICLES || {};
+    return Object.keys(names).filter(function (k) { return names[k] === name; })[0] || '';
+  }
+  // Same rule as checkFree_() in the Google script.
+  function clash(id, from, to, exceptBooking) {
+    return fleet.busy.some(function (x) { return x.fleetId === id && x.bookingId !== exceptBooking && x.from < to && from < x.to; });
+  }
+  function nowText() { var n = Date.now(); return bangkokDay(n) + 'T' + clock(n); }
+  function when(text) {            // '2027-01-12T10:00' → 'Tue 12 Jan, 10:00'
+    var p = text.split('T');
+    return day(p[0], true) + (p[1] === '24:00' || p[1] === '00:00' ? '' : ', ' + p[1]);
+  }
+  function busyOf(id) {
+    return fleet.busy.filter(function (x) { return x.fleetId === id; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+  }
+  function isLate(x, now) { return x.status === 'Picked up' && x.to === now.slice(0, 10) + 'T24:00'; }
+
+  function showFleet() {
+    show('fleetScreen');
+    $('addVehicle').hidden = session.role !== 'admin';
+    drawFleetList();
+    if (!fleet) $('fleetInfo').textContent = t('loading');
+    loadFleet(drawFleetList, function (err) { $('fleetInfo').textContent = ''; failed(err); });
+  }
+
+  function drawFleetList() {
+    if (!fleet || $('fleetScreen').hidden) return;
+    $('fleetInfo').textContent = fleet.vehicles.length ? '' : t('no_vehicles');
+    $('fleetList').textContent = '';
+    if (!fleet.vehicles.length) return;
+    var ul = el('ul', 'st-list'), now = nowText();
+    fleet.vehicles.forEach(function (f) {
+      var li = el('li'), a = link('', undefined, '#vehicle/' + f.id), left = el('div');
+      left.appendChild(el('b', '', f.plate || f.id));
+      left.appendChild(el('span', '', vehicleName(f.vehicle) + (f.km ? ' · ' + Number(f.km).toLocaleString('en') + ' km' : '')));
+      left.appendChild(el('span', 'st-tag is-' + slug(f.status).replace(/_/g, '-'), vehicleStatus(f.status)));
+      var coming = busyOf(f.id).filter(function (x) { return x.to > now; }), x = coming[0], text = '', cls = '';
+      if (x && x.from <= now) { cls = isLate(x, now) ? ' warn' : ''; text = isLate(x, now) ? t('late_back') : t(x.status === 'Picked up' ? 'back_at' : 'booked_until', { date: when(x.to) }); }
+      else if (f.status === 'Available') { cls = ' ok'; text = x ? t('free_until', { date: when(x.from) }) : t('free_now'); }
+      a.appendChild(left);
+      a.appendChild(el('div', 'when' + cls, text));
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    $('fleetList').appendChild(ul);
+  }
+  function vehicleStatus(s) {
+    var key = { Available: 'st_available', Rented: 'st_rented', Maintenance: 'st_maintenance', 'Out of service': 'st_out' }[s];
+    return key ? t(key) : s || t('not_set');
+  }
+
+  function findVehicle(id) { return fleet && fleet.vehicles.filter(function (f) { return f.id === id; })[0]; }
+
+  function showVehicle(id) {
+    show('vehicleScreen');
+    var draw = function () {
+      if (!onPage('vehicle', id)) return;
+      var f = findVehicle(id);
+      if (f) drawVehicle(f);
+      else { $('vehicleScreen').textContent = ''; $('vehicleScreen').appendChild(link('st-back', '← ' + t('fleet'), '#fleet')); note(t('gone_vehicle'), true); }
+    };
+    if (findVehicle(id)) draw();
+    else { $('vehicleScreen').textContent = ''; $('vehicleScreen').appendChild(el('p', 'st-hint', t('loading'))); }
+    loadFleet(draw);
+  }
+
+  function drawVehicle(f) {
+    var box = $('vehicleScreen'), now = nowText(), list = busyOf(f.id);
+    box.textContent = '';
+    box.appendChild(link('st-back', '← ' + t('fleet'), '#fleet'));
+    box.appendChild(el('h1', 'st-hed st-plate', f.plate || f.id));
+    box.appendChild(el('p', 'st-hint', vehicleName(f.vehicle)));
+    box.appendChild(el('span', 'st-tag is-' + slug(f.status).replace(/_/g, '-'), vehicleStatus(f.status)));
+    var coming = list.filter(function (x) { return x.to > now; });
+    if (f.status === 'Out of service' && coming.length) box.appendChild(el('p', 'st-warn', t('move_bookings')));
+
+    box.appendChild(el('h2', 'st-sub', t('calendar')));
+    var cal = el('div');
+    box.appendChild(cal);
+    drawCalendar(cal, list, now.slice(0, 7), now.slice(0, 10));
+
+    box.appendChild(el('h2', 'st-sub', t('upcoming')));
+    if (!coming.length) box.appendChild(el('p', 'st-none', t('no_upcoming')));
+    else {
+      var ul = el('ul', 'st-list');
+      coming.forEach(function (x) {
+        var li = el('li'), a = link('', undefined, '#booking/' + x.bookingId), left = el('div');
+        left.appendChild(el('b', '', x.name || t('no_name')));
+        left.appendChild(el('span', '', when(x.from) + ' – ' + when(x.to)));
+        if (isLate(x, now)) left.appendChild(el('span', 'warn', t('late_back')));
+        a.appendChild(left);
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+
+    var facts = el('dl', 'st-facts');
+    [['km', f.km ? Number(f.km).toLocaleString('en') : t('not_set')], ['notes', f.notes]].forEach(function (x) {
+      if (!x[1]) return;
+      var row = el('div');
+      row.appendChild(el('dt', '', t(x[0])));
+      row.appendChild(el('dd', '', x[1]));
+      facts.appendChild(row);
+    });
+    box.appendChild(facts);
+    if (session.role === 'admin') box.appendChild(link('st-act st-edit', t('edit_vehicle'), '#vehicle-edit/' + f.id));
+  }
+
+  // One month. A day is full, partly taken (pickup or return that day) or free.
+  function drawCalendar(box, list, month, today) {
+    box.textContent = '';
+    var step = function (n) { var d = new Date(month + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
+    var locale = lang === 'th' ? 'th-TH' : 'en-GB';
+    var head = el('div', 'st-cal-head');
+    var prev = button('', '‹', function () { drawCalendar(box, list, step(-1), today); });
+    var next = button('', '›', function () { drawCalendar(box, list, step(1), today); });
+    prev.setAttribute('aria-label', t('prev_month'));
+    next.setAttribute('aria-label', t('next_month'));
+    prev.disabled = month < today.slice(0, 7);   // bookings are loaded from about two months back
+    head.appendChild(prev);
+    head.appendChild(el('b', '', new Date(month + '-15T12:00:00Z').toLocaleDateString(locale, { timeZone: 'UTC', month: 'long', year: 'numeric' })));
+    head.appendChild(next);
+    box.appendChild(head);
+
+    var table = el('table', 'st-cal'), tr = el('tr'), i;
+    for (i = 0; i < 7; i++) tr.appendChild(el('th', '', new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale, { timeZone: 'UTC', weekday: 'short' }).slice(0, 3)));
+    table.appendChild(tr);
+    tr = el('tr');
+    var first = new Date(month + '-01T12:00:00Z'), blanks = (first.getUTCDay() + 6) % 7;
+    for (i = 0; i < blanks; i++) tr.appendChild(el('td', 'none'));
+    for (var ymd = month + '-01'; ymd.slice(0, 7) === month; ymd = addDays(ymd, 1)) {
+      if (tr.children.length === 7) { table.appendChild(tr); tr = el('tr'); }
+      var state = dayState(list, ymd);
+      var td = el('td', state + (ymd === today ? ' now' : '') + (ymd < today ? ' past' : ''), String(Number(ymd.slice(8))));
+      td.setAttribute('aria-label', day(ymd) + ': ' + t('day_' + state));
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+    box.appendChild(table);
+    var key = el('div', 'st-key');
+    ['free', 'part', 'full'].forEach(function (s) {
+      var x = el('span');
+      x.appendChild(el('i', s));
+      x.appendChild(document.createTextNode(t('day_' + s)));
+      key.appendChild(x);
+    });
+    box.appendChild(key);
+  }
+  function dayState(list, ymd) {
+    var at = ymd + 'T00:00', end = ymd + 'T24:00', any = false;   // walk through the day's bookings in order
+    list.forEach(function (x) {
+      if (x.from >= end || x.to <= ymd + 'T00:00') return;
+      any = true;
+      if (x.from <= at && x.to > at) at = x.to;
+    });
+    return !any ? 'free' : at >= end ? 'full' : 'part';
+  }
+
+  function showVehicleForm(id) {
+    show('vehicleScreen');
+    var box = $('vehicleScreen'), page = id ? 'vehicle-edit/' + id : 'vehicle-new';
+    box.textContent = '';
+    if (session.role !== 'admin') { note(t('err_role'), true); return; }
+    if (!id) { drawVehicleForm(null); return; }
+    if (findVehicle(id)) { drawVehicleForm(findVehicle(id)); return; }
+    box.appendChild(el('p', 'st-hint', t('loading')));
+    loadFleet(function () {
+      if (location.hash !== '#' + page) return;
+      if (findVehicle(id)) drawVehicleForm(findVehicle(id));
+      else { box.textContent = ''; note(t('gone_vehicle'), true); }
+    });
+  }
+
+  function drawVehicleForm(f) {
+    var box = $('vehicleScreen'), request = randomId(), back = f ? 'vehicle/' + f.id : 'fleet', inputs = {};
+    box.textContent = '';
+    box.appendChild(link('st-back', '← ' + t('back'), '#' + back));
+    box.appendChild(el('h1', 'st-hed', t(f ? 'edit_vehicle' : 'add_title')));
+    var form = el('form');
+    form.noValidate = true;
+    var add = function (key, label, input, value) {
+      var lab = el('label', 'st-lab');
+      input.className = 'st-input';
+      lab.appendChild(el('span', '', t(label)));
+      lab.appendChild(input);
+      form.appendChild(lab);
+      input.value = value || '';
+      inputs[key] = input;
+    };
+    var options = function (list) {
+      var s = el('select');
+      list.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; s.appendChild(x); });
+      return s;
+    };
+    var names = window.KR_VEHICLES || {};
+    if (!f) add('vehicle', 'model', options(Object.keys(names).map(function (k) { return [k, names[k]]; })), Object.keys(names)[0]);
+    var plate = el('input');
+    plate.maxLength = 20;
+    plate.autocomplete = 'off';
+    add('plate', 'plate', plate, f && f.plate);
+    var states = ['Available', 'Maintenance', 'Out of service'];
+    if (f && states.indexOf(f.status) < 0) states.unshift(f.status);
+    add('status', 'status', options(states.map(function (s) { return [s, vehicleStatus(s)]; })), f ? f.status : 'Available');
+    var km = el('input');
+    km.inputMode = 'numeric';
+    km.maxLength = 7;
+    km.autocomplete = 'off';
+    add('km', 'km_now', km, f && f.km);
+    var notes = el('textarea');
+    notes.rows = 3;
+    notes.maxLength = 500;
+    add('notes', 'notes', notes, f && f.notes);
+    var submit = el('button', 'btn', t(f ? 'save' : 'add_vehicle'));
+    submit.type = 'submit';
+    form.appendChild(submit);
+    box.appendChild(form);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var v = {};
+      Object.keys(inputs).forEach(function (k) { v[k] = inputs[k].value.trim(); });
+      v.km = v.km.replace(/[ ,.]/g, '');
+      var bad = !v.plate ? 'plate' : /\D/.test(v.km) ? 'km' : '';
+      Object.keys(inputs).forEach(function (k) { inputs[k].classList.toggle('st-bad', k === bad); });
+      if (bad) { note(t(bad === 'plate' ? 'err_missing' : 'err_invalid'), true); inputs[bad].focus(); return; }
+      var job, at = location.hash;
+      if (f) {
+        var changes = {}, was = {};
+        Object.keys(v).forEach(function (k) { if (v[k] !== f[k]) { changes[k] = v[k]; was[k] = f[k]; } });
+        if (!Object.keys(changes).length) { goBack(back); return; }
+        job = api('updateVehicle', { id: f.id, changes: JSON.stringify(changes), was: JSON.stringify(was) });
+      } else {
+        v.request = request;
+        job = api('addVehicle', v);
+      }
+      saving = true;
+      note('');
+      lock(form, true);
+      submit.textContent = t('saving');
+      job.then(function (r) {
+        saving = false;
+        fleetAt = loadedAt = 0;
+        if (r.vehicle && fleet) fleet.vehicles = fleet.vehicles.map(function (x) { return x.id === r.vehicle.id ? r.vehicle : x; });
+        if (location.hash === at && session) goBack(back, t('saved'));
+      }, function (err) {
+        saving = false;
+        if (err.vehicle && fleet) fleet.vehicles = fleet.vehicles.map(function (x) { return x.id === err.vehicle.id ? err.vehicle : x; });
+        if (location.hash !== at && err.code !== 'session') return;
+        lock(form, false);
+        submit.textContent = t(f ? 'save' : 'add_vehicle');
+        if (err.code === 'changed') goBack(back, errorText(err), true);
+        else failed(err);
+      });
+    });
   }
 
   /* ---------- Name ---------- */
@@ -787,6 +1108,7 @@
     if (!session || !API) return;                 // fresh numbers when the phone is picked up again
     if (!$('homeScreen').hidden && Date.now() - loadedAt > 60000) loadToday();
     if (!$('listScreen').hidden && Date.now() - listAt > 60000) loadList();
+    if (!$('fleetScreen').hidden && Date.now() - fleetAt > 60000) loadFleet(drawFleetList);
   });
   window.addEventListener('storage', function (e) { // signed in or out in another tab
     if (e.key !== 'kr-staff-session') return;

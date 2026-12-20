@@ -227,11 +227,14 @@ test('times are read however the Sheet shows them', () => {
 
 // ---- Bookings ----
 const REQ = 'ab'.repeat(16);
-const WALKIN = { name: 'Som', phone: '0812345678', vehicle: 'Mazda2 sedan', date: '2027-01-10', time: '10:30', returnDate: '2027-01-12', returnTime: '10:30', staffNotes: '1/2', status: 'Confirmed', source: 'Walk-in', request: REQ };
+const WALKIN = { name: 'Som', phone: '0812345678', vehicle: 'Mazda2 sedan', date: '2027-01-10', time: '10:30', returnDate: '2027-01-12', returnTime: '10:30', fleetId: 'mazda-1', staffNotes: '1/2', status: 'Confirmed', source: 'Walk-in', request: REQ };
 function desk() {
   const g = ready(), token = login(g).token;
   g.call = (action, data = {}) => g.post({ action, token, ...data });
   g.update = (b, changes, was = b) => g.call('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(was) });
+  let n = 0;
+  g.car = (vehicle, plate, extra) => g.call('addVehicle', { vehicle, plate, km: 12000, status: 'Available', request: String(++n).padStart(32, '0'), ...extra });
+  g.car('nmax', '1กข 1'); g.car('mazda', '1234');
   g.list = p => g.call('listBookings', p).bookings;
   return g;
 }
@@ -264,7 +267,9 @@ test('confirming needs a return date, after the pickup', () => {
   assert.equal(g.update(c, { returnDate: '2027-02-30' }).error, 'invalid');
   assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-12', returnTime: '08:00' }).error, 'return_early');
   assert.equal(g.call('getBooking', { id: b.id }).booking.status, 'Contacted', 'nothing is saved after an error');
-  const ok = g.update(c, { status: 'Confirmed', returnDate: '2027-01-14', returnTime: '09:00' });
+  assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-14' }).error, 'unit');
+  const ok = g.update(c, { status: 'Confirmed', returnDate: '2027-01-14', returnTime: '09:00', fleetId: 'nmax-1' });
+  assert.equal(ok.booking.plate, '1กข 1');
   assert.deepEqual([ok.booking.status, ok.booking.returnDate, ok.booking.returnTime], ['Confirmed', '2027-01-14', '09:00']);
   assert.deepEqual(g.call('getBooking', { id: b.id }).booking, ok.booking);
   assert.match(g.rows('Log').at(-1).Details, /Status: Contacted → Confirmed; Return date: – → 2027-01-14/);
@@ -306,7 +311,7 @@ test('walk-in booking: saved once, as plain text, without an email', () => {
   assert.deepEqual(g.call('createBooking', WALKIN).id, r.id, 'a double tap gives the same booking');
   assert.equal(g.rows('Bookings').length, 1);
   const b = g.call('getBooking', { id: r.id }).booking;
-  for (const k of ['name', 'phone', 'vehicle', 'date', 'time', 'returnDate', 'returnTime', 'staffNotes', 'status', 'source']) assert.equal(b[k], WALKIN[k], k);
+  for (const k of ['name', 'phone', 'vehicle', 'date', 'time', 'returnDate', 'returnTime', 'fleetId', 'staffNotes', 'status', 'source']) assert.equal(b[k], WALKIN[k], k);
   assert.equal(b.wa, '66812345678');
   assert.equal(g.mails.length, 0);
   assert.deepEqual(names(today(g).pickups), ['Som']);
@@ -315,7 +320,7 @@ test('walk-in booking: saved once, as plain text, without an email', () => {
   assert.equal(g.call('createBooking', { ...next, returnDate: '' }).error, 'return_date');
   assert.equal(g.call('createBooking', { ...next, source: 'Hacker' }).error, 'invalid');
   assert.equal(g.call('createBooking', { ...next, request: '' }).error, 'invalid');
-  assert.equal(g.call('createBooking', { ...next, name: '=HYPERLINK("x")' }).ok, true);
+  assert.equal(g.call('createBooking', { ...next, name: '=HYPERLINK("x")', date: '2027-02-01', returnDate: '2027-02-02' }).ok, true);
   assert.equal(g.rows('Bookings')[1].Name, '=HYPERLINK("x")', 'kept as text, not run as a formula');
 });
 
@@ -350,4 +355,99 @@ test('a Sheet that was not set up again gives a clear error, and bookings still 
   g.tab('Bookings').data[0].length = 12;
   assert.equal(g.post({ action: 'listBookings', token: login(g).token }).error, 'sheet');
   assert.equal(g.post(BOOKING).ok, true);
+});
+
+// ---- Fleet ----
+const trip = (g, name, from, to, extra) => {
+  const [date, time = ''] = from.split(' '), [returnDate, returnTime = ''] = to.split(' ');
+  return g.call('createBooking', { ...WALKIN, name, date, time: time || '00:00', returnDate, returnTime, request: require('crypto').randomBytes(16).toString('hex'), ...extra });
+};
+
+test('a vehicle cannot be booked twice for overlapping times', () => {
+  const g = desk();
+  assert.equal(trip(g, 'First', '2027-01-12 10:00', '2027-01-15 10:00').ok, true);
+  for (const [from, to] of [['2027-01-12 10:00', '2027-01-15 10:00'], ['2027-01-13 09:00', '2027-01-14 09:00'], ['2027-01-10 09:00', '2027-01-20 09:00'], ['2027-01-15 09:59', '2027-01-16 09:00'], ['2027-01-11 09:00', '2027-01-12 10:01'], ['2027-01-11 09:00', '2027-01-12']]) {
+    const r = trip(g, 'Clash', from, to);
+    assert.deepEqual([r.error, r.by], ['taken', 'First'], from + ' – ' + to);
+  }
+  assert.equal(trip(g, 'After', '2027-01-15 10:00', '2027-01-16 10:00').ok, true, 'back to back is fine');
+  assert.equal(trip(g, 'Before', '2027-01-11 10:00', '2027-01-12 10:00').ok, true);
+  assert.equal(trip(g, 'Other car', '2027-01-12 10:00', '2027-01-15 10:00', { fleetId: 'nmax-1' }).ok, true);
+  assert.equal(g.rows('Bookings').length, 4);
+});
+
+test('moving or confirming a booking is checked too; cancelled and unconfirmed ones do not block', () => {
+  const g = desk();
+  const a = trip(g, 'A', '2027-01-12 10:00', '2027-01-15 10:00').id;
+  const b = trip(g, 'B', '2027-01-20 10:00', '2027-01-22 10:00').id;
+  const c = trip(g, 'C', '2027-01-13 10:00', '2027-01-14 10:00', { status: 'Contacted' }).id;
+  const get = id => g.call('getBooking', { id }).booking;
+  assert.equal(g.update(get(b), { date: '2027-01-14' }).error, 'taken');
+  assert.equal(g.update(get(c), { status: 'Confirmed' }).error, 'taken');
+  assert.equal(get(c).status, 'Contacted');
+  assert.equal(g.update(get(a), { returnDate: '2027-01-16' }).ok, true, 'a booking does not clash with itself');
+  assert.equal(g.update(get(a), { status: 'Cancelled' }).ok, true);
+  assert.equal(g.update(get(c), { status: 'Confirmed' }).ok, true);
+  assert.equal(g.update(get(a), { status: 'Confirmed' }).error, 'taken', 'bringing a cancelled one back is checked');
+});
+
+test('a vehicle that is late counts as taken until tonight', () => {
+  const g = desk();
+  const id = trip(g, 'Late', '2027-01-05 10:00', '2027-01-08 10:00').id;
+  g.run.setCells_('Bookings', 2, { Status: 'Picked up' });
+  assert.equal(trip(g, 'Today', '2027-01-10 15:00', '2027-01-11 10:00').error, 'taken');
+  assert.equal(trip(g, 'Tomorrow', '2027-01-11 08:00', '2027-01-12 10:00').ok, true);
+  assert.equal(g.call('fleet').busy.find(x => x.bookingId === id).to, '2027-01-10T24:00');
+});
+
+test('fleet: anyone signed in can look, only admins can change', () => {
+  const g = desk();
+  addStaff(g, 'Som', OTHER);
+  const token = login(g, 'Som', OTHER).token;
+  assert.equal(g.post({ action: 'fleet', token }).vehicles.length, 2);
+  assert.equal(g.post({ action: 'addVehicle', token, vehicle: 'nmax', plate: 'X' }).error, 'role');
+  assert.equal(g.post({ action: 'updateVehicle', token, id: 'nmax-1', changes: '{"km":"1"}', was: '{}' }).error, 'role');
+  assert.equal(g.post({ action: 'fleet' }).error, 'session');
+});
+
+test('fleet: add and change vehicles', () => {
+  const g = desk();
+  const change = (changes, was) => g.call('updateVehicle', { id: 'nmax-1', changes: JSON.stringify(changes), was: JSON.stringify(was || g.call('fleet').vehicles[0]) });
+  assert.equal(g.car('nmax', '2กข 2').id, 'nmax-2');
+  assert.equal(g.call('fleet').vehicles[1].plate, '1234', 'a plate of only digits stays text');
+  assert.equal(g.car('nmax', '1กข1').error, 'plate', 'the same plate with other spacing');
+  assert.equal(g.car('nmax', '').error, 'missing');
+  assert.equal(g.car('nmax', 'P', { km: '12k' }).error, 'invalid');
+  assert.equal(g.car('nmax', 'P', { status: 'Rented' }).error, 'invalid');
+  assert.equal(g.car('=x', 'P').error, 'invalid');
+  assert.equal(change({ status: 'Maintenance', km: '12500', notes: 'Oil' }).vehicle.km, '12500');
+  assert.strictEqual(g.rows('Fleet')[0].Km, 12500);
+  assert.equal(change({ km: '13000' }, { km: '12000' }).error, 'changed');
+  assert.equal(change({ status: 'Rented' }).error, 'invalid');
+  assert.equal(change({ id: 'x' }).error, 'invalid');
+  assert.match(g.rows('Log').at(-1).Details, /Status: Available → Maintenance; Km: 12000 → 12500; Notes changed/);
+});
+
+test('fleet: out of service cannot be booked; a vehicle that is out keeps its status', () => {
+  const g = desk();
+  const v = () => g.call('fleet').vehicles[1];
+  const set = status => g.call('updateVehicle', { id: 'mazda-1', changes: JSON.stringify({ status }), was: JSON.stringify(v()) });
+  set('Out of service');
+  assert.equal(trip(g, 'A', '2027-01-12 10:00', '2027-01-13 10:00').error, 'unit');
+  assert.equal(trip(g, 'A', '2027-01-12 10:00', '2027-01-13 10:00', { fleetId: 'mazda-9' }).error, 'unit');
+  set('Available');
+  trip(g, 'A', '2027-01-12 10:00', '2027-01-13 10:00');
+  g.run.setCells_('Bookings', 2, { Status: 'Picked up' });
+  g.run.setCells_('Fleet', 3, { Status: 'Rented' });
+  assert.equal(set('Available').error, 'is_out');
+  assert.equal(g.call('updateVehicle', { id: 'mazda-1', changes: '{"notes":"Scratch"}', was: '{"notes":""}' }).ok, true);
+});
+
+test('bookings can be found by plate, and pickups show it', () => {
+  const g = desk();
+  trip(g, 'Today', '2027-01-10 15:00', '2027-01-11 10:00', { fleetId: 'nmax-1' });
+  assert.equal(g.list()[0].plate, '1กข 1');
+  assert.deepEqual(names(g.list({ older: 1, q: '1กข' })), ['Today']);
+  const [p] = today(g).pickups;
+  assert.deepEqual([p.plate, p.noUnit], ['1กข 1', false]);
 });

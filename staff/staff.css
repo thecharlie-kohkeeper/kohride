@@ -23,6 +23,7 @@
 .st-note{padding:12px 16px;margin-bottom:16px;background:var(--blush)}
 .st-note.bad{background:#a3423a;color:#fff}
 .st-hed{font-family:var(--f-serif);font-weight:400;font-size:36px;line-height:1.1}
+.st-plate{font-family:var(--f-sans);font-size:32px}
 .st-hint{color:var(--graphite);margin-top:8px}
 .st-small{font-size:14px}
 
@@ -79,7 +80,7 @@
   position:sticky;bottom:0;z-index:10;display:flex;background:var(--ink);color:var(--paper);
   padding-bottom:env(safe-area-inset-bottom);
 }
-.st-nav a{flex:1;display:flex;align-items:center;justify-content:center;min-height:60px;padding:0 6px;text-align:center;line-height:1.2;text-decoration:none}
+.st-nav a{flex:1 1 0;min-width:0;font-size:15px;display:flex;align-items:center;justify-content:center;min-height:60px;padding:0 6px;text-align:center;line-height:1.2;text-decoration:none}
 .st-nav a[aria-current]{background:var(--blush);color:var(--ink)}
 .st-nav a:focus-visible{outline-color:var(--champ);outline-offset:-4px}
 .has-nav .st-main{padding-bottom:28px}
@@ -132,6 +133,30 @@ textarea.st-input{resize:vertical;line-height:1.4}
 .st-two.st-lab-row{margin-top:14px}
 .st-bad{border:2px solid #a3423a}
 #bookingScreen textarea{margin-top:10px}
+
+/* Fleet */
+a.st-refresh{display:flex;align-items:center;text-decoration:none}
+.st-list .when.ok{color:#2f6b34}
+.is-available{background:#D7E8D0}.is-rented{background:#CFE0EE}.is-maintenance{background:#F3E6C8}.is-out-of-service{background:#F2D0CC}
+.st-cal-head{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.st-cal-head button{width:52px;height:48px;border:1px solid rgba(13,13,13,.45);border-radius:10px;background:none;font-size:20px;cursor:pointer}
+.st-cal-head button:disabled{opacity:.3;cursor:default}
+.st-cal{width:100%;margin-top:10px;border-collapse:separate;border-spacing:3px;table-layout:fixed;text-align:center}
+.st-cal th{font-size:14px;font-weight:400;color:var(--graphite)}
+.st-cal td{height:42px;padding:0;border-radius:8px;background:#fff;border:1px solid var(--hair)}
+.st-cal td.none{background:none;border:0}
+.st-cal td.past{opacity:.45}
+.st-cal .part{background:linear-gradient(135deg,#fff 50%,var(--champ) 50%)}
+.st-cal .full{background:var(--champ);border-color:var(--champ)}
+.st-cal .now{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}
+.st-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:14px;color:var(--graphite)}
+.st-key span{display:flex;align-items:center;gap:6px}
+.st-key i{width:18px;height:18px;border-radius:5px;border:1px solid var(--hair);background:#fff}
+.st-key .part{background:linear-gradient(135deg,#fff 50%,var(--champ) 50%)}
+.st-key .full{background:var(--champ)}
+.st-sub+.st-list,.st-sub+.st-none{margin-top:8px}
+.st-list+.st-facts,.st-none+.st-facts{margin-top:28px}
+.st-warn{margin-top:14px;padding:12px 16px;background:#F2D0CC}
 
 @media (max-height:600px){
   .st-main{padding-top:12px;padding-bottom:12px}

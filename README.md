@@ -73,15 +73,21 @@ A private page where staff run the daily business on their phones. It uses the s
 **The Today screen** shows overdue returns (in red), today's pickups and returns, new web requests, and how many vehicles are available, rented or in maintenance. Tap **Refresh** for the latest; it also refreshes when you pick the phone up again.
 - A booking is a **new web request** while its status is **New**. Tap it, change the status, and it leaves that list.
 - **Pickups** are bookings for today that are **Contacted** or **Confirmed**, plus confirmed ones from earlier days that were never picked up.
-- For the vehicle counts, fill in one row per vehicle in the **Fleet** tab: a **Fleet ID** you make up (e.g. `nmax-1`), **Vehicle** = the short code from Pages CMS (`nmax`, `toyota`, `mazda`), the **Plate** and the **Status**.
+- The vehicle counts come from **Fleet**.
 
 **Bookings:** search by name, phone or vehicle, or filter by status and pickup date. Tap a booking to message the customer on WhatsApp, call, change the status, edit the details or write staff notes.
 - The list holds everything still open plus the last 30 days. **Search older bookings too** looks further back.
-- **Confirming needs a return date**, because the website's form doesn't ask for one.
+- **Confirming needs a return date and a vehicle.** The website's form asks for neither. The form shows which vehicles are free and suggests one; a vehicle can't be booked twice for the same time.
 - **Picked up** and **Returned** can't be chosen here. They will be set by check-out and check-in.
 - If two people change the same thing at once, the second one is told and sees the new details first.
 - **New booking** is for walk-ins, phone calls and WhatsApp messages.
 - Every change is written to the **Log** tab with the person's name.
+
+**Fleet:** every vehicle with its plate, status and km, and when it is next booked or due back. Tap one for its calendar: white days are free, half-coloured days have a pickup or return, coloured days are booked.
+- **Admins** add vehicles with **Add vehicle** and change them with **Edit vehicle**. Start by adding your whole fleet, because bookings can't be confirmed without it.
+- The models come from Pages CMS → Vehicles. Add a new model there first.
+- Sold or broken for good? Set it to **Out of service** instead of deleting its row, so old rentals keep their history.
+- **Maintenance** vehicles can still be booked for later dates.
 
 **Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.
 
