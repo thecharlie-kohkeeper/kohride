@@ -575,3 +575,113 @@ test('the photo folder is made once, and again if it was deleted', () => {
   g.run.photoFolder_();
   assert.equal(g.drive.folders.length, 2);
 });
+
+// ---- Check-in ----
+// The Mazda goes out on 10 January at 09:00 (the pretend clock) and is due on 12 January at 10:00: 2 days, 2400.
+function rented(out) {
+  const g = pickup();
+  assert.equal(g.out(out).ok, true);
+  g.back = (iso, extra = {}) => {
+    if (iso) g.now = at(iso).getTime();
+    const token = login(g).token;
+    g.call = (action, data = {}) => g.post({ action, token, ...data });
+    const q = g.call('quote', { id: g.id }).quote || {};
+    return g.call('checkIn', { id: g.id, request: hex(), km: '12100', fuel: '1/2', damage: '', after: 'Available', days: q.days, suggested: q.days, extra: '0', total: q.rates && g.run.priceFor_(Number(extra.days || q.days), q.rates).total + Number(extra.extra || 0), depositReturned: 'Yes', photos: '[]', ...extra });
+  };
+  return g;
+}
+
+test('price: the cheapest mix of days, weeks and months', () => {
+  const g = load(), car = { day: 1200, week: 5000, month: 12000 }, bike = { day: 500, week: 3000, month: 9000 };
+  const p = (n, r) => g.run.priceFor_(n, r).total;
+  for (const [n, total] of [[1, 1200], [4, 4800], [5, 5000], [7, 5000], [8, 6200], [14, 10000], [17, 12000], [30, 12000], [31, 13200], [37, 17000], [60, 24000]]) assert.equal(p(n, car), total, n + ' days by car');
+  for (const [n, total] of [[1, 500], [6, 3000], [7, 3000], [10, 4500], [21, 9000], [30, 9000], [35, 11500]]) assert.equal(p(n, bike), total, n + ' days by scooter');
+  assert.equal(p(10, { day: 100, week: 0, month: 0 }), 1000, 'works without week and month prices');
+});
+
+test('days: agreed time, 2 free hours, then a day for each day late', () => {
+  const g = load(), h = 3600000, out = 0, due = 72 * h;
+  const d = back => g.run.daysFor_(out, due, back * h).days;
+  assert.deepEqual([72, 74, 74.1, 98, 98.1, 20].map(d), [3, 3, 4, 4, 5, 3]);
+  assert.equal(g.run.daysFor_(0, 3 * h, 3 * h).days, 1);
+  assert.equal(g.run.daysFor_(0, 73.5 * h, 73 * h).days, 3, 'picked up a little early');
+});
+
+test('check-in: rental, vehicle, booking and log', () => {
+  const g = rented(), file = g.photo({ stage: 'in' }).file, request = hex();
+  const r = g.back('2027-01-12T10:30:00', { request, extra: '300', extraReason: 'Lost key ring', damage: 'Scratch, left door', photos: JSON.stringify([file]), after: 'Maintenance' });
+  assert.deepEqual([r.ok, r.total], [true, 2700]);
+  const [row] = g.rows('Rentals');
+  assert.deepEqual([row.Status, row['Km in'], row['Fuel in'], row.Damage, row['Extra charges'], row['Extra reason'], row['Deposit returned'], row.Days, row.Total, row['In by']],
+    ['Returned', 12100, '1/2', 'Scratch, left door', 300, 'Lost key ring', 'Yes', 2, 2700, 'Nok']);
+  assert.deepEqual([g.rows('Fleet')[1].Status, g.rows('Fleet')[1].Km], ['Maintenance', 12100]);
+  const { booking, rental } = g.call('getBooking', { id: g.id });
+  assert.equal(booking.status, 'Returned');
+  assert.deepEqual([rental.photosIn, rental.total, rental.backAt], [[file], '2700', g.now]);
+  assert.equal(g.call('photo', { id: g.id, file }).data, JPEG);
+  assert.match(g.rows('Log').at(-1).Details, /days 2; extra 300 \(Lost key ring\); total 2700; deposit returned: Yes; damage: Scratch/);
+  assert.equal(g.back(null).error, 'already_in');
+  assert.equal(g.errors.length, 0);
+});
+
+test('check-in: a repeat with the same request is harmless', () => {
+  const g = rented(), request = hex();
+  const data = { id: g.id, request, km: '12100', fuel: 'Full', after: 'Available', days: '2', suggested: '2', total: '2400', depositReturned: 'Yes' };
+  assert.equal(g.call('checkIn', data).total, 2400);
+  assert.equal(g.call('checkIn', data).total, 2400);
+  assert.equal(g.rows('Log').filter(l => l.Action === 'Checked in').length, 1);
+});
+
+test('check-in: late return costs extra days; staff can change the days with a reason', () => {
+  const late = rented();
+  assert.equal(late.back('2027-01-12T12:30:00').total, 3600);
+  const g = rented();
+  assert.equal(g.back('2027-01-12T12:30:00', { days: '2' }).error, 'reason');
+  assert.equal(g.back(null, { days: '2', daysReason: 'Our shop was closed' }).total, 2400);
+  assert.equal(g.rows('Rentals')[0]['Days reason'], 'Our shop was closed');
+  assert.match(g.rows('Log').at(-1).Details, /days 2 instead of 3 \(Our shop was closed\)/);
+});
+
+test('check-in: wrong details are refused and nothing is saved', () => {
+  const g = rented();
+  for (const [extra, code] of [[{ km: '' }, 'missing'], [{ km: 'x' }, 'invalid'], [{ fuel: '' }, 'invalid'], [{ after: 'Rented' }, 'invalid'], [{ days: '0' }, 'invalid'], [{ extra: '-5' }, 'invalid'],
+    [{ extra: '100' }, 'reason'], [{ total: '1' }, 'total'], [{ suggested: '9' }, 'total'], [{ depositReturned: '' }, 'invalid'], [{ km: '11000' }, 'km_odd'], [{ km: '20000' }, 'km_odd'], [{ photos: '["x"]' }, 'photo_gone']]) {
+    assert.equal(g.back('2027-01-12T10:00:00', extra).error, code, JSON.stringify(extra));
+  }
+  assert.equal(g.rows('Rentals')[0].Status, 'Out');
+  assert.equal(g.rows('Fleet')[1].Status, 'Rented');
+  assert.equal(g.back(null, { km: '20000', kmOk: '1' }).ok, true);
+});
+
+test('check-in: no deposit means nothing to return', () => {
+  const g = rented({ depositType: 'None', depositAmount: '' });
+  assert.equal(g.back('2027-01-12T10:00:00').error, 'invalid');
+  assert.equal(g.back(null, { depositReturned: '' }).ok, true);
+});
+
+test('prices: fixed at check-out, and the last copy is used if the website is down', () => {
+  const g = rented();
+  g.site.text = '{"mazda":{"day":"9999","week":"","month":""}}';
+  g.wait(11);
+  assert.equal(g.call('quote', { id: g.id }).quote.rates.day, 1200, 'a price change does not touch a running rental');
+  g.run.setCells_('Rentals', 2, { Rates: '' });
+  assert.deepEqual({ ...g.call('quote', { id: g.id }).quote.rates }, { day: 9999, week: 0, month: 0 }, 'without stored rates: today\'s price');
+  g.site = null; g.wait(11);
+  assert.equal(g.call('quote', { id: g.id }).quote.rates.day, 9999);
+  const fresh = desk(); fresh.site = { code: 404, text: 'Not found' };
+  fresh.id = trip(fresh, 'Som', '2027-01-10 10:00', '2027-01-12 10:00').id;
+  const o = fresh.call('checkOut', { id: fresh.id, request: hex(), fleetId: 'mazda-1', km: '12010', fuel: 'Full', helmets: '0', depositType: 'None', returnDate: '2027-01-12', returnTime: '10:00' });
+  assert.equal(o.ok, true, 'check-out works without prices');
+  assert.equal(fresh.call('quote', { id: fresh.id }).error, 'prices');
+});
+
+test('check-in needs a check-out, and an old Sheet gives a clear error', () => {
+  const g = pickup();
+  assert.equal(g.call('quote', { id: g.id }).error, 'no_rental');
+  g.run.setCells_('Bookings', 2, { Status: 'Picked up' });
+  assert.equal(g.call('quote', { id: g.id }).error, 'no_rental');
+  const old = rented();
+  old.tab('Rentals').data[0].length = 25;
+  assert.equal(old.back('2027-01-12T10:00:00').error, 'sheet');
+  assert.deepEqual([old.rows('Rentals')[0].Status, old.rows('Rentals')[0]['Km in']], ['Out', ''], 'nothing half-saved');
+});

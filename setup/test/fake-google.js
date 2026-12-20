@@ -60,7 +60,8 @@ class Sheet {
 }
 
 function load() {
-  const g = { now: Date.parse('2027-01-10T02:00:00Z'), answers: [], alerts: [], mails: [], props: {}, cache: new Map(), errors: [], menu: [], drive: { folders: [], files: [] } };
+  const g = { now: Date.parse('2027-01-10T02:00:00Z'), answers: [], alerts: [], mails: [], props: {}, cache: new Map(), errors: [], menu: [], drive: { folders: [], files: [] }, fetched: [],
+    site: { code: 200, text: '{"nmax":{"day":"500","week":"3,000","month":"9000"},"toyota":{"day":"1,200","week":"5000","month":"12,000"},"mazda":{"day":"1200","week":"5000","month":"12000"}}' } };
   const book = {
     sheets: [], zone: 'America/New_York',
     setSpreadsheetTimeZone(z) { this.zone = z; },
@@ -120,7 +121,7 @@ function load() {
     },
     MailApp: { getRemainingDailyQuota: () => 100, sendEmail: (...a) => g.mails.push(a) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
-    UrlFetchApp: { fetch() { throw new Error('No internet in tests'); } },
+    UrlFetchApp: { fetch(url) { g.fetched.push(url); if (g.site === null) throw new Error('No internet'); return { getResponseCode: () => g.site.code, getContentText: () => g.site.text }; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);

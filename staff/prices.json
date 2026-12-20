@@ -1,0 +1,7 @@
+---
+layout: null
+---
+{ {%- for v in site.data.vehicles %}
+  {{ v.id | jsonify }}: { "day": {{ v.price_day | append: "" | jsonify }}, "week": {{ v.price_week | append: "" | jsonify }}, "month": {{ v.price_month | append: "" | jsonify }} }{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+}

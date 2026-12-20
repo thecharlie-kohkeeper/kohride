@@ -78,7 +78,7 @@ A private page where staff run the daily business on their phones. It uses the s
 **Bookings:** search by name, phone or vehicle, or filter by status and pickup date. Tap a booking to message the customer on WhatsApp, call, change the status, edit the details or write staff notes.
 - The list holds everything still open plus the last 30 days. **Search older bookings too** looks further back.
 - **Confirming needs a return date and a vehicle.** The website's form asks for neither. The form shows which vehicles are free and suggests one; a vehicle can't be booked twice for the same time.
-- **Picked up** and **Returned** can't be chosen here. Check-out sets the first one; check-in will set the second.
+- **Picked up** and **Returned** can't be chosen here. Check-out sets the first one, check-in the second.
 - If two people change the same thing at once, the second one is told and sees the new details first.
 - **New booking** is for walk-ins, phone calls and WhatsApp messages.
 - Every change is written to the **Log** tab with the person's name.
@@ -95,7 +95,15 @@ A private page where staff run the daily business on their phones. It uses the s
 - If the phone loses signal or the page reloads, what you filled in is still there. Photos that are already uploaded stay uploaded.
 - Customer wants to keep it longer? Open the booking and tap **Change return date**.
 
-**Photos** are saved in a private folder, **KohRide rental photos**, in the Google Drive of the account that owns the script. File names start with the Booking ID. A photo someone removes before finishing the check-out stays in that folder; you can delete it there.
+**Check-in (getting it back):** open the booking and tap **Check in**. Record the km, fuel, any new damage with photos, whether the vehicle is ready to rent or needs maintenance, and whether the deposit was given back. The portal works out what to charge. The booking becomes **Returned**.
+- **Price:** the cheapest mix of the day, week and month prices in Pages CMS → Vehicles. Five days in a car at 1,200 a day and 5,000 a week costs 5,000, not 6,000. A month is 30 days.
+- **The prices from the day of check-out count**, even if you change them in Pages CMS while the vehicle is out.
+- **Late:** the first 2 hours are free. After that, each day (or part of one) costs an extra day.
+- **Early:** the agreed days are still charged.
+- Staff can change the number of days, but have to write why. The same goes for extra charges. Both are in the **Log** tab.
+- The total is what the rental costs. It doesn't subtract a deposit you keep.
+
+**Photos** are saved in a private folder, **KohRide rental photos**, in the Google Drive of the account that owns the script. File names start with the Booking ID. A photo someone removes before finishing a check-out or check-in stays in that folder; you can delete it there.
 Google asks for access to your whole Drive, because scripts like this can't ask for just one folder. The script only uses that folder. If you'd rather keep it apart, use a separate Google account for KohRide.
 
 **Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.

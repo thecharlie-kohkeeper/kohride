@@ -190,3 +190,44 @@ km_out: { en: Km }
 show_photos: { en: 'Show photos ({n})' }
 photo_n: { en: 'Photo {n}' }
 by: { en: By }
+err_already_in: { en: This vehicle has already been checked in. }
+err_no_rental: { en: There is no check-out record for this booking. An admin can correct its status in the Google Sheet. }
+err_prices: { en: 'The prices could not be loaded from the website. Please try again in a moment.' }
+err_total: { en: 'The price has changed because it is now later. Check the new total, then try again.' }
+err_reason: { en: Please write a reason. }
+check_in: { en: Check in }
+checked_in: { en: 'Checked in. Thank you!' }
+ans_yes: { en: 'Yes' }
+ans_no: { en: 'No' }
+km_before: { en: 'At the handover: {km}' }
+fuel_before: { en: 'At the handover: {fuel}' }
+show_before: { en: 'Show photos from the handover ({n})' }
+new_damage: { en: 'New damage?' }
+damage_what: { en: What is damaged? }
+photos_in_hint: { en: 'Take close photos of any new damage.' }
+vehicle_after: { en: The vehicle is now }
+after_ready: { en: Ready to rent }
+after_repair: { en: Needs maintenance }
+deposit_back: { en: Deposit given back? }
+deposit_back_cash: { en: 'Cash deposit of {amount} given back?' }
+deposit_back_passport: { en: 'Passport given back?' }
+to_pay: { en: To pay }
+late_charged: { en: '{late}. Extra days charged: {n}' }
+late_free: { en: '{late}. Up to 2 hours is free.' }
+days_charged: { en: Days to charge }
+days_why: { en: 'Why a different number of days?' }
+extra_charges: { en: Extra charges (THB) }
+extra_why: { en: What are the extra charges for? }
+extra_short: { en: Extra }
+rental: { en: Rental }
+total: { en: Total }
+x_months: { en: '{n} × month at {price}' }
+x_weeks: { en: '{n} × week at {price}' }
+x_days: { en: '{n} × day at {price}' }
+returned: { en: Return }
+back_at_label: { en: Came back }
+damage: { en: Damage }
+deposit_label: { en: Deposit }
+dep_given_back: { en: Given back }
+dep_kept: { en: Not given back }
+days_label: { en: Days }

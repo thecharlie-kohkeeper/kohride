@@ -32,6 +32,8 @@ var TELEGRAM_CHAT_ID = '';
 var SHEET_NAME = 'Bookings';
 var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from',
   'Booking ID', 'Return date', 'Return time', 'Fleet ID']; // the website fills the first 12; add new headings at the end
+// The website's prices (from Pages CMS → Vehicles), used to work out the rental total.
+var PRICES_URL = 'https://kohride-kpg.com/staff/prices.json';
 var TIME_ZONE = 'Asia/Bangkok';
 var STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up', 'Returned', 'Cancelled'];
 
@@ -41,7 +43,8 @@ var TABS = {
   Fleet: ['Fleet ID', 'Vehicle', 'Plate', 'Status', 'Km', 'Notes'],
   Rentals: ['Rental ID', 'Booking ID', 'Fleet ID', 'Status', 'Customer', 'Phone', 'Out at', 'Due back', 'Km out',
     'Fuel out', 'Helmets', 'Deposit type', 'Deposit amount', 'Photos out', 'Out by', 'Back at', 'Km in', 'Fuel in',
-    'Damage', 'Photos in', 'Extra charges', 'Extra reason', 'Deposit returned', 'Total', 'In by'],
+    'Damage', 'Photos in', 'Extra charges', 'Extra reason', 'Deposit returned', 'Total', 'In by',
+    'Rates', 'Days', 'Days reason'],
   Payments: ['Payment ID', 'When', 'Rental ID', 'Direction', 'Method', 'Amount', 'Note', 'Staff'],
   Maintenance: ['Maintenance ID', 'Date', 'Fleet ID', 'Type', 'Km', 'Cost', 'Notes', 'Next due km', 'Next due date', 'Staff'],
   Log: ['When', 'Staff ID', 'Staff', 'Action', 'Item', 'Details', 'Request ID']
@@ -243,7 +246,9 @@ var ACTIONS = {
   updateVehicle: { role: 'admin', run: updateVehicle_ },
   uploadPhoto: { role: 'staff', run: uploadPhoto_ },
   photo: { role: 'staff', run: photo_ },
-  checkOut: { role: 'staff', run: checkOut_ }
+  checkOut: { role: 'staff', run: checkOut_ },
+  quote: { role: 'staff', run: quote_ },
+  checkIn: { role: 'staff', run: checkIn_ }
 };
 
 function api_(p) {
@@ -669,7 +674,8 @@ var MAX_PHOTOS = 6;
 var MAX_PHOTO_CHARS = 2000000; // about 1.5 MB; the portal makes photos much smaller before sending
 
 function checkOut_(p, me) {
-  var photos = photoFiles_(p.photos, p.id, 'out'); // looked up first: Google Drive is slow, so not while others wait
+  // Looked up first, because Google Drive and the website are slow and others would have to wait.
+  var photos = photoFiles_(p.photos, p.id, 'out'), prices = prices_();
   return locked_(function () {
     return once_(p.request, me, function () {
       var bookings = readBookings_(), b = findBooking_(bookings, p.id);
@@ -709,7 +715,8 @@ function checkOut_(p, me) {
         Customer: cell_('name', b.name, 80), Phone: cell_('phone', b.phone, 40), 'Out at': now, 'Due back': due,
         'Km out': Number(km), 'Fuel out': cell_('fuel', p.fuel, 10), Helmets: Number(helmets),
         'Deposit type': p.depositType, 'Deposit amount': amount ? Number(amount) : '',
-        'Photos out': photos.map(photoLink_).join('\n'), 'Out by': clean_(me.name, 40)
+        'Photos out': photos.map(photoLink_).join('\n'), 'Out by': clean_(me.name, 40),
+        Rates: ratesText_(prices && prices[unit.vehicle]) // today's prices also count if they change before the return
       };
       append_('Rentals', rental);
       setCells_('Bookings', b.row, cells);
@@ -749,8 +756,140 @@ function rentalInfo_(r) {
   return {
     id: r['Rental ID'], outAt: time(r['Out at']), due: time(r['Due back']), outBy: String(r['Out by']), kmOut: String(r['Km out']),
     fuelOut: isDate_(r['Fuel out']) ? '' : String(r['Fuel out']), helmets: String(r.Helmets),
-    depositType: String(r['Deposit type']), depositAmount: String(r['Deposit amount']), photosOut: photoIds_(r['Photos out'])
+    depositType: String(r['Deposit type']), depositAmount: String(r['Deposit amount']), photosOut: photoIds_(r['Photos out']),
+    backAt: time(r['Back at']), inBy: String(r['In by']), kmIn: String(r['Km in']), fuelIn: isDate_(r['Fuel in']) ? '' : String(r['Fuel in']),
+    damage: String(r.Damage), photosIn: photoIds_(r['Photos in']), extra: String(r['Extra charges']), extraReason: String(r['Extra reason']),
+    depositReturned: String(r['Deposit returned']), days: String(r.Days || ''), daysReason: String(r['Days reason'] || ''), total: String(r.Total)
   };
+}
+
+// ---- Check-in and the rental total ------------------------------------------------
+
+var GRACE_MS = 2 * 60 * 60 * 1000; // a return up to 2 hours late is free
+var DAY_MS = 24 * 60 * 60 * 1000;
+
+// { nmax: { day, week, month }, … } from the website. Keeps the last good copy in case the site can't be
+// reached. Returns null if there has never been one.
+function prices_() {
+  var cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  var text = cache.get('prices');
+  if (!text) {
+    try {
+      var r = UrlFetchApp.fetch(PRICES_URL, { muteHttpExceptions: true });
+      if (r.getResponseCode() === 200 && cleanPrices_(r.getContentText())) {
+        text = r.getContentText();
+        cache.put('prices', text, 600);
+        props.setProperty('PRICES', text);
+      }
+    } catch (e) { console.error(e); }
+  }
+  return cleanPrices_(text || props.getProperty('PRICES'));
+}
+
+function cleanPrices_(text) {
+  try {
+    var raw = JSON.parse(text), out = {}, any = false;
+    Object.keys(raw).forEach(function (id) {
+      var n = function (v) { var x = Math.round(Number(String(v).replace(/[^\d.]/g, ''))); return x > 0 ? x : 0; };
+      out[id] = { day: n(raw[id].day), week: n(raw[id].week), month: n(raw[id].month) };
+      any = true;
+    });
+    return any ? out : null;
+  } catch (e) { return null; }
+}
+
+// Rates are kept in the Rentals tab as "day 500, week 3000, month 9000".
+function ratesText_(r) {
+  return r && r.day ? 'day ' + r.day + ', week ' + r.week + ', month ' + r.month : '';
+}
+
+function ratesOf_(rental, unit) {
+  var m = /^day (\d+), week (\d+), month (\d+)$/.exec(String(rental.Rates || ''));
+  if (m) return { day: Number(m[1]), week: Number(m[2]), month: Number(m[3]) };
+  var now = prices_();
+  var r = now && unit && now[unit.vehicle];
+  return r && r.day ? r : null;
+}
+
+// The cheapest mix of months (30 days), weeks and days that covers this many days. Same as priceFor() in staff.js.
+function priceFor_(days, rates) {
+  var best = null;
+  for (var m = 0; m <= (rates.month ? Math.ceil(days / 30) : 0); m++) {
+    var afterMonths = Math.max(0, days - m * 30);
+    for (var w = 0; w <= (rates.week ? Math.ceil(afterMonths / 7) : 0); w++) {
+      var d = Math.max(0, afterMonths - w * 7);
+      var total = m * rates.month + w * rates.week + d * rates.day;
+      if (!best || total < best.total) best = { total: total, months: m, weeks: w, days: d };
+    }
+  }
+  return best;
+}
+
+// Days to charge: the agreed time, plus a day for each day (or part of one) after the 2 free hours.
+// Coming back early doesn't make it cheaper; staff can change the days and say why.
+function daysFor_(outAt, due, back) {
+  var agreed = Math.max(1, Math.ceil((due - outAt - GRACE_MS) / DAY_MS));
+  var late = back > due + GRACE_MS ? Math.ceil((back - due - GRACE_MS) / DAY_MS) : 0;
+  return { agreed: agreed, late: late, days: agreed + late };
+}
+
+function openRental_(id) {
+  var b = findBooking_(readBookings_(), id);
+  if (b.status === 'Returned') fail_('already_in');
+  var r = rentalOf_(id);
+  if (b.status !== 'Picked up' || !r || !isDate_(r['Out at']) || !isDate_(r['Due back'])) fail_('no_rental');
+  var unit = readFleet_().filter(function (f) { return f.id === r['Fleet ID']; })[0];
+  var rates = ratesOf_(r, unit);
+  if (!rates) fail_('prices');
+  return { booking: b, rental: r, unit: unit, rates: rates };
+}
+
+// What check-in shows before anything is saved.
+function quote_(p) {
+  var o = openRental_(String(p.id || '')), now = Date.now();
+  var q = daysFor_(o.rental['Out at'].getTime(), o.rental['Due back'].getTime(), now);
+  q.rates = o.rates;
+  q.lateMinutes = Math.max(0, Math.floor((now - o.rental['Due back'].getTime()) / 60000));
+  return { quote: q, booking: withPlate_(o.booking), rental: rentalInfo_(o.rental) };
+}
+
+function checkIn_(p, me) {
+  var photos = photoFiles_(p.photos, p.id, 'in');
+  prices_(); // fills the cache before others have to wait
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var o = openRental_(String(p.id || '')), b = o.booking, r = o.rental, now = new Date();
+      var km = String(p.km || ''), damage = clean_(p.damage, 500), after = p.after;
+      var extra = String(p.extra || '0'), extraReason = clean_(p.extraReason, 200), daysReason = clean_(p.daysReason, 200);
+      if (!km) fail_('missing');
+      if (!/^\d{1,7}$/.test(km) || FUEL.indexOf(p.fuel) < 0 || !/^\d{1,7}$/.test(extra) || !/^[1-9]\d{0,2}$/.test(String(p.days || ''))) fail_('invalid');
+      if (['Available', 'Maintenance'].indexOf(after) < 0) fail_('invalid');
+      var hasDeposit = r['Deposit type'] === 'Cash' || r['Deposit type'] === 'Passport held';
+      if (hasDeposit ? ['Yes', 'No'].indexOf(p.depositReturned) < 0 : p.depositReturned) fail_('invalid');
+      checkKm_(Number(km), String(r['Km out']), p.kmOk);
+
+      var q = daysFor_(r['Out at'].getTime(), r['Due back'].getTime(), now.getTime()), days = Number(p.days);
+      if (Number(extra) && !extraReason) fail_('reason');
+      var total = priceFor_(days, o.rates).total + Number(extra);
+      // The phone must have shown this same total, or the customer was told something else.
+      if (String(p.suggested) !== String(q.days) || String(p.total) !== String(total)) fail_('total');
+      if (days !== q.days && !daysReason) fail_('reason');
+
+      setCells_('Rentals', r._row, {
+        'Back at': now, 'Km in': Number(km), 'Fuel in': cell_('fuel', p.fuel, 10), Damage: cell_('damage', damage, 500),
+        'Photos in': photos.map(photoLink_).join('\n'), 'Extra charges': Number(extra), 'Extra reason': cell_('reason', extraReason, 200),
+        'Deposit returned': p.depositReturned || '', Rates: ratesText_(o.rates), Days: days,
+        'Days reason': days === q.days ? '' : cell_('reason', daysReason, 200), Total: total, 'In by': clean_(me.name, 40), Status: 'Returned'
+      });
+      if (o.unit) setCells_('Fleet', o.unit.row, { Status: after, Km: Number(km) });
+      setCells_('Bookings', b.row, { Status: 'Returned' });
+      log_(me, 'Checked in', b.id + ' ' + b.name, (o.unit ? o.unit.id + ' ' + o.unit.plate : r['Fleet ID']) + '; km ' + km + '; days ' + days +
+        (days === q.days ? '' : ' instead of ' + q.days + ' (' + daysReason + ')') + '; extra ' + extra + (extraReason ? ' (' + extraReason + ')' : '') +
+        '; total ' + total + '; deposit returned: ' + (p.depositReturned || 'no deposit') + (damage ? '; damage: ' + damage : '') +
+        '; photos: ' + photos.length + '; vehicle: ' + after, p.request);
+      return { id: b.id, total: total };
+    });
+  });
 }
 
 // ---- Photos --------------------------------------------------------------------
@@ -1001,10 +1140,11 @@ function append_(name, record) {
 function setCells_(name, row, changes) {
   var sheet = tab_(name);
   var heads = headings_(sheet);
-  Object.keys(changes).forEach(function (h) {
-    var col = heads.indexOf(h) + 1;
-    if (!col) throw new Error('Missing heading "' + h + '" in ' + name + '. Run KohRide → Set up.');
-    sheet.getRange(row, col).setValue(changes[h]);
+  var names = Object.keys(changes);
+  // A new heading is missing: run KohRide → Set up. Checked first, so nothing is half-saved.
+  if (names.some(function (h) { return heads.indexOf(h) < 0; })) fail_('sheet');
+  names.forEach(function (h) {
+    sheet.getRange(row, heads.indexOf(h) + 1).setValue(changes[h]);
   });
 }
 

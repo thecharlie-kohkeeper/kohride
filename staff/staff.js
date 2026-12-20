@@ -86,7 +86,7 @@
     show('pinScreen');
   }
 
-  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #new,
+  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #checkin/ID, #new,
   // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new.
   // Using the address means the phone's own Back button works.
   function route() {
@@ -98,13 +98,14 @@
     else if (page === 'booking' && parts[1]) showBooking(parts[1]);
     else if ((page === 'edit' || page === 'confirm') && parts[1]) showForm(parts[1], page === 'confirm');
     else if (page === 'checkout' && parts[1]) showCheckOut(parts[1]);
+    else if (page === 'checkin' && parts[1]) showCheckIn(parts[1]);
     else if (page === 'new') showForm(null);
     else if (page === 'fleet') showFleet();
     else if (page === 'vehicle' && parts[1]) showVehicle(parts[1]);
     else if (page === 'vehicle-edit' && parts[1]) showVehicleForm(parts[1]);
     else if (page === 'vehicle-new') showVehicleForm(null);
     else showToday();
-    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -540,7 +541,10 @@
     };
 
     if (b.status === 'Confirmed') box.appendChild(link('st-act st-act--main st-go', t('check_out'), '#checkout/' + b.id));
-    if (b.status === 'Picked up') box.appendChild(link('st-act st-edit', t('extend'), '#edit/' + b.id));
+    if (b.status === 'Picked up') {
+      box.appendChild(link('st-act st-act--main st-go', t('check_in'), '#checkin/' + b.id));
+      box.appendChild(link('st-act st-edit', t('extend'), '#edit/' + b.id));
+    }
     if (b.rental) drawRental(box, b);
 
     if (!closed) {
@@ -787,28 +791,41 @@
   function fuelText(f) { return f === 'Full' ? t('fuel_full') : f === 'Empty' ? t('fuel_empty') : f; }
   function thousands(n) { return Number(n).toLocaleString('en'); }
 
-  function drawRental(box, b) {
-    var r = b.rental;
-    box.appendChild(el('h2', 'st-sub', t('handover')));
+  function moment(ms) { return ms ? day(bangkokDay(ms), true) + ', ' + clock(ms) : ''; }
+  function factList(box, rows) {
     var facts = el('dl', 'st-facts');
     facts.style.marginTop = '8px';
-    [['out_at', r.outAt ? day(bangkokDay(r.outAt), true) + ', ' + clock(r.outAt) : ''], ['km_out', r.kmOut ? thousands(r.kmOut) : ''], ['fuel', fuelText(r.fuelOut)],
-      ['helmets', r.helmets === '0' ? '' : r.helmets],
-      ['deposit', r.depositType ? t('dep_' + slug(r.depositType)) + (r.depositAmount ? ', ' + thousands(r.depositAmount) + ' THB' : '') : ''], ['by', r.outBy]].forEach(function (f) {
+    rows.forEach(function (f) {
       if (!f[1]) return;
-      var row = el('div');
+      var row = el('div', f[0] === 'total' ? 'st-total' : '');
       row.appendChild(el('dt', '', t(f[0])));
       row.appendChild(el('dd', '', f[1]));
       facts.appendChild(row);
     });
     box.appendChild(facts);
-    if (r.photosOut.length) album(box, b.id, r.photosOut);
+  }
+
+  function drawRental(box, b) {
+    var r = b.rental;
+    if (r.backAt) {
+      box.appendChild(el('h2', 'st-sub', t('returned')));
+      factList(box, [['back_at_label', moment(r.backAt)], ['km_out', r.kmIn ? thousands(r.kmIn) + ' (+' + thousands(Number(r.kmIn) - Number(r.kmOut)) + ')' : ''], ['fuel', fuelText(r.fuelIn)], ['damage', r.damage],
+        ['deposit_label', r.depositReturned ? t(r.depositReturned === 'Yes' ? 'dep_given_back' : 'dep_kept') : ''],
+        ['days_label', r.days ? r.days + (r.daysReason ? ' (' + r.daysReason + ')' : '') : ''],
+        ['extra_short', Number(r.extra) ? baht(r.extra) + (r.extraReason ? ' (' + r.extraReason + ')' : '') : ''], ['total', r.total ? baht(r.total) : ''], ['by', r.inBy]]);
+      if (r.photosIn.length) album(box, b.id, r.photosIn, 'show_photos');
+    }
+    box.appendChild(el('h2', 'st-sub', t('handover')));
+    factList(box, [['out_at', moment(r.outAt)], ['km_out', r.kmOut ? thousands(r.kmOut) : ''], ['fuel', fuelText(r.fuelOut)],
+      ['helmets', r.helmets === '0' ? '' : r.helmets],
+      ['deposit', r.depositType ? t('dep_' + slug(r.depositType)) + (r.depositAmount ? ', ' + baht(r.depositAmount) : '') : ''], ['by', r.outBy]]);
+    if (r.photosOut.length) album(box, b.id, r.photosOut, 'show_photos');
   }
 
   // Photos load one after the other, and only when asked for, to save mobile data.
-  function album(box, id, files) {
+  function album(box, id, files, text) {
     var holder = el('div', 'st-album');
-    var show = button('st-act st-edit st-wide', t('show_photos', { n: files.length }), function () {
+    var show = button('st-act st-edit st-wide', t(text, { n: files.length }), function () {
       show.disabled = true;
       var next = function (i) {
         if (!holder.isConnected) return;
@@ -824,7 +841,7 @@
           if (!holder.isConnected) return;
           holder.textContent = '';
           show.disabled = false;
-          show.textContent = t('show_photos', { n: files.length });
+          show.textContent = t(text, { n: files.length });
           failed(err);
         });
       };
@@ -835,12 +852,12 @@
   }
 
   /* ---------- Check-out ---------- */
-  var MAX_PHOTOS = 6, check = null;   // check = the check-out being filled in: { id, request, v, photos }
+  var MAX_PHOTOS = 6, check = null;   // the check-out or check-in being filled in: { id, stage ('out' or 'in'), request, v, photos }
 
   // Opening the camera can make a phone throw the page away, so what is filled in is also kept as a draft.
   function keepDraft() {
     if (!check) return;
-    save('kr-staff-draft', JSON.stringify({ id: check.id, request: check.request, v: check.v,
+    save('kr-staff-draft', JSON.stringify({ id: check.id, stage: check.stage, request: check.request, v: check.v,
       photos: check.photos.filter(function (p) { return p.file; }).map(function (p) { return { key: p.key, file: p.file }; }) }));
   }
 
@@ -873,7 +890,7 @@
       if (!p) return Promise.resolve();
       p.state = 'busy';
       changed();
-      return api('uploadPhoto', { id: mine.id, stage: 'out', photo: p.key, data: p.url.split(',')[1] }, 90000).then(function (r) {
+      return api('uploadPhoto', { id: mine.id, stage: mine.stage, photo: p.key, data: p.url.split(',')[1] }, 90000).then(function (r) {
         p.file = r.file;
         p.state = 'ok';
         keepDraft();
@@ -889,6 +906,115 @@
       changed();
     });
     return mine.sending;
+  }
+
+  function startCheck() {
+    check.at = location.hash;
+    check.photos.forEach(function (p) { p.state = 'ok'; });
+  }
+  function isLive(mine) { return check === mine && location.hash === mine.at && session; }
+  function photoList(mine) { return JSON.stringify(mine.photos.map(function (p) { return p.file; })); }
+
+  // The photo squares. They upload in the background while the rest is filled in.
+  function photoPicker(form, mine, hint) {
+    var head = el('h2', 'st-sub'), shots = el('div', 'st-shots');
+    form.appendChild(head);
+    form.appendChild(el('p', 'st-hint st-small', t(hint)));
+    shots.style.marginTop = '10px';
+    form.appendChild(shots);
+    var picker = { progress: null };
+
+    picker.draw = function () {
+      if (!isLive(mine)) return;
+      head.textContent = t('photos', { n: mine.photos.length, max: MAX_PHOTOS });
+      shots.textContent = '';
+      mine.photos.forEach(function (p, i) {
+        var box = el('div', 'st-shot' + (p.state === 'bad' ? ' bad' : ''));
+        if (p.url) { var img = el('img'); img.src = p.url; img.alt = t('photo_n', { n: i + 1 }); box.appendChild(img); }
+        box.appendChild(el('span', '', t(p.state === 'ok' ? 'photo_ok' : p.state === 'busy' ? 'loading' : p.state === 'bad' ? 'photo_bad' : 'photo_wait')));
+        var x = button('', '', function () {
+          if (saving) return;
+          mine.photos.splice(mine.photos.indexOf(p), 1);
+          keepDraft();
+          picker.draw();
+        });
+        x.setAttribute('aria-label', t('remove_photo', { n: i + 1 }));
+        x.appendChild(el('i', '', '×'));
+        x.disabled = saving || p.state === 'busy';
+        box.appendChild(x);
+        shots.appendChild(box);
+      });
+      if (mine.photos.length < MAX_PHOTOS) {
+        var add = el('label', 'st-add', t('add_photo')), file = el('input');
+        file.type = 'file';
+        file.accept = 'image/*';
+        file.multiple = true;
+        file.disabled = saving;
+        file.addEventListener('change', function () { addFiles(Array.prototype.slice.call(file.files)); });
+        add.appendChild(file);
+        shots.appendChild(add);
+      }
+      if (picker.progress) picker.progress(t('uploading', { n: mine.photos.filter(function (p) { return p.file; }).length, total: mine.photos.length }));
+    };
+    var addFiles = function (files) {
+      note('');
+      // One by one: phones have little memory. finish() waits for this, so no photo is left behind.
+      mine.adding = files.slice(0, MAX_PHOTOS - mine.photos.length).reduce(function (before, f) {
+        return before.then(function () {
+          return shrink(f).then(function (url) {
+            if (mine.photos.length < MAX_PHOTOS) mine.photos.push({ key: randomId(), url: url, state: 'wait' });
+            picker.draw();
+            if (isLive(mine)) sendPhotos(mine, picker.draw).catch(function () { /* shown on the photo; sent again when saving */ });
+          }, function (err) { if (isLive(mine)) note(errorText(err), true); });
+        });
+      }, mine.adding || Promise.resolve());
+    };
+    picker.draw();
+    return picker;
+  }
+
+  // Sends what is left of the photos, then the form itself. "send" makes the request.
+  function finish(form, mine, b, submit, label, km, picker, send, doneText, onError) {
+    note('');
+    saving = true;
+    lock(form, true);
+    picker.progress = function (text) { submit.textContent = text; };
+    picker.draw();
+    (mine.adding || Promise.resolve()).then(function () { return mine.sending; }).catch(function () { /* tried again below */ }).then(function () {
+      return sendPhotos(mine, picker.draw);
+    }).catch(function (err) {
+      throw err.code === 'network' ? { code: 'photo' } : err;
+    }).then(function () {
+      picker.progress = null;
+      submit.textContent = t('saving');
+      return send();
+    }).then(function () {
+      saving = false;
+      save('kr-staff-draft', null);
+      delete bookings[b.id];
+      loadedAt = listAt = fleetAt = 0;
+      if (!isLive(mine)) return;
+      check = null;
+      goBack('booking/' + b.id, t(doneText));
+    }, function (err) {
+      saving = false;
+      picker.progress = null;
+      if (!isLive(mine) && err.code !== 'session') return;
+      lock(form, false);
+      mine.kmOk = err.code === 'km_odd';
+      picker.draw();
+      label();
+      if (err.code === 'km_odd') { km.classList.add('st-bad'); err.last = thousands(err.last); }
+      if (err.code === 'already_out' || err.code === 'already_in') {
+        save('kr-staff-draft', null);
+        check = null;
+        delete bookings[b.id];
+        goBack('booking/' + b.id, errorText(err), true);
+        return;
+      }
+      failed(err);
+      onError(err);
+    });
   }
 
   // A row of big buttons to choose one value from.
@@ -918,14 +1044,14 @@
       if (b.status !== 'Confirmed') { goBack('booking/' + id, t(b.status === 'Picked up' || b.status === 'Returned' ? 'err_already_out' : 'err_not_confirmed'), true); return; }
       var old = null;
       try { old = JSON.parse(load('kr-staff-draft')); } catch (e) { /* ignore */ }
-      check = old && old.id === id ? old : { id: id, request: randomId(), v: { fleetId: b.fleetId, returnDate: b.returnDate, returnTime: b.returnTime || b.time }, photos: [] };
-      check.photos.forEach(function (p) { p.state = 'ok'; });
+      check = old && old.id === id && old.stage === 'out' ? old : { id: id, stage: 'out', request: randomId(), v: { fleetId: b.fleetId, returnDate: b.returnDate, returnTime: b.returnTime || b.time }, photos: [] };
+      startCheck();
       drawCheckOut(b, check);
     });
   }
 
   function drawCheckOut(b, mine) {
-    var form = $('checkScreen'), v = mine.v, at = location.hash, model = modelId(b.vehicle);
+    var form = $('checkScreen'), v = mine.v, model = modelId(b.vehicle);
     form.textContent = '';
     form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
     form.appendChild(el('h1', 'st-hed', t('check_out_title')));
@@ -955,17 +1081,12 @@
     form.appendChild(el('h2', 'st-sub', t('agreed_return')));
     var back = returnFields(form, { returnDate: v.returnDate, returnTime: v.returnTime });
 
-    var photoHead = el('h2', 'st-sub');
-    form.appendChild(photoHead);
-    form.appendChild(el('p', 'st-hint st-small', t('photos_hint')));
-    var shots = el('div', 'st-shots');
-    shots.style.marginTop = '10px';
-    form.appendChild(shots);
+    var picker = photoPicker(form, mine, 'photos_hint');
     var submit = el('button', 'btn', t('check_out'));
     submit.type = 'submit';
     form.appendChild(submit);
 
-    var live = function () { return check === mine && location.hash === at && session; };
+    var live = function () { return isLive(mine); };
     var label = function () { submit.textContent = mine.kmOk ? t('yes_km', { km: thousands(v.km) }) : t('check_out'); };
 
     var drawUnits = function () {
@@ -989,51 +1110,6 @@
     back.date.addEventListener('input', function () { v.returnDate = back.date.value; back.date.classList.remove('st-bad'); keepDraft(); drawUnits(); });
     back.time.addEventListener('input', function () { v.returnTime = back.time.value; back.time.classList.remove('st-bad'); keepDraft(); drawUnits(); });
 
-    var drawShots = function () {
-      if (!live()) return;
-      photoHead.textContent = t('photos', { n: mine.photos.length, max: MAX_PHOTOS });
-      shots.textContent = '';
-      mine.photos.forEach(function (p, i) {
-        var box = el('div', 'st-shot' + (p.state === 'bad' ? ' bad' : ''));
-        if (p.url) { var img = el('img'); img.src = p.url; img.alt = t('photo_n', { n: i + 1 }); box.appendChild(img); }
-        box.appendChild(el('span', '', t(p.state === 'ok' ? 'photo_ok' : p.state === 'busy' ? 'loading' : p.state === 'bad' ? 'photo_bad' : 'photo_wait')));
-        var x = button('', '', function () {
-          if (saving) return;
-          mine.photos.splice(mine.photos.indexOf(p), 1);
-          keepDraft();
-          drawShots();
-        });
-        x.setAttribute('aria-label', t('remove_photo', { n: i + 1 }));
-        x.appendChild(el('i', '', '×'));
-        x.disabled = saving || p.state === 'busy';
-        box.appendChild(x);
-        shots.appendChild(box);
-      });
-      if (mine.photos.length < MAX_PHOTOS) {
-        var add = el('label', 'st-add', t('add_photo')), file = el('input');
-        file.type = 'file';
-        file.accept = 'image/*';
-        file.multiple = true;
-        file.disabled = saving;
-        file.addEventListener('change', function () { addFiles(Array.prototype.slice.call(file.files)); });
-        add.appendChild(file);
-        shots.appendChild(add);
-      }
-      if (saving) submit.textContent = t('uploading', { n: mine.photos.filter(function (p) { return p.file; }).length, total: mine.photos.length });
-    };
-    var addFiles = function (files) {
-      note('');
-      files.slice(0, MAX_PHOTOS - mine.photos.length).reduce(function (before, f) {   // one by one: phones have little memory
-        return before.then(function () {
-          return shrink(f).then(function (url) {
-            if (mine.photos.length < MAX_PHOTOS) mine.photos.push({ key: randomId(), url: url, state: 'wait' });
-            drawShots();
-            if (live()) sendPhotos(mine, drawShots).catch(function () { /* shown on the photo; sent again on Check out */ });
-          }, function (err) { if (live()) note(errorText(err), true); });
-        });
-      }, Promise.resolve());
-    };
-
     form.onsubmit = function (e) {
       e.preventDefault();
       if (saving) return;
@@ -1052,44 +1128,176 @@
       }
       if (v.returnDate + 'T' + v.returnTime <= nowText()) { back.date.classList.add('st-bad'); note(t('err_return_early'), true); window.scrollTo(0, 0); return; }
       v.fleetId = unit.value;
-      note('');
-      saving = true;
-      lock(form, true);
-      drawShots();
-      var waiting = mine.sending || Promise.resolve();
-      waiting.catch(function () { /* tried again below */ }).then(function () { return sendPhotos(mine, drawShots); }).catch(function (err) {
-        throw err.code === 'network' ? { code: 'photo' } : err;
-      }).then(function () {
-        submit.textContent = t('saving');
+      finish(form, mine, b, submit, label, km, picker, function () {
         return api('checkOut', { id: b.id, request: mine.request, fleetId: v.fleetId, km: v.km, kmOk: mine.kmOk ? '1' : '', fuel: v.fuel, helmets: v.helmets,
           depositType: v.depositType, depositAmount: v.depositType === 'Cash' ? v.depositAmount : '', returnDate: v.returnDate, returnTime: v.returnTime,
-          photos: JSON.stringify(mine.photos.map(function (p) { return p.file; })) });
-      }).then(function () {
-        saving = false;
-        save('kr-staff-draft', null);
-        delete bookings[b.id];
-        loadedAt = listAt = fleetAt = 0;
-        if (!live()) return;
-        check = null;
-        goBack('booking/' + b.id, t('checked_out'));
-      }, function (err) {
-        saving = false;
-        if (!live() && err.code !== 'session') return;
-        lock(form, false);
-        mine.kmOk = err.code === 'km_odd';
-        drawShots();
-        label();
-        if (err.code === 'km_odd') { km.classList.add('st-bad'); err.last = thousands(err.last); }
-        if (err.code === 'already_out') { save('kr-staff-draft', null); check = null; delete bookings[b.id]; goBack('booking/' + b.id, errorText(err), true); return; }
-        failed(err);
+          photos: photoList(mine) });
+      }, 'checked_out', function (err) {
         if (/^(taken|unit|is_out|not_ready)$/.test(err.code)) { fleetAt = 0; loadFleet(drawUnits, function () {}); }
       });
     };
 
     kmHint.textContent = t('loading');
-    drawShots();
     drawUnits();
     loadFleet(drawUnits, function (err) { if (live()) { kmHint.textContent = ''; failed(err); } });
+  }
+
+  /* ---------- Check-in ---------- */
+  // The cheapest mix of months (30 days), weeks and days. Same as priceFor_() in the Google script.
+  function priceFor(days, rates) {
+    var best = null;
+    for (var m = 0; m <= (rates.month ? Math.ceil(days / 30) : 0); m++) {
+      var afterMonths = Math.max(0, days - m * 30);
+      for (var w = 0; w <= (rates.week ? Math.ceil(afterMonths / 7) : 0); w++) {
+        var d = Math.max(0, afterMonths - w * 7);
+        var total = m * rates.month + w * rates.week + d * rates.day;
+        if (!best || total < best.total) best = { total: total, months: m, weeks: w, days: d };
+      }
+    }
+    return best;
+  }
+  function baht(n) { return thousands(n) + ' THB'; }
+
+  function showCheckIn(id) {
+    show('checkScreen');
+    check = null;
+    var form = $('checkScreen'), at = location.hash;
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + id));
+    form.appendChild(el('p', 'st-hint', t('loading')));
+    api('quote', { id: id }).then(function (r) {
+      if (location.hash !== at || !session) return;
+      var old = null;
+      try { old = JSON.parse(load('kr-staff-draft')); } catch (e) { /* ignore */ }
+      check = old && old.id === id && old.stage === 'in' ? old : { id: id, stage: 'in', request: randomId(), v: {}, photos: [] };
+      startCheck();
+      drawCheckIn(r.booking, r.rental, r.quote, check);
+    }, function (err) {
+      if (location.hash !== at && err.code !== 'session') return;
+      if (err.code === 'already_in') { delete bookings[id]; goBack('booking/' + id, errorText(err), true); return; }
+      form.lastChild.textContent = '';
+      failed(err);
+      if (err.code !== 'session') form.appendChild(button('btn', t('refresh'), route));
+    });
+  }
+
+  function drawCheckIn(b, r, quote, mine) {
+    var form = $('checkScreen'), v = mine.v, groups = {};
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
+    form.appendChild(el('h1', 'st-hed', t('check_in')));
+    form.appendChild(el('p', 'st-hint', b.name + ' · ' + b.vehicle + (b.plate ? ' · ' + b.plate.replace(/ /g, '\u00a0') : '')));
+    if (r.photosOut.length) album(form, b.id, r.photosOut, 'show_before');
+
+    var keep = function (k) { return function (value) { v[k] = value; keepDraft(); }; };
+    var km = labelled(form, 'km_now', typed('text'), v.km);
+    km.inputMode = 'numeric';
+    km.maxLength = 9;
+    form.appendChild(el('p', 'st-hint st-small', t('km_before', { km: thousands(r.kmOut) })));
+    groups.fuel = choice(form, 'fuel', [['Empty', t('fuel_empty')], ['1/4', '1/4'], ['1/2', '1/2'], ['3/4', '3/4'], ['Full', t('fuel_full')]], v.fuel, keep('fuel'));
+    form.appendChild(el('p', 'st-hint st-small', t('fuel_before', { fuel: fuelText(r.fuelOut) })));
+
+    groups.hasDamage = choice(form, 'new_damage', [['No', t('ans_no')], ['Yes', t('ans_yes')]], v.hasDamage, function (x) { v.hasDamage = x; keepDraft(); drawDamage(); });
+    var damage = labelled(form, 'damage_what', el('textarea'), v.damage);
+    damage.rows = 2;
+    damage.maxLength = 500;
+    var drawDamage = function () { damage.parentNode.hidden = v.hasDamage !== 'Yes'; };
+    drawDamage();
+    var picker = photoPicker(form, mine, 'photos_in_hint');
+    groups.after = choice(form, 'vehicle_after', [['Available', t('after_ready')], ['Maintenance', t('after_repair')]], v.after, keep('after'));
+
+    if (r.depositType === 'Cash' || r.depositType === 'Passport held') {
+      groups.depositReturned = choice(form, 'deposit_back', [['Yes', t('ans_yes')], ['No', t('ans_no')]], v.depositReturned, keep('depositReturned'));
+      groups.depositReturned.firstChild.textContent = t(r.depositType === 'Cash' ? 'deposit_back_cash' : 'deposit_back_passport', { amount: baht(r.depositAmount || 0) });
+    }
+
+    form.appendChild(el('h2', 'st-sub', t('to_pay')));
+    if (quote.lateMinutes) {
+      form.appendChild(el('p', quote.late ? 'st-warn' : 'st-hint', t(quote.late ? 'late_charged' : 'late_free', { late: late(quote.lateMinutes * 60000), n: quote.late })));
+    }
+    var days = labelled(form, 'days_charged', typed('text'), v.days || String(quote.days));
+    days.inputMode = 'numeric';
+    days.maxLength = 3;
+    var why = labelled(form, 'days_why', typed('text'), v.daysReason);
+    why.maxLength = 200;
+    var extra = labelled(form, 'extra_charges', typed('text'), v.extra);
+    extra.inputMode = 'numeric';
+    extra.maxLength = 9;
+    var extraWhy = labelled(form, 'extra_why', typed('text'), v.extraReason);
+    extraWhy.maxLength = 200;
+
+    var sum = el('dl', 'st-facts'), total = null;
+    sum.setAttribute('aria-live', 'polite');
+    form.appendChild(sum);
+    var submit = el('button', 'btn', t('check_in'));
+    submit.type = 'submit';
+    form.appendChild(submit);
+    var label = function () { submit.textContent = mine.kmOk ? t('yes_km', { km: thousands(v.km) }) : t('check_in'); };
+
+    var drawTotal = function () {
+      var n = /^[1-9]\d{0,2}$/.test(days.value.trim()) ? Number(days.value.trim()) : 0;
+      var more = extra.value.replace(/[ ,]/g, '') || '0';
+      why.parentNode.hidden = !n || n === quote.days;
+      extraWhy.parentNode.hidden = !(Number(more) > 0);
+      sum.textContent = '';
+      total = null;
+      if (!n || !/^\d{1,7}$/.test(more)) return;
+      var p = priceFor(n, quote.rates), parts = [];
+      [['months', quote.rates.month], ['weeks', quote.rates.week], ['days', quote.rates.day]].forEach(function (x) {
+        if (p[x[0]]) parts.push(t('x_' + x[0], { n: p[x[0]], price: thousands(x[1]) }));
+      });
+      total = p.total + Number(more);
+      [[t('rental'), parts.join('\n') + '\n= ' + baht(p.total)], Number(more) ? [t('extra_short'), baht(more)] : null, [t('total'), baht(total)]].forEach(function (f, i) {
+        if (!f) return;
+        var row = el('div', i === 2 ? 'st-total' : '');
+        row.appendChild(el('dt', '', f[0]));
+        row.appendChild(el('dd', '', f[1]));
+        sum.appendChild(row);
+      });
+    };
+    drawTotal();
+
+    km.addEventListener('input', function () { v.km = km.value.replace(/[ ,.]/g, ''); mine.kmOk = false; label(); });
+    damage.addEventListener('input', function () { v.damage = damage.value; });
+    days.addEventListener('input', function () { v.days = days.value.trim() === String(quote.days) ? '' : days.value.trim(); drawTotal(); });
+    why.addEventListener('input', function () { v.daysReason = why.value; });
+    extra.addEventListener('input', function () { v.extra = extra.value; drawTotal(); });
+    extraWhy.addEventListener('input', function () { v.extraReason = extraWhy.value; });
+    [km, damage, days, why, extra, extraWhy].forEach(function (i) {
+      i.addEventListener('input', function () { i.classList.remove('st-bad'); keepDraft(); });
+    });
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var bad = [], n = Number(days.value.trim()), more = extra.value.replace(/[ ,]/g, '') || '0';
+      var mark = function (node, wrong) { node.classList.toggle('st-bad', !!wrong); if (wrong) bad.push(node); };
+      mark(km, !/^\d{1,7}$/.test(v.km || ''));
+      Object.keys(groups).forEach(function (k) { mark(groups[k], !v[k]); });
+      mark(damage, v.hasDamage === 'Yes' && !damage.value.trim());
+      mark(days, !/^[1-9]\d{0,2}$/.test(days.value.trim()));
+      mark(why, n !== quote.days && !why.value.trim());
+      mark(extra, !/^\d{1,7}$/.test(more));
+      mark(extraWhy, Number(more) > 0 && !extraWhy.value.trim());
+      if (bad.length) {
+        note(t('err_missing'), true);
+        bad.sort(function (x, y) { return x.getBoundingClientRect().top - y.getBoundingClientRect().top; })[0].scrollIntoView({ block: 'center' });
+        return;
+      }
+      finish(form, mine, b, submit, label, km, picker, function () {
+        return api('checkIn', { id: b.id, request: mine.request, km: v.km, kmOk: mine.kmOk ? '1' : '', fuel: v.fuel,
+          damage: v.hasDamage === 'Yes' ? damage.value.trim() : '', after: v.after, depositReturned: groups.depositReturned ? v.depositReturned : '',
+          days: n, suggested: quote.days, daysReason: n === quote.days ? '' : why.value.trim(), extra: more, extraReason: Number(more) ? extraWhy.value.trim() : '',
+          total: total, photos: photoList(mine) });
+      }, 'checked_in', function (err) {
+        if (err.code !== 'total') return;
+        // Another late day began while the form was open: show the new price. What was filled in is in the draft.
+        v.days = '';
+        keepDraft();
+        flash = { text: errorText(err), bad: true };
+        route();
+      });
+    };
   }
 
   /* ---------- Fleet ---------- */

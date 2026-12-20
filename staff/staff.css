@@ -158,6 +158,11 @@ a.st-refresh{display:flex;align-items:center;text-decoration:none}
 .st-list+.st-facts,.st-none+.st-facts{margin-top:28px}
 .st-warn{margin-top:14px;padding:12px 16px;background:#F2D0CC}
 
+/* Rental total */
+.st-total dt,.st-total dd{font-size:20px;font-weight:500;color:var(--ink)}
+.staff form .st-album{margin-bottom:4px}
+.st-group+.st-hint{margin-top:6px}
+
 /* Check-out */
 .st-group{margin:18px 0 0;padding:0;border:0;min-width:0}
 .st-group legend{padding:0;margin-bottom:6px}
