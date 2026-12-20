@@ -70,6 +70,11 @@ A private page where staff run the daily business on their phones. It uses the s
 
 **Signing in:** open **kohride-kpg.com/staff/**, type your name once, then your 6-digit PIN. You are signed out after 6 hours without use, and after 12 hours in any case. After 5 wrong PINs, that person has to wait 15 minutes.
 
+**The Today screen** shows overdue returns (in red), today's pickups and returns, new web requests, and how many vehicles are available, rented or in maintenance. Tap **Refresh** for the latest; it also refreshes when you pick the phone up again.
+- A booking is a **new web request** while its status is **New**. Change the status in the **Bookings** tab and it leaves that list.
+- **Pickups** are bookings for today that are **Contacted** or **Confirmed**, plus confirmed ones from earlier days that were never picked up.
+- For the vehicle counts, fill in one row per vehicle in the **Fleet** tab: a **Fleet ID** you make up (e.g. `nmax-1`), **Vehicle** = the short code from Pages CMS (`nmax`, `toyota`, `mazda`), the **Plate** and the **Status**.
+
 **Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.
 
 **Admins:** in the Google Sheet choose **KohRide → Add an admin or reset a PIN**. Use this too if an admin forgets their PIN: type the same name and a new PIN. (Anyone named here becomes an admin.)

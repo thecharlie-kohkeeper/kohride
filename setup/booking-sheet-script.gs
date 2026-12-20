@@ -31,6 +31,7 @@ var TELEGRAM_CHAT_ID = '';
 
 var SHEET_NAME = 'Bookings';
 var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from'];
+var TIME_ZONE = 'Asia/Bangkok';
 var STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up', 'Returned', 'Cancelled'];
 
 // The staff portal's tabs. New headings may be added at the end; never rename or reorder these.
@@ -71,6 +72,7 @@ function onOpen() {
  * Safe to run again at any time: it only adds what is missing and never deletes rows.
  */
 function setup() {
+  SpreadsheetApp.getActiveSpreadsheet().setSpreadsheetTimeZone(TIME_ZONE);
   prepareTab_(getSheet_(), HEADERS);
   getSheet_().setColumnWidth(8, 260).setColumnWidth(11, 220);
   Object.keys(TABS).forEach(function (name) { prepareTab_(tab_(name), TABS[name]); });
@@ -227,8 +229,9 @@ var SESSION_MAX_MS = 12 * 60 * 60 * 1000; // then sign in again, however busy th
 // role: who may use the action. No role = no sign-in needed (login only).
 var ACTIONS = {
   login: { run: login_ },
-  session: { role: 'staff', run: function (p, me) { return { name: me.name, role: me.role }; } },
-  logout: { role: 'staff', run: logout_ }
+  session: { role: 'staff', run: function (p, me) { return { name: me.name }; } },
+  logout: { role: 'staff', run: logout_ },
+  today: { role: 'staff', run: today_ }
 };
 
 function api_(p) {
@@ -238,7 +241,7 @@ function api_(p) {
     var me = action.role ? auth_(p.token, action.role) : null;
     var out = action.run(p, me) || {};
     out.ok = true;
-    if (me) out.ttl = me.ttl;
+    if (me) { out.ttl = me.ttl; out.role = me.role; }
     return out;
   } catch (err) {
     if (err && err.api) return err.api;
@@ -327,6 +330,89 @@ function auth_(token, role) {
 // Only a fingerprint of the token is kept, never the token itself.
 function sessionKey_(token) {
   return 'session_' + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
+}
+
+// ---- Today --------------------------------------------------------------------
+
+// Everything for the first screen in one request, because each request takes a second or more.
+function today_() {
+  var now = Date.now();
+  var today = Utilities.formatDate(new Date(now), TIME_ZONE, 'yyyy-MM-dd');
+  var fleet = rows_('Fleet'), byId = {}, counts = {};
+  fleet.forEach(function (f) {
+    byId[f['Fleet ID']] = f;
+    var c = counts[f.Vehicle] = counts[f.Vehicle] || {};
+    c[f.Status] = (c[f.Status] || 0) + 1;
+  });
+
+  var pickups = [], requests = [];
+  bookings_().forEach(function (b) {
+    var item = { name: b.name, vehicle: b.vehicle, date: b.date, time: b.time };
+    if (b.status === 'New') {
+      item.received = b.received;
+      requests.push(item);
+    } else if (b.date === today && (b.status === 'Contacted' || b.status === 'Confirmed')) {
+      pickups.push(item);
+    } else if (b.date && b.date < today && b.status === 'Confirmed') {
+      pickups.push(item); // confirmed, but nobody came: staff should call or cancel
+    }
+  });
+  var byPickup = function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; };
+  pickups.sort(byPickup);
+  requests.sort(byPickup);
+
+  var returns = [], overdue = [];
+  rows_('Rentals').forEach(function (r) {
+    if (r.Status !== 'Out') return;
+    var f = byId[r['Fleet ID']] || {};
+    var due = isDate_(r['Due back']) ? r['Due back'].getTime() : null;
+    var item = { name: String(r.Customer), vehicle: String(f.Vehicle || ''), plate: String(f.Plate || r['Fleet ID']), due: due };
+    if (due !== null && due < now) overdue.push(item);
+    else if (due === null || Utilities.formatDate(new Date(due), TIME_ZONE, 'yyyy-MM-dd') === today) returns.push(item);
+  });
+  var byDue = function (a, b) { return a.due - b.due; };
+
+  return {
+    date: today, now: now, pickups: pickups, returns: returns.sort(byDue), overdue: overdue.sort(byDue),
+    requests: requests.slice(0, 50), requestCount: requests.length, fleet: counts
+  };
+}
+
+// Every booking with its date as yyyy-MM-dd and its time as HH:mm ('' if empty or unreadable).
+// Google Sheets turns dates and times into its own values, so times are read as they are shown.
+function bookings_() {
+  var sheet = getSheet_();
+  var zone = sheet.getParent().getSpreadsheetTimeZone();
+  var range = sheet.getDataRange();
+  var values = range.getValues(), shown = range.getDisplayValues();
+  var col = {};
+  values[0].forEach(function (h, i) { col[h] = i; });
+  var list = [];
+  for (var i = 1; i < values.length; i++) {
+    var v = values[i];
+    if (v[col.Name] === '' && v[col['Phone / WhatsApp']] === '') continue;
+    var date = v[col.Date];
+    list.push({
+      row: i + 1, status: String(v[col.Status]), name: String(v[col.Name]), vehicle: String(v[col.Vehicle]),
+      date: isDate_(date) ? Utilities.formatDate(date, zone, 'yyyy-MM-dd') : (/^\d{4}-\d\d-\d\d$/.test(date) ? date : ''),
+      time: time24_(shown[i][col.Time]),
+      received: isDate_(v[col.Received]) ? v[col.Received].getTime() : null
+    });
+  }
+  return list;
+}
+
+// '9:00 AM' or '09:00:00' → '09:00'
+function time24_(text) {
+  var m = /^(\d{1,2}):(\d\d)(?::\d\d)?\s*([AP]M)?$/i.exec(String(text).trim());
+  if (!m) return '';
+  var h = Number(m[1]);
+  if (m[3]) h = h % 12 + (m[3].toUpperCase() === 'PM' ? 12 : 0);
+  return ('0' + h).slice(-2) + ':' + m[2];
+}
+
+function isDate_(v) {
+  return Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime());
 }
 
 // ---- Staff and PINs ---------------------------------------------------------

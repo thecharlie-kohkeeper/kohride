@@ -1,6 +1,7 @@
 /* KohRide staff portal. Colours, fonts, .btn and .field come from ../styles.css */
 .staff{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .staff::after{display:none} /* no paper grain: keeps older phones fast */
+.staff section{padding:0}
 .staff [hidden]{display:none!important}
 .staff button,.staff a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .staff :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -23,11 +24,38 @@
 .st-note.bad{background:#a3423a;color:#fff}
 .st-hed{font-family:var(--f-serif);font-weight:400;font-size:36px;line-height:1.1}
 .st-hint{color:var(--graphite);margin-top:8px}
-.st-role{margin-top:8px;color:var(--graphite)}
+.st-small{font-size:14px}
+
+/* Today */
+.st-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.st-top .st-hint{margin-top:2px}
+.st-refresh{min-height:48px;padding:0 18px;border:1px solid var(--ink);border-radius:99px;background:none;cursor:pointer}
+.st-refresh:active{background:var(--blush)}
+.st-refresh:disabled{opacity:.5}
+.st-sec{margin-top:28px}
+.st-sec h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:19px;font-weight:500;line-height:1.3}
+.st-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.st-list li{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--hair);line-height:1.4}
+.st-list div{min-width:0}
+.st-list b{display:block;font-weight:500;font-size:17px}
+.st-list span{display:block;color:var(--graphite);font-size:15px}
+.st-list .when{flex:none;max-width:45%;text-align:right;color:var(--ink);font-size:17px}
+.st-list .warn{color:#a3423a}
+.st-none{padding:12px 0;border-top:1px solid var(--hair);color:var(--graphite)}
+.staff .st-late{padding:14px 16px 4px;background:#a3423a;color:#fff}
+.st-late .st-list,.st-late li{border-color:rgba(255,255,255,.4)}
+.st-late li:last-child{border-bottom:0}
+.st-late .st-list span,.st-late .st-list .when{color:#fff}
+.st-counts{display:flex;border-top:1px solid var(--ink);border-bottom:1px solid var(--hair)}
+.st-counts div{flex:1;padding:10px 0}
+.st-counts b{display:block;font-weight:400;font-size:30px;line-height:1.2}
+.st-counts span{display:block;font-size:14px;line-height:1.3;color:var(--graphite)}
+.st-counts+.st-list{border-top:0}
+.st-counts+.st-list div:last-child{flex:none}
+.st-who{margin-top:32px}
 .staff .field{margin-top:16px}
 .staff .field input{min-height:52px}
 .staff .btn{min-height:56px}
-.st-retry{margin-top:20px!important}
 
 /* The PIN pad sits low on the screen, within reach of one thumb */
 .st-pin{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;text-align:center}

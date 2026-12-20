@@ -15,8 +15,32 @@ sign_out: { en: Sign out }
 signed_out: { en: You are signed out. }
 role_staff: { en: Staff }
 role_admin: { en: Admin }
-home_soon: { en: 'You are signed in. Today’s pickups and returns will appear here.' }
-try_again: { en: Try again }
+today: { en: Today }
+refresh: { en: Refresh }
+updated: { en: 'Updated {time}' }
+updating: { en: 'Updating…' }
+overdue: { en: Overdue returns }
+pickups: { en: Pickups }
+returns: { en: Returns }
+requests: { en: New web requests }
+vehicles: { en: Vehicles }
+no_pickups: { en: No pickups today. }
+no_returns: { en: No returns today. }
+no_requests: { en: No new requests. }
+no_vehicles: { en: No vehicles in the Fleet tab yet. }
+more: { en: '+ {n} more in the Bookings tab' }
+late_min: { en: '{n} min late' }
+late_hours: { en: '{n} h late' }
+late_days: { en: '{n} days late' }
+missed: { en: 'Not picked up on {date}' }
+date_passed: { en: 'Date has passed: {date}' }
+no_date: { en: No date }
+no_name: { en: No name }
+st_available: { en: Available }
+st_rented: { en: Rented }
+st_maintenance: { en: Maintenance }
+st_out: { en: Out of service }
+of_total: { en: '{n} of {total} available' }
 err_login: { en: Wrong name or PIN. Please try again. }
 err_locked: { en: 'Too many wrong PINs. Try again in {minutes} min.' }
 err_session: { en: 'You were signed out automatically. Please enter your PIN.' }

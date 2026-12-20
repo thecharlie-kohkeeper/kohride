@@ -10,6 +10,7 @@ function coerce(v) {
   if (v[0] === '=') return '#FORMULA';
   if (/^[+-]?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(v)) return Number(v);
   if (/^\d{4}-\d\d-\d\d$/.test(v)) return new Date(v + 'T00:00:00+07:00');
+  if (/^\d{1,2}:\d\d( [AP]M)?$/i.test(v)) return Object.assign(new Date(-2209161600000), { shown: v }); // times become a date in 1899
   return v;
 }
 
@@ -22,6 +23,7 @@ class Range {
   getValues() {
     return Array.from({ length: this.nr }, (_, i) => Array.from({ length: this.nc }, (_, j) => (this.sheet.data[this.r - 1 + i] || [])[this.c - 1 + j] ?? ''));
   }
+  getDisplayValues() { return this.getValues().map(r => r.map(v => (v instanceof Date ? v.shown || v.toString() : String(v)))); }
   setValues(v) {
     if (v.length !== this.nr || v.some(x => x.length !== this.nc)) throw new Error('Size mismatch');
     v.forEach((row, i) => row.forEach((x, j) => this.sheet.put(this.r + i, this.c + j, x)));
@@ -59,7 +61,9 @@ class Sheet {
 function load() {
   const g = { now: Date.parse('2027-01-10T02:00:00Z'), answers: [], alerts: [], mails: [], props: {}, cache: new Map(), errors: [], menu: [] };
   const book = {
-    sheets: [],
+    sheets: [], zone: 'America/New_York',
+    setSpreadsheetTimeZone(z) { this.zone = z; },
+    getSpreadsheetTimeZone() { return this.zone; },
     getSheetByName(n) { return this.sheets.find(s => s.name === n) || null; },
     insertSheet(n, at) { const s = new Sheet(n, this); this.sheets.splice(at, 0, s); return s; },
     getSheets() { return this.sheets.slice(); },
@@ -96,6 +100,7 @@ function load() {
       remove(k) { g.cache.delete(k); }
     }) },
     Utilities: {
+      formatDate(d, timeZone, f) { if (f !== 'yyyy-MM-dd') throw new Error('Not faked: ' + f); return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); },
       DigestAlgorithm: { SHA_256: 'sha256' },
       getUuid: () => crypto.randomUUID(),
       computeDigest: (a, t) => bytes(crypto.createHash(a).update(t).digest()),

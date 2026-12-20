@@ -148,3 +148,73 @@ test('staff cannot use admin actions', () => {
   assert.equal(g.post({ action: 'adminOnly', token: login(g, 'Som', OTHER).token }).error, 'role');
   assert.equal(g.post({ action: 'adminOnly', token: login(g).token }).ok, true);
 });
+
+// The pretend clock starts on 10 January 2027, 09:00 on Koh Phangan.
+const at = s => new Date(s + '+07:00');
+function book(g, name, status, date, time) {
+  g.tab('Bookings').appendRow([new Date(g.now), status, name, '+49 1', 'Yamaha NMAX 155cc', date, time, '', 'EN', '1', '', '']);
+}
+const today = g => g.post({ action: 'today', token: login(g).token });
+const names = list => list.map(x => x.name);
+
+test('today needs a sign-in', () => {
+  assert.equal(ready().post({ action: 'today' }).error, 'session');
+});
+
+test('today: an empty Sheet', () => {
+  const t = today(ready());
+  assert.equal(t.date, '2027-01-10');
+  assert.deepEqual([t.pickups, t.returns, t.overdue, t.requests, t.requestCount, t.fleet], [[], [], [], [], 0, {}]);
+});
+
+test('today: pickups and web requests', () => {
+  const g = ready();
+  book(g, 'Afternoon', 'Confirmed', '2027-01-10', '2:00 PM');
+  book(g, 'Morning', 'Contacted', '2027-01-10', '10:00 AM');
+  book(g, 'Noon', 'Confirmed', '2027-01-10', '12:00 PM');
+  book(g, 'Missed', 'Confirmed', '2027-01-09', '10:00 AM');
+  book(g, 'Old chat', 'Contacted', '2027-01-09', '10:00 AM');
+  book(g, 'Tomorrow', 'Confirmed', '2027-01-11', '10:00 AM');
+  book(g, 'Gone', 'Picked up', '2027-01-10', '8:00 AM');
+  book(g, 'Cancelled', 'Cancelled', '2027-01-10', '8:00 AM');
+  book(g, 'Web later', 'New', '2027-01-20', '9:00 AM');
+  book(g, 'Web today', 'New', '2027-01-10', '9:00 AM');
+  const t = today(g);
+  assert.deepEqual(names(t.pickups), ['Missed', 'Morning', 'Noon', 'Afternoon']);
+  assert.deepEqual(t.pickups.map(p => p.time), ['10:00', '10:00', '12:00', '14:00']);
+  assert.deepEqual(names(t.requests), ['Web today', 'Web later']);
+  assert.ok(!JSON.stringify(t).includes('+49'), 'phone numbers are not sent when the screen does not need them');
+});
+
+test('today: a real website booking shows up as a request', () => {
+  const g = ready();
+  g.post(BOOKING);
+  assert.deepEqual(today(g).requests, [{ name: 'Anna', vehicle: 'Yamaha NMAX 155cc', date: '2027-01-12', time: '09:00', received: g.now }]);
+});
+
+test('today: the day changes at midnight on Koh Phangan, not in London', () => {
+  const g = ready();
+  g.now = at('2027-01-11T00:30:00').getTime();
+  assert.equal(today(g).date, '2027-01-11');
+});
+
+test('today: returns, overdue and fleet counts', () => {
+  const g = ready();
+  const car = (id, type, status) => g.run.append_('Fleet', { 'Fleet ID': id, Vehicle: type, Plate: 'P-' + id, Status: status });
+  car('n1', 'nmax', 'Rented'); car('n2', 'nmax', 'Available'); car('m1', 'mazda', 'Maintenance');
+  const out = (name, due, status = 'Out') => g.run.append_('Rentals', { 'Rental ID': name, 'Fleet ID': 'n1', Status: status, Customer: name, 'Due back': due });
+  out('Later', at('2027-01-10T18:00:00')); out('Soon', at('2027-01-10T09:30:00'));
+  out('Just late', at('2027-01-10T08:00:00')); out('Very late', at('2027-01-07T10:00:00'));
+  out('Tomorrow', at('2027-01-11T10:00:00')); out('Back', at('2027-01-07T10:00:00'), 'Returned'); out('No date', '');
+  const t = today(g);
+  assert.deepEqual(names(t.overdue), ['Very late', 'Just late']);
+  assert.deepEqual(names(t.returns).sort(), ['Later', 'No date', 'Soon']);
+  assert.equal(t.overdue[0].plate, 'P-n1');
+  assert.deepEqual(t.fleet, { nmax: { Rented: 1, Available: 1 }, mazda: { Maintenance: 1 } });
+});
+
+test('times are read however the Sheet shows them', () => {
+  const f = load().run.time24_;
+  assert.deepEqual(['9:00 AM', '12:00 AM', '12:30 PM', '7:00 pm', '14:05', '9:00:00', '', 'noon'].map(x => f(x)),
+    ['09:00', '00:00', '12:30', '19:00', '14:05', '09:00', '', '']);
+});
