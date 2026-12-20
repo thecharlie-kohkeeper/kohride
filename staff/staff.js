@@ -33,20 +33,20 @@
   var session = null;      // { token, name, role, until }
 
   // Resolves with the reply, or rejects with { code, minutes }.
-  function api(action, data) {
+  function api(action, data, timeout) {
     if (!API) return Promise.reject({ code: 'setup' });
     var token = session && session.token;
     var body = new URLSearchParams(data || {});
     body.set('action', action);
     if (token) body.set('token', token);
     var stop = new AbortController();
-    var timer = setTimeout(function () { stop.abort(); }, TIMEOUT_MS);
+    var timer = setTimeout(function () { stop.abort(); }, timeout || TIMEOUT_MS);
     return fetch(API, { method: 'POST', body: body, signal: stop.signal, credentials: 'omit' })
       .then(function (r) { return r.json(); })
       .catch(function () { throw { code: 'network' }; })
       .then(function (reply) {
         clearTimeout(timer);
-        if (!reply.ok) throw { code: reply.error, minutes: reply.minutes, booking: reply.booking, vehicle: reply.vehicle, by: reply.by };
+        if (!reply.ok) throw { code: reply.error, minutes: reply.minutes, booking: reply.booking, vehicle: reply.vehicle, by: reply.by, last: reply.last };
         if (session && session.token === token && reply.ttl) keepSession(reply);
         return reply;
       }, function (err) { clearTimeout(timer); throw err; });
@@ -59,7 +59,7 @@
     };
     save('kr-staff-session', JSON.stringify(session));
   }
-  function dropSession() { session = null; save('kr-staff-session', null); save('kr-staff-today', null); wipe(); }
+  function dropSession() { session = null; save('kr-staff-session', null); save('kr-staff-today', null); save('kr-staff-draft', null); wipe(); }
 
   /* ---------- Screens ---------- */
   function note(text, bad) {
@@ -71,7 +71,7 @@
     return t(TEXT[key] ? key : 'err_server', err);
   }
   function show(id) {
-    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'fleetScreen', 'vehicleScreen'].forEach(function (s) { $(s).hidden = s !== id; });
+    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'checkScreen', 'fleetScreen', 'vehicleScreen'].forEach(function (s) { $(s).hidden = s !== id; });
     var inside = id !== 'nameScreen' && id !== 'pinScreen';
     $('signOut').hidden = $('nav').hidden = !inside;
     document.body.classList.toggle('has-nav', inside);
@@ -86,7 +86,7 @@
     show('pinScreen');
   }
 
-  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #new,
+  // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #new,
   // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new.
   // Using the address means the phone's own Back button works.
   function route() {
@@ -97,13 +97,14 @@
     if (page === 'bookings') showList();
     else if (page === 'booking' && parts[1]) showBooking(parts[1]);
     else if ((page === 'edit' || page === 'confirm') && parts[1]) showForm(parts[1], page === 'confirm');
+    else if (page === 'checkout' && parts[1]) showCheckOut(parts[1]);
     else if (page === 'new') showForm(null);
     else if (page === 'fleet') showFleet();
     else if (page === 'vehicle' && parts[1]) showVehicle(parts[1]);
     else if (page === 'vehicle-edit' && parts[1]) showVehicleForm(parts[1]);
     else if (page === 'vehicle-new') showVehicleForm(null);
     else showToday();
-    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -129,9 +130,9 @@
 
   // Nothing about customers stays on the page after signing out.
   function wipe() {
-    ['today', 'list', 'bookingScreen', 'formScreen', 'fleetList', 'vehicleScreen'].forEach(function (id) { $(id).textContent = ''; });
+    ['today', 'list', 'bookingScreen', 'formScreen', 'checkScreen', 'fleetList', 'vehicleScreen'].forEach(function (id) { $(id).textContent = ''; });
     $('q').value = '';
-    bookings = {}; listAt = 0; listError = null; older = false; listY = 0; fleet = null; fleetAt = 0;
+    check = null; bookings = {}; listAt = 0; listError = null; older = false; listY = 0; fleet = null; fleetAt = 0;
   }
 
   function showToday() {
@@ -239,7 +240,7 @@
 
     if (d.overdue.length) {
       list(section(t('overdue'), d.overdue.length, 'st-late'), d.overdue.map(function (x) {
-        return [x.name, car(x), late(d.now - x.due)];
+        return [x.name, car(x), late(d.now - x.due), '', x.id];
       }));
     }
     list(section(t('pickups'), d.pickups.length), d.pickups.map(function (x) {
@@ -247,7 +248,7 @@
         x.date < d.date ? t('missed', { date: day(x.date, true) }) : x.noUnit ? t('no_unit') : '', x.id];
     }), t('no_pickups'));
     list(section(t('returns'), d.returns.length), d.returns.map(function (x) {
-      return [x.name, car(x), x.due === null ? t('no_date') : clock(x.due)];
+      return [x.name, car(x), x.due === null ? t('no_date') : clock(x.due), '', x.id];
     }), t('no_returns'));
 
     var req = section(t('requests'), d.requestCount);
@@ -433,6 +434,7 @@
     var known = bookings[id];
     if (known) draw(known);
     api('getBooking', { id: id }).then(function (r) {
+      if (r.rental) r.booking.rental = r.rental;
       bookings[id] = r.booking;
       if (onPage(page, id) && !saving && (!known || JSON.stringify(known) !== JSON.stringify(r.booking))) draw(r.booking);
     }, function (err) {
@@ -449,6 +451,7 @@
     note('');
     return api('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(was) }).then(function (r) {
       saving = false;
+      if (b.rental) r.booking.rental = b.rental;
       bookings[b.id] = r.booking;
       loadedAt = fleetAt = 0;
       return r.booking;
@@ -536,6 +539,10 @@
       });
     };
 
+    if (b.status === 'Confirmed') box.appendChild(link('st-act st-act--main st-go', t('check_out'), '#checkout/' + b.id));
+    if (b.status === 'Picked up') box.appendChild(link('st-act st-edit', t('extend'), '#edit/' + b.id));
+    if (b.rental) drawRental(box, b);
+
     if (!closed) {
       box.appendChild(link('st-act st-edit', t('edit'), '#edit/' + b.id));
       box.appendChild(el('h2', 'st-sub', t('change_status')));
@@ -590,6 +597,7 @@
   }
 
   function drawForm(b, confirming) {
+    if (b.status === 'Picked up') { drawExtend(b); return; }
     var form = $('formScreen'), isNew = !b.id, request = isNew ? randomId() : '';
     form.textContent = '';
     if (!isNew) form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
@@ -724,6 +732,364 @@
         if (err.code === 'taken' || err.code === 'unit') { fleetAt = 0; loadFleet(drawUnits, function () {}); }
       });
     };
+  }
+
+  /* ---------- Keeping a vehicle longer ---------- */
+  function labelled(parent, label, input, value) {
+    var lab = el('label', 'st-lab');
+    input.className = 'st-input';
+    input.value = value || '';
+    lab.appendChild(el('span', '', t(label)));
+    lab.appendChild(input);
+    parent.appendChild(lab);
+    return input;
+  }
+  function typed(type) { var i = el('input'); i.type = type; i.autocomplete = 'off'; return i; }
+  function returnFields(form, b) {
+    var two = el('div', 'st-two');
+    var r = { date: labelled(two, 'return_day', typed('date'), b.returnDate), time: labelled(two, 'time', typed('time'), b.returnTime || b.time) };
+    r.date.min = bangkokDay(Date.now());
+    form.appendChild(two);
+    return r;
+  }
+
+  function drawExtend(b) {
+    var form = $('formScreen');
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
+    form.appendChild(el('h1', 'st-hed', t('extend')));
+    form.appendChild(el('p', 'st-hint', b.name + ' · ' + (b.plate || b.vehicle)));
+    var back = returnFields(form, b), submit = el('button', 'btn', t('save')), at = location.hash;
+    [back.date, back.time].forEach(function (i) { i.addEventListener('input', function () { form.setAttribute('data-touched', '1'); }); });
+    submit.type = 'submit';
+    form.appendChild(submit);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      [back.date, back.time].forEach(function (i) { i.classList.toggle('st-bad', !i.value); });
+      if (!back.date.value || !back.time.value) { note(t('err_missing'), true); return; }
+      var job = change(b, { returnDate: back.date.value, returnTime: back.time.value });
+      lock(form, true);
+      submit.textContent = t('saving');
+      job.then(function () {
+        if (location.hash === at && session) goBack('booking/' + b.id, t('saved'));
+      }, function (err) {
+        if (location.hash !== at && err.code !== 'session') return;
+        lock(form, false);
+        submit.textContent = t('save');
+        if (err.code === 'changed') goBack('booking/' + b.id, errorText(err), true);
+        else failed(err);
+      });
+    };
+  }
+
+  /* ---------- What was recorded at the handover ---------- */
+  function fuelText(f) { return f === 'Full' ? t('fuel_full') : f === 'Empty' ? t('fuel_empty') : f; }
+  function thousands(n) { return Number(n).toLocaleString('en'); }
+
+  function drawRental(box, b) {
+    var r = b.rental;
+    box.appendChild(el('h2', 'st-sub', t('handover')));
+    var facts = el('dl', 'st-facts');
+    facts.style.marginTop = '8px';
+    [['out_at', r.outAt ? day(bangkokDay(r.outAt), true) + ', ' + clock(r.outAt) : ''], ['km_out', r.kmOut ? thousands(r.kmOut) : ''], ['fuel', fuelText(r.fuelOut)],
+      ['helmets', r.helmets === '0' ? '' : r.helmets],
+      ['deposit', r.depositType ? t('dep_' + slug(r.depositType)) + (r.depositAmount ? ', ' + thousands(r.depositAmount) + ' THB' : '') : ''], ['by', r.outBy]].forEach(function (f) {
+      if (!f[1]) return;
+      var row = el('div');
+      row.appendChild(el('dt', '', t(f[0])));
+      row.appendChild(el('dd', '', f[1]));
+      facts.appendChild(row);
+    });
+    box.appendChild(facts);
+    if (r.photosOut.length) album(box, b.id, r.photosOut);
+  }
+
+  // Photos load one after the other, and only when asked for, to save mobile data.
+  function album(box, id, files) {
+    var holder = el('div', 'st-album');
+    var show = button('st-act st-edit st-wide', t('show_photos', { n: files.length }), function () {
+      show.disabled = true;
+      var next = function (i) {
+        if (!holder.isConnected) return;
+        if (i === files.length) { show.hidden = true; return; }
+        show.textContent = t('loading') + ' ' + (i + 1) + '/' + files.length;
+        api('photo', { id: id, file: files[i] }, 60000).then(function (r) {
+          var img = el('img');
+          img.alt = t('photo_n', { n: i + 1 });
+          img.src = 'data:image/jpeg;base64,' + r.data;
+          holder.appendChild(img);
+          next(i + 1);
+        }, function (err) {
+          if (!holder.isConnected) return;
+          holder.textContent = '';
+          show.disabled = false;
+          show.textContent = t('show_photos', { n: files.length });
+          failed(err);
+        });
+      };
+      next(0);
+    });
+    box.appendChild(show);
+    box.appendChild(holder);
+  }
+
+  /* ---------- Check-out ---------- */
+  var MAX_PHOTOS = 6, check = null;   // check = the check-out being filled in: { id, request, v, photos }
+
+  // Opening the camera can make a phone throw the page away, so what is filled in is also kept as a draft.
+  function keepDraft() {
+    if (!check) return;
+    save('kr-staff-draft', JSON.stringify({ id: check.id, request: check.request, v: check.v,
+      photos: check.photos.filter(function (p) { return p.file; }).map(function (p) { return { key: p.key, file: p.file }; }) }));
+  }
+
+  // Makes a photo small before sending: about 200 KB instead of 5 MB. This also removes its GPS position.
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject({ code: 'photo_read' }); };
+      img.src = url;
+    });
+  }
+
+  // Sends waiting photos one at a time. Resolves when every photo is up; rejects if one fails.
+  function sendPhotos(mine, changed) {
+    if (mine.sending) return mine.sending;
+    var next = function () {
+      if (check !== mine) return Promise.reject({ code: 'left' });
+      var p = mine.photos.filter(function (x) { return !x.file; })[0];
+      if (!p) return Promise.resolve();
+      p.state = 'busy';
+      changed();
+      return api('uploadPhoto', { id: mine.id, stage: 'out', photo: p.key, data: p.url.split(',')[1] }, 90000).then(function (r) {
+        p.file = r.file;
+        p.state = 'ok';
+        keepDraft();
+        changed();
+        return next();
+      });
+    };
+    var end = function () { mine.sending = null; };
+    mine.sending = next();
+    mine.sending.then(end, function () {
+      end();
+      mine.photos.forEach(function (p) { if (!p.file) p.state = 'bad'; });
+      changed();
+    });
+    return mine.sending;
+  }
+
+  // A row of big buttons to choose one value from.
+  function choice(form, label, options, value, changed) {
+    var group = el('fieldset', 'st-group'), row = el('div', 'st-pick');
+    group.appendChild(el('legend', '', t(label)));
+    var draw = function () {
+      Array.prototype.forEach.call(row.children, function (b, i) { b.setAttribute('aria-pressed', String(options[i][0] === value)); });
+    };
+    options.forEach(function (o) {
+      row.appendChild(button('', o[1], function () { value = o[0]; group.classList.remove('st-bad'); draw(); changed(value); }));
+    });
+    draw();
+    group.appendChild(row);
+    form.appendChild(group);
+    return group;
+  }
+
+  function showCheckOut(id) {
+    show('checkScreen');
+    check = null;
+    var form = $('checkScreen');
+    form.textContent = '';
+    form.appendChild(el('p', 'st-hint', t('loading')));
+    withBooking(id, 'checkout', function (b) {
+      if (check && check.id === id) return;          // already filling it in
+      if (b.status !== 'Confirmed') { goBack('booking/' + id, t(b.status === 'Picked up' || b.status === 'Returned' ? 'err_already_out' : 'err_not_confirmed'), true); return; }
+      var old = null;
+      try { old = JSON.parse(load('kr-staff-draft')); } catch (e) { /* ignore */ }
+      check = old && old.id === id ? old : { id: id, request: randomId(), v: { fleetId: b.fleetId, returnDate: b.returnDate, returnTime: b.returnTime || b.time }, photos: [] };
+      check.photos.forEach(function (p) { p.state = 'ok'; });
+      drawCheckOut(b, check);
+    });
+  }
+
+  function drawCheckOut(b, mine) {
+    var form = $('checkScreen'), v = mine.v, at = location.hash, model = modelId(b.vehicle);
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
+    form.appendChild(el('h1', 'st-hed', t('check_out_title')));
+    form.appendChild(el('p', 'st-hint', b.name + ' · ' + b.vehicle));
+
+    var unit = labelled(form, 'which_one', el('select'), '');
+    var km = labelled(form, 'km_now', typed('text'), v.km);
+    km.inputMode = 'numeric';
+    km.maxLength = 9;
+    var kmHint = el('p', 'st-hint st-small');
+    form.appendChild(kmHint);
+    var keep = function (k) { return function (value) { v[k] = value; keepDraft(); }; };
+    var groups = {};
+    groups.fuel = choice(form, 'fuel', [['Empty', t('fuel_empty')], ['1/4', '1/4'], ['1/2', '1/2'], ['3/4', '3/4'], ['Full', t('fuel_full')]], v.fuel, keep('fuel'));
+    if (model && (window.KR_TWO_WHEELS || []).indexOf(model) < 0) v.helmets = '0';
+    else groups.helmets = choice(form, 'helmets', ['0', '1', '2', '3', '4'].map(function (n) { return [n, n]; }), v.helmets, keep('helmets'));
+    groups.depositType = choice(form, 'deposit', [['Cash', t('dep_cash')], ['Passport held', t('dep_passport_held')], ['None', t('dep_none')]], v.depositType,
+      function (x) { v.depositType = x; keepDraft(); drawDeposit(); });
+    var amount = labelled(form, 'dep_amount', typed('text'), v.depositAmount);
+    amount.inputMode = 'numeric';
+    amount.maxLength = 9;
+    var passport = el('p', 'st-hint', t('passport_hint'));
+    form.appendChild(passport);
+    var drawDeposit = function () { amount.parentNode.hidden = v.depositType !== 'Cash'; passport.hidden = v.depositType !== 'Passport held'; };
+    drawDeposit();
+
+    form.appendChild(el('h2', 'st-sub', t('agreed_return')));
+    var back = returnFields(form, { returnDate: v.returnDate, returnTime: v.returnTime });
+
+    var photoHead = el('h2', 'st-sub');
+    form.appendChild(photoHead);
+    form.appendChild(el('p', 'st-hint st-small', t('photos_hint')));
+    var shots = el('div', 'st-shots');
+    shots.style.marginTop = '10px';
+    form.appendChild(shots);
+    var submit = el('button', 'btn', t('check_out'));
+    submit.type = 'submit';
+    form.appendChild(submit);
+
+    var live = function () { return check === mine && location.hash === at && session; };
+    var label = function () { submit.textContent = mine.kmOk ? t('yes_km', { km: thousands(v.km) }) : t('check_out'); };
+
+    var drawUnits = function () {
+      if (!fleet || !live() || saving) return;
+      var now = nowText(), to = v.returnDate + 'T' + (v.returnTime || '24:00');
+      unit.textContent = '';
+      var add = function (value, text, off) { var o = el('option', '', text); o.value = value; o.disabled = off; unit.appendChild(o); };
+      add('', t('choose'), false);
+      fleet.vehicles.forEach(function (f) {
+        if (model && f.vehicle !== model && f.id !== b.fleetId) return;
+        var why = f.status !== 'Available' ? vehicleStatus(f.status) : v.returnDate && clash(f.id, now, to, b.id) ? t('booked_then') : '';
+        add(f.id, f.plate + (why ? ' – ' + why : ''), !!why);
+        if (f.id === v.fleetId && !why) unit.value = f.id;
+      });
+      var f = findVehicle(unit.value);
+      kmHint.textContent = f && f.km ? t('last_km', { km: thousands(f.km) }) : '';
+    };
+    unit.addEventListener('change', function () { v.fleetId = unit.value; mine.kmOk = false; label(); unit.classList.remove('st-bad'); keepDraft(); drawUnits(); });
+    km.addEventListener('input', function () { v.km = km.value.replace(/[ ,.]/g, ''); mine.kmOk = false; label(); km.classList.remove('st-bad'); keepDraft(); });
+    amount.addEventListener('input', function () { v.depositAmount = amount.value.replace(/[ ,.]/g, ''); amount.classList.remove('st-bad'); keepDraft(); });
+    back.date.addEventListener('input', function () { v.returnDate = back.date.value; back.date.classList.remove('st-bad'); keepDraft(); drawUnits(); });
+    back.time.addEventListener('input', function () { v.returnTime = back.time.value; back.time.classList.remove('st-bad'); keepDraft(); drawUnits(); });
+
+    var drawShots = function () {
+      if (!live()) return;
+      photoHead.textContent = t('photos', { n: mine.photos.length, max: MAX_PHOTOS });
+      shots.textContent = '';
+      mine.photos.forEach(function (p, i) {
+        var box = el('div', 'st-shot' + (p.state === 'bad' ? ' bad' : ''));
+        if (p.url) { var img = el('img'); img.src = p.url; img.alt = t('photo_n', { n: i + 1 }); box.appendChild(img); }
+        box.appendChild(el('span', '', t(p.state === 'ok' ? 'photo_ok' : p.state === 'busy' ? 'loading' : p.state === 'bad' ? 'photo_bad' : 'photo_wait')));
+        var x = button('', '', function () {
+          if (saving) return;
+          mine.photos.splice(mine.photos.indexOf(p), 1);
+          keepDraft();
+          drawShots();
+        });
+        x.setAttribute('aria-label', t('remove_photo', { n: i + 1 }));
+        x.appendChild(el('i', '', '×'));
+        x.disabled = saving || p.state === 'busy';
+        box.appendChild(x);
+        shots.appendChild(box);
+      });
+      if (mine.photos.length < MAX_PHOTOS) {
+        var add = el('label', 'st-add', t('add_photo')), file = el('input');
+        file.type = 'file';
+        file.accept = 'image/*';
+        file.multiple = true;
+        file.disabled = saving;
+        file.addEventListener('change', function () { addFiles(Array.prototype.slice.call(file.files)); });
+        add.appendChild(file);
+        shots.appendChild(add);
+      }
+      if (saving) submit.textContent = t('uploading', { n: mine.photos.filter(function (p) { return p.file; }).length, total: mine.photos.length });
+    };
+    var addFiles = function (files) {
+      note('');
+      files.slice(0, MAX_PHOTOS - mine.photos.length).reduce(function (before, f) {   // one by one: phones have little memory
+        return before.then(function () {
+          return shrink(f).then(function (url) {
+            if (mine.photos.length < MAX_PHOTOS) mine.photos.push({ key: randomId(), url: url, state: 'wait' });
+            drawShots();
+            if (live()) sendPhotos(mine, drawShots).catch(function () { /* shown on the photo; sent again on Check out */ });
+          }, function (err) { if (live()) note(errorText(err), true); });
+        });
+      }, Promise.resolve());
+    };
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var bad = [];
+      var mark = function (node, wrong) { node.classList.toggle('st-bad', wrong); if (wrong) bad.push(node); };
+      mark(unit, !unit.value);
+      mark(km, !/^\d{1,7}$/.test(v.km || ''));
+      Object.keys(groups).forEach(function (k) { mark(groups[k], !v[k]); });
+      mark(amount, v.depositType === 'Cash' && !/^[1-9]\d{0,6}$/.test(v.depositAmount || ''));
+      mark(back.date, !v.returnDate);
+      mark(back.time, !v.returnTime);
+      if (bad.length) {
+        note(t('err_missing'), true);
+        bad[0].scrollIntoView({ block: 'center' });
+        return;
+      }
+      if (v.returnDate + 'T' + v.returnTime <= nowText()) { back.date.classList.add('st-bad'); note(t('err_return_early'), true); window.scrollTo(0, 0); return; }
+      v.fleetId = unit.value;
+      note('');
+      saving = true;
+      lock(form, true);
+      drawShots();
+      var waiting = mine.sending || Promise.resolve();
+      waiting.catch(function () { /* tried again below */ }).then(function () { return sendPhotos(mine, drawShots); }).catch(function (err) {
+        throw err.code === 'network' ? { code: 'photo' } : err;
+      }).then(function () {
+        submit.textContent = t('saving');
+        return api('checkOut', { id: b.id, request: mine.request, fleetId: v.fleetId, km: v.km, kmOk: mine.kmOk ? '1' : '', fuel: v.fuel, helmets: v.helmets,
+          depositType: v.depositType, depositAmount: v.depositType === 'Cash' ? v.depositAmount : '', returnDate: v.returnDate, returnTime: v.returnTime,
+          photos: JSON.stringify(mine.photos.map(function (p) { return p.file; })) });
+      }).then(function () {
+        saving = false;
+        save('kr-staff-draft', null);
+        delete bookings[b.id];
+        loadedAt = listAt = fleetAt = 0;
+        if (!live()) return;
+        check = null;
+        goBack('booking/' + b.id, t('checked_out'));
+      }, function (err) {
+        saving = false;
+        if (!live() && err.code !== 'session') return;
+        lock(form, false);
+        mine.kmOk = err.code === 'km_odd';
+        drawShots();
+        label();
+        if (err.code === 'km_odd') { km.classList.add('st-bad'); err.last = thousands(err.last); }
+        if (err.code === 'already_out') { save('kr-staff-draft', null); check = null; delete bookings[b.id]; goBack('booking/' + b.id, errorText(err), true); return; }
+        failed(err);
+        if (/^(taken|unit|is_out|not_ready)$/.test(err.code)) { fleetAt = 0; loadFleet(drawUnits, function () {}); }
+      });
+    };
+
+    kmHint.textContent = t('loading');
+    drawShots();
+    drawUnits();
+    loadFleet(drawUnits, function (err) { if (live()) { kmHint.textContent = ''; failed(err); } });
   }
 
   /* ---------- Fleet ---------- */

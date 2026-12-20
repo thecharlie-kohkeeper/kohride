@@ -151,3 +151,42 @@ move_bookings: { en: This vehicle is out of service but still has bookings. Give
 gone_vehicle: { en: This vehicle is no longer in the Sheet. }
 booked_until: { en: 'Booked until {date}' }
 err_none_free: { en: 'No vehicle of this model is free then. Choose other dates or another model.' }
+err_already_out: { en: This booking has already been checked out. }
+err_not_confirmed: { en: Confirm the booking first. }
+err_not_ready: { en: 'This vehicle is in maintenance or out of service. Choose another one, or ask an admin to make it available.' }
+err_km_odd: { en: 'Last time this vehicle had {last} km. Check the number. If it is right, tap the button again.' }
+err_photo_big: { en: A photo is too big. Remove it and take it again. }
+err_photo_gone: { en: A photo could not be found. Remove it and take it again. }
+err_photo: { en: 'Some photos did not upload. Check your signal and tap again, or remove them.' }
+err_photo_read: { en: This file is not a photo the phone can read. }
+check_out: { en: Check out }
+check_out_title: { en: Check out }
+checked_out: { en: 'Checked out. Have a good ride!' }
+last_km: { en: 'Last time: {km}' }
+fuel: { en: Fuel }
+fuel_full: { en: Full }
+fuel_empty: { en: Empty }
+helmets: { en: Helmets }
+deposit: { en: Deposit }
+dep_cash: { en: Cash }
+dep_passport_held: { en: Passport held }
+dep_none: { en: None }
+dep_amount: { en: Deposit amount (THB) }
+passport_hint: { en: Only note that we hold it. Never write down the passport number. }
+photos: { en: 'Photos ({n} of {max})' }
+photos_hint: { en: 'Both sides, front, back, and any scratches.' }
+add_photo: { en: Add photo }
+remove_photo: { en: 'Remove photo {n}' }
+photo_ok: { en: Uploaded }
+photo_wait: { en: Waiting }
+photo_bad: { en: Not uploaded }
+uploading: { en: 'Uploading photos: {n} of {total}' }
+agreed_return: { en: Agreed return }
+yes_km: { en: 'Yes, {km} km is right' }
+extend: { en: Change return date }
+handover: { en: Handover }
+out_at: { en: Picked up }
+km_out: { en: Km }
+show_photos: { en: 'Show photos ({n})' }
+photo_n: { en: 'Photo {n}' }
+by: { en: By }

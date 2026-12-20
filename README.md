@@ -78,7 +78,7 @@ A private page where staff run the daily business on their phones. It uses the s
 **Bookings:** search by name, phone or vehicle, or filter by status and pickup date. Tap a booking to message the customer on WhatsApp, call, change the status, edit the details or write staff notes.
 - The list holds everything still open plus the last 30 days. **Search older bookings too** looks further back.
 - **Confirming needs a return date and a vehicle.** The website's form asks for neither. The form shows which vehicles are free and suggests one; a vehicle can't be booked twice for the same time.
-- **Picked up** and **Returned** can't be chosen here. They will be set by check-out and check-in.
+- **Picked up** and **Returned** can't be chosen here. Check-out sets the first one; check-in will set the second.
 - If two people change the same thing at once, the second one is told and sees the new details first.
 - **New booking** is for walk-ins, phone calls and WhatsApp messages.
 - Every change is written to the **Log** tab with the person's name.
@@ -88,6 +88,15 @@ A private page where staff run the daily business on their phones. It uses the s
 - The models come from Pages CMS → Vehicles. Add a new model there first.
 - Sold or broken for good? Set it to **Out of service** instead of deleting its row, so old rentals keep their history.
 - **Maintenance** vehicles can still be booked for later dates.
+
+**Check-out (handing over a vehicle):** open a confirmed booking and tap **Check out**. Record the km, fuel, helmets, deposit, the agreed return and up to 6 photos. The booking becomes **Picked up** and the vehicle **Rented**.
+- **Passports:** only note that we hold it. Never write the passport number anywhere, notes included.
+- A km number that looks wrong (lower than last time, or more than 5,000 higher) has to be confirmed with a second tap.
+- If the phone loses signal or the page reloads, what you filled in is still there. Photos that are already uploaded stay uploaded.
+- Customer wants to keep it longer? Open the booking and tap **Change return date**.
+
+**Photos** are saved in a private folder, **KohRide rental photos**, in the Google Drive of the account that owns the script. File names start with the Booking ID. A photo someone removes before finishing the check-out stays in that folder; you can delete it there.
+Google asks for access to your whole Drive, because scripts like this can't ask for just one folder. The script only uses that folder. If you'd rather keep it apart, use a separate Google account for KohRide.
 
 **Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.
 

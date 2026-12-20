@@ -301,6 +301,7 @@ test('only check-out and check-in may set Picked up or Returned', () => {
   const out = g.list()[0];
   assert.equal(g.update(out, { status: 'New' }).error, 'closed');
   assert.equal(g.update(out, { name: 'X', staffNotes: 'y' }).error, 'closed');
+  assert.equal(g.update(out, { name: 'X', returnDate: '2027-01-20' }).error, 'closed');
   assert.equal(g.update(out, { staffNotes: 'Flat tyre' }).ok, true);
 });
 
@@ -450,4 +451,127 @@ test('bookings can be found by plate, and pickups show it', () => {
   assert.deepEqual(names(g.list({ older: 1, q: '1กข' })), ['Today']);
   const [p] = today(g).pickups;
   assert.deepEqual([p.plate, p.noUnit], ['1กข 1', false]);
+});
+
+// ---- Check-out ----
+const hex = () => require('crypto').randomBytes(16).toString('hex');
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 7)]).toString('base64');
+function pickup() {
+  const g = desk();
+  g.id = trip(g, 'Som', '2027-01-10 10:00', '2027-01-12 10:00').id;
+  g.photo = (extra = {}) => g.call('uploadPhoto', { id: g.id, stage: 'out', photo: hex(), data: JPEG, ...extra });
+  g.out = (extra = {}) => g.call('checkOut', { id: g.id, request: hex(), fleetId: 'mazda-1', km: '12010', fuel: '1/2', helmets: '0', depositType: 'Cash', depositAmount: '3000', returnDate: '2027-01-12', returnTime: '10:00', photos: '[]', ...extra });
+  g.get = () => g.call('getBooking', { id: g.id });
+  return g;
+}
+
+test('check-out: booking, rental, vehicle and log are all updated, once', () => {
+  const g = pickup(), files = [g.photo().file, g.photo().file], request = hex();
+  assert.equal(g.out({ request, photos: JSON.stringify(files) }).ok, true);
+  assert.equal(g.out({ request, photos: JSON.stringify(files) }).ok, true, 'a repeat is harmless');
+  const [r, ...more] = g.rows('Rentals');
+  assert.equal(more.length, 0);
+  assert.deepEqual([r.Status, r['Fleet ID'], r.Customer, r.Phone, r['Km out'], r['Fuel out'], r['Deposit type'], r['Deposit amount'], r['Out by']], ['Out', 'mazda-1', 'Som', '0812345678', 12010, '1/2', 'Cash', 3000, 'Nok']);
+  assert.equal(r['Due back'].getTime(), at('2027-01-12T10:00:00').getTime());
+  assert.equal(r['Out at'].getTime(), g.now);
+  const { booking, rental } = g.get();
+  assert.equal(booking.status, 'Picked up');
+  assert.deepEqual([rental.photosOut, rental.fuelOut, rental.kmOut], [files, '1/2', '12010']);
+  assert.deepEqual([g.rows('Fleet')[1].Status, g.rows('Fleet')[1].Km], ['Rented', 12010]);
+  assert.match(g.rows('Log').at(-1).Details, /mazda-1 1234; km 12010; due 2027-01-12 10:00; deposit: Cash 3000; photos: 2/);
+  assert.equal(g.out().error, 'already_out');
+  assert.equal(g.errors.length, 0);
+});
+
+test('check-out: wrong or missing details are refused and nothing is saved', () => {
+  const g = pickup();
+  for (const [extra, code] of [[{ km: '' }, 'missing'], [{ km: '12k' }, 'invalid'], [{ fuel: 'Lots' }, 'invalid'], [{ helmets: '' }, 'invalid'], [{ depositType: 'Passport AB123' }, 'invalid'],
+    [{ depositAmount: '' }, 'invalid'], [{ depositAmount: '0' }, 'invalid'], [{ depositType: 'Passport held', depositAmount: 'AB123456' }, 'invalid'], [{ returnTime: '' }, 'missing'], [{ returnDate: '2027-01-09' }, 'return_early'],
+    [{ fleetId: 'x-1' }, 'unit'], [{ request: '' }, 'invalid'], [{ id: 'B0' }, 'gone'], [{ photos: '["nope"]' }, 'photo_gone'], [{ photos: JSON.stringify(Array(7).fill('a')) }, 'invalid']]) {
+    assert.equal(g.out(extra).error, code, JSON.stringify(extra));
+  }
+  assert.equal(g.rows('Rentals').length, 0);
+  assert.equal(g.get().booking.status, 'Confirmed');
+  assert.equal(g.out({ depositType: 'Passport held', depositAmount: '' }).ok, true);
+});
+
+test('check-out: odd km must be confirmed', () => {
+  const g = pickup();
+  assert.deepEqual(g.out({ km: '1201' }), { ok: false, error: 'km_odd', last: 12000 });
+  assert.equal(g.out({ km: '120100' }).error, 'km_odd');
+  assert.equal(g.out({ km: '1201', kmOk: '1' }).ok, true);
+});
+
+test('check-out: only a confirmed booking and a vehicle that is ready', () => {
+  const g = pickup();
+  g.update(g.get().booking, { status: 'Contacted' });
+  assert.equal(g.out().error, 'not_confirmed');
+  g.update(g.get().booking, { status: 'Confirmed' });
+  g.run.setCells_('Fleet', 3, { Status: 'Maintenance' });
+  assert.equal(g.out().error, 'not_ready');
+  g.run.setCells_('Fleet', 3, { Status: 'Rented' });
+  assert.equal(g.out().error, 'is_out');
+  g.car('mazda', '5555');
+  assert.equal(trip(g, 'Next', '2027-01-11 10:00', '2027-01-13 10:00', { fleetId: 'mazda-2' }).ok, true);
+  assert.equal(g.out({ fleetId: 'mazda-2' }).error, 'taken', 'booked by someone else before the return');
+  assert.equal(g.out({ fleetId: 'mazda-2', returnDate: '2027-01-11' }).ok, true, 'another vehicle than booked is fine');
+  assert.equal(g.get().booking.fleetId, 'mazda-2');
+});
+
+test('check-out on another day than booked moves the pickup date', () => {
+  const g = pickup();
+  g.now = at('2027-01-11T15:20:00').getTime();
+  g.token2 = login(g).token;
+  assert.equal(g.post({ action: 'checkOut', token: g.token2, id: g.id, request: hex(), fleetId: 'mazda-1', km: '12010', fuel: 'Full', helmets: '0', depositType: 'None', returnDate: '2027-01-12', returnTime: '10:00' }).ok, true);
+  const b = g.post({ action: 'getBooking', token: g.token2, id: g.id }).booking;
+  assert.deepEqual([b.date, b.time], ['2027-01-11', '15:20']);
+});
+
+test('keeping a vehicle longer updates the rental and is checked for clashes', () => {
+  const g = pickup();
+  g.out();
+  assert.equal(g.update(g.get().booking, { returnDate: '2027-01-14' }).ok, true);
+  assert.equal(g.rows('Rentals')[0]['Due back'].getTime(), at('2027-01-14T10:00:00').getTime());
+  trip(g, 'Next', '2027-01-15 10:00', '2027-01-16 10:00');
+  assert.equal(g.update(g.get().booking, { returnDate: '2027-01-15', returnTime: '12:00' }).error, 'taken');
+  assert.equal(g.update(g.get().booking, { returnDate: '' }).error, 'missing');
+  assert.equal(g.rows('Rentals')[0]['Due back'].getTime(), at('2027-01-14T10:00:00').getTime());
+  assert.equal(g.get().booking.returnDate, '2027-01-14');
+  assert.equal(g.update(g.get().booking, { date: '2027-01-11' }).error, 'closed');
+});
+
+test('today links a return to its booking', () => {
+  const g = pickup();
+  g.out({ returnDate: '2027-01-10', returnTime: '18:00' });
+  assert.deepEqual(today(g).returns.map(r => r.id), [g.id]);
+  g.wait(10 * 60);
+  assert.deepEqual(today(g).overdue.map(r => r.id), [g.id]);
+});
+
+test('photos: only small JPEGs, saved once, and only shown for their own rental', () => {
+  const g = pickup(), photo = hex();
+  const first = g.photo({ photo }).file;
+  assert.equal(g.photo({ photo }).file, first);
+  assert.equal(g.drive.files.length, 1);
+  assert.equal(g.photo({ data: Buffer.alloc(300, 60).toString('base64') }).error, 'invalid');
+  assert.equal(g.photo({ data: '<svg>' }).error, 'invalid');
+  assert.equal(g.photo({ data: 'A'.repeat(2000001) }).error, 'photo_big');
+  assert.equal(g.photo({ stage: '../x' }).error, 'invalid');
+  assert.equal(g.photo({ id: 'B0' }).error, 'gone');
+  assert.equal(g.post({ action: 'uploadPhoto' }).error, 'session');
+  assert.equal(g.call('photo', { id: g.id, file: first }).error, 'photo_gone', 'not part of a rental yet');
+  const other = trip(g, 'Other', '2027-01-10 10:00', '2027-01-12 10:00', { fleetId: 'nmax-1' }).id;
+  assert.equal(g.out({ photos: JSON.stringify([g.photo({ id: other }).file]) }).error, 'photo_gone');
+  g.out({ photos: JSON.stringify([first]) });
+  assert.equal(g.call('photo', { id: g.id, file: first }).data, JPEG);
+  assert.equal(g.call('photo', { id: other, file: first }).error, 'photo_gone');
+});
+
+test('the photo folder is made once, and again if it was deleted', () => {
+  const g = ready();
+  g.run.setup(); g.run.photoFolder_();
+  assert.equal(g.drive.folders.length, 1);
+  g.drive.folders[0].trashed = true;
+  g.run.photoFolder_();
+  assert.equal(g.drive.folders.length, 2);
 });

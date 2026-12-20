@@ -83,6 +83,8 @@ layout: null
 
   <form class="st-screen" id="formScreen" novalidate hidden></form>
 
+  <form class="st-screen" id="checkScreen" novalidate hidden></form>
+
   <section class="st-screen" id="fleetScreen" hidden>
     <div class="st-top">
       <h1 class="st-hed" data-i18n="fleet"></h1>
@@ -104,6 +106,7 @@ layout: null
 </nav>
 
 <script>window.KR_VEHICLES = { {%- for v in site.data.vehicles -%}{{ v.id | jsonify }}: {{ v.brand | append: " " | append: v.model | jsonify | replace: "</", "<\/" }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} };</script>
+<script>window.KR_TWO_WHEELS = [ {%- assign first = true -%}{%- for v in site.data.vehicles -%}{%- if v.type == "two" -%}{% unless first %}, {% endunless %}{{ v.id | jsonify }}{%- assign first = false -%}{%- endif -%}{%- endfor -%} ];</script>
 <script>window.KR_STAFF_TEXT = {{ site.data.staff_text | jsonify | replace: "</", "<\/" }};</script>
 <script src="staff.js?v={{ ver }}"></script>
 </body>

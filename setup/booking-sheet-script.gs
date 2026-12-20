@@ -80,6 +80,7 @@ function setup() {
   DROPDOWNS.forEach(function (d) { dropdown_(tab_(d[0]), d[1], d[2], d[3]); });
   tab_('Staff').hideColumns(TABS.Staff.indexOf('PIN salt') + 1, 2);
   pepper_();
+  photoFolder_();                   // asks for the Google Drive permission now, not on the first photo
   MailApp.getRemainingDailyQuota(); // asks for the email permission now, not on the first booking
   var hasAdmin = rows_('Staff').some(function (s) { return s.Role === 'admin' && s.Active === 'Yes'; });
   if (!hasAdmin) addAdmin();
@@ -239,7 +240,10 @@ var ACTIONS = {
   createBooking: { role: 'staff', run: createBooking_ },
   fleet: { role: 'staff', run: fleet_ },
   addVehicle: { role: 'admin', run: addVehicle_ },
-  updateVehicle: { role: 'admin', run: updateVehicle_ }
+  updateVehicle: { role: 'admin', run: updateVehicle_ },
+  uploadPhoto: { role: 'staff', run: uploadPhoto_ },
+  photo: { role: 'staff', run: photo_ },
+  checkOut: { role: 'staff', run: checkOut_ }
 };
 
 function api_(p) {
@@ -395,7 +399,7 @@ function today_() {
     if (r.Status !== 'Out') return;
     var f = byId[r['Fleet ID']] || {};
     var due = isDate_(r['Due back']) ? r['Due back'].getTime() : null;
-    var item = { name: String(r.Customer), vehicle: String(f.Vehicle || ''), plate: String(f.Plate || r['Fleet ID']), due: due };
+    var item = { id: String(r['Booking ID']), name: String(r.Customer), vehicle: String(f.Vehicle || ''), plate: String(f.Plate || r['Fleet ID']), due: due };
     if (due !== null && due < now) overdue.push(item);
     else if (due === null || Utilities.formatDate(new Date(due), TIME_ZONE, 'yyyy-MM-dd') === today) returns.push(item);
   });
@@ -451,7 +455,10 @@ function matches_(b, p) {
 }
 
 function getBooking_(p) {
-  return { booking: withPlate_(findBooking_(bookings_(), p.id)) };
+  var b = withPlate_(findBooking_(bookings_(), p.id));
+  var out = { booking: b };
+  if (STAFF_STATUSES.indexOf(b.status) < 0) out.rental = rentalInfo_(rentalOf_(b.id));
+  return out;
 }
 
 function findBooking_(list, id) {
@@ -468,9 +475,14 @@ function updateBooking_(p, me) {
     var b = findBooking_(readBookings_(), p.id);
     var d = compare_(b, changes, was, BOOKING_FIELDS, 'booking'), next = d.next, done = d.done;
     if (!done.length) return { booking: withPlate_(b) };
-    if (STAFF_STATUSES.indexOf(b.status) < 0 && (done.length > 1 || next.staffNotes === b.staffNotes)) fail_('closed');
+    // A vehicle that is out can still be kept longer. After its return only the notes can change.
+    if (STAFF_STATUSES.indexOf(b.status) < 0) {
+      var allowed = b.status === 'Picked up' ? ['staffNotes', 'returnDate', 'returnTime'] : ['staffNotes'];
+      if (Object.keys(BOOKING_FIELDS).some(function (k) { return next[k] !== b[k] && allowed.indexOf(k) < 0; })) fail_('closed');
+      if (next.returnDate !== b.returnDate || next.returnTime !== b.returnTime) changeDue_(next);
+    }
     if (next.status !== b.status && STAFF_STATUSES.indexOf(next.status) < 0) fail_('invalid');
-    if (done.length > 1 || (next.staffNotes === b.staffNotes && next.status !== 'Cancelled')) {
+    if (STAFF_STATUSES.indexOf(b.status) > -1 && (done.length > 1 || (next.staffNotes === b.staffNotes && next.status !== 'Cancelled'))) {
       checkBooking_(next);
       if (next.status === 'Confirmed') checkFree_(next, readBookings_());
     }
@@ -647,6 +659,159 @@ function checkFree_(b, bookings) {
     return x.fleetId === b.fleetId && x.bookingId !== b.id && x.from < mine.to && mine.from < x.to;
   })[0];
   if (clash) fail_('taken', { by: clash.name });
+}
+
+// ---- Check-out -----------------------------------------------------------------
+
+var FUEL = ['Full', '3/4', '1/2', '1/4', 'Empty'];
+var DEPOSITS = ['Cash', 'Passport held', 'None'];
+var MAX_PHOTOS = 6;
+var MAX_PHOTO_CHARS = 2000000; // about 1.5 MB; the portal makes photos much smaller before sending
+
+function checkOut_(p, me) {
+  var photos = photoFiles_(p.photos, p.id, 'out'); // looked up first: Google Drive is slow, so not while others wait
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var bookings = readBookings_(), b = findBooking_(bookings, p.id);
+      if (b.status === 'Picked up' || b.status === 'Returned') fail_('already_out');
+      if (b.status !== 'Confirmed') fail_('not_confirmed');
+
+      var unit = readFleet_().filter(function (f) { return f.id === p.fleetId; })[0];
+      if (!unit) fail_('unit');
+      if (unit.status === 'Rented' || rows_('Rentals').some(function (r) { return r['Fleet ID'] === unit.id && r.Status === 'Out'; })) fail_('is_out');
+      if (unit.status !== 'Available') fail_('not_ready');
+
+      var helmets = String(p.helmets || ''), amount = String(p.depositAmount || ''), km = String(p.km || '');
+      if (!km) fail_('missing');
+      if (!/^\d{1,7}$/.test(km) || FUEL.indexOf(p.fuel) < 0 || !/^[0-4]$/.test(helmets)) fail_('invalid');
+      if (DEPOSITS.indexOf(p.depositType) < 0) fail_('invalid');
+      if (p.depositType === 'Cash' ? !/^[1-9]\d{0,6}$/.test(amount) : amount !== '') fail_('invalid');
+      checkKm_(Number(km), unit.km, p.kmOk);
+
+      var now = new Date(), today = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd');
+      b.fleetId = unit.id;
+      b.returnDate = String(p.returnDate || '');
+      b.returnTime = String(p.returnTime || '');
+      if (!b.returnTime) fail_('missing');
+      var cells = { Status: 'Picked up', 'Fleet ID': cell_('fleetId', unit.id, 30), 'Return date': b.returnDate, 'Return time': cell_('returnTime', b.returnTime, 5) };
+      if (b.date !== today) { // picked up on another day than booked: the calendar shows what really happened
+        b.date = cells.Date = today;
+        b.time = Utilities.formatDate(now, TIME_ZONE, 'HH:mm');
+        cells.Time = cell_('time', b.time, 5);
+      }
+      checkBooking_(b);
+      var due = dueDate_(b);
+      if (due <= now) fail_('return_early');
+      checkFree_(b, bookings);
+
+      var rental = {
+        'Rental ID': 'R' + Utilities.getUuid().slice(0, 8).toUpperCase(), 'Booking ID': b.id, 'Fleet ID': cell_('fleetId', unit.id, 30), Status: 'Out',
+        Customer: cell_('name', b.name, 80), Phone: cell_('phone', b.phone, 40), 'Out at': now, 'Due back': due,
+        'Km out': Number(km), 'Fuel out': cell_('fuel', p.fuel, 10), Helmets: Number(helmets),
+        'Deposit type': p.depositType, 'Deposit amount': amount ? Number(amount) : '',
+        'Photos out': photos.map(photoLink_).join('\n'), 'Out by': clean_(me.name, 40)
+      };
+      append_('Rentals', rental);
+      setCells_('Bookings', b.row, cells);
+      setCells_('Fleet', unit.row, { Status: 'Rented', Km: Number(km) });
+      log_(me, 'Checked out', b.id + ' ' + b.name, unit.id + ' ' + unit.plate + '; km ' + km + '; due ' + b.returnDate + ' ' + b.returnTime +
+        '; deposit: ' + p.depositType + (amount ? ' ' + amount : '') + '; photos: ' + photos.length, p.request);
+      return { id: b.id };
+    });
+  });
+}
+
+// A km reading below the last one, or far above it, is usually a typing mistake. Staff can insist (kmOk).
+function checkKm_(km, last, ok) {
+  if (ok !== '1' && last !== '' && (km < Number(last) || km > Number(last) + 5000)) fail_('km_odd', { last: Number(last) });
+}
+
+function dueDate_(b) {
+  return new Date(b.returnDate + 'T' + (b.returnTime || '23:59') + ':00+07:00');
+}
+
+// The customer keeps the vehicle longer (or brings it back sooner).
+function changeDue_(b) {
+  checkBooking_(b);
+  if (!b.returnDate || !b.returnTime) fail_('missing');
+  checkFree_(b, readBookings_());
+  var r = rentalOf_(b.id);
+  if (r) setCells_('Rentals', r._row, { 'Due back': dueDate_(b) });
+}
+
+function rentalOf_(bookingId) {
+  return rows_('Rentals').filter(function (r) { return r['Booking ID'] === bookingId; }).pop();
+}
+
+function rentalInfo_(r) {
+  if (!r) return null;
+  var time = function (v) { return isDate_(v) ? v.getTime() : null; };
+  return {
+    id: r['Rental ID'], outAt: time(r['Out at']), due: time(r['Due back']), outBy: String(r['Out by']), kmOut: String(r['Km out']),
+    fuelOut: isDate_(r['Fuel out']) ? '' : String(r['Fuel out']), helmets: String(r.Helmets),
+    depositType: String(r['Deposit type']), depositAmount: String(r['Deposit amount']), photosOut: photoIds_(r['Photos out'])
+  };
+}
+
+// ---- Photos --------------------------------------------------------------------
+// Saved in a private folder in the Google Drive of the person who owns this script.
+
+function photoFolder_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('PHOTO_FOLDER');
+  if (id) {
+    try {
+      var found = DriveApp.getFolderById(id);
+      if (!found.isTrashed()) return found;
+    } catch (e) { /* deleted for good: make a new one */ }
+  }
+  var folder = DriveApp.createFolder('KohRide rental photos');
+  props.setProperty('PHOTO_FOLDER', folder.getId());
+  return folder;
+}
+
+// One photo per request, so a lost signal only costs one photo. "photo" is a random ID made by the
+// phone: sending the same photo again gives back the first copy.
+function uploadPhoto_(p) {
+  if (!/^[0-9a-f]{32}$/.test(String(p.photo || '')) || ['out', 'in'].indexOf(p.stage) < 0) fail_('invalid');
+  var data = String(p.data || '');
+  if (data.length > MAX_PHOTO_CHARS) fail_('photo_big');
+  findBooking_(readBookings_(), p.id);
+  var name = p.id + '-' + p.stage + '-' + p.photo + '.jpg', folder = photoFolder_();
+  var same = folder.getFilesByName(name);
+  if (same.hasNext()) return { file: same.next().getId() };
+  var bytes;
+  try { bytes = Utilities.base64Decode(data); } catch (e) { fail_('invalid'); }
+  if (bytes.length < 100 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8) fail_('invalid'); // not a JPEG
+  return { file: folder.createFile(Utilities.newBlob(bytes, 'image/jpeg', name)).getId() };
+}
+
+// Checks that these photos were uploaded for this booking. Returns their file IDs.
+function photoFiles_(json, bookingId, stage) {
+  var ids = parse_(json || '[]');
+  if (!Array.isArray(ids) || ids.length > MAX_PHOTOS) fail_('invalid');
+  return ids.map(function (id) {
+    var name = '';
+    try { name = DriveApp.getFileById(String(id)).getName(); } catch (e) { /* unknown file */ }
+    if (name.indexOf(bookingId + '-' + stage + '-') !== 0) fail_('photo_gone');
+    return String(id);
+  });
+}
+
+// Sends one photo to the portal, but only a photo that belongs to that booking's rental.
+function photo_(p) {
+  var r = rentalOf_(String(p.id || ''));
+  if (!r || photoIds_(r['Photos out']).concat(photoIds_(r['Photos in'])).indexOf(p.file) < 0) fail_('photo_gone');
+  var blob;
+  try { blob = DriveApp.getFileById(p.file).getBlob(); } catch (e) { fail_('photo_gone'); }
+  return { data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function photoLink_(id) {
+  return 'https://drive.google.com/file/d/' + id + '/view';
+}
+
+function photoIds_(cell) {
+  return (String(cell || '').match(/\/d\/[\w-]+/g) || []).map(function (x) { return x.slice(3); });
 }
 
 function addVehicle_(p, me) {

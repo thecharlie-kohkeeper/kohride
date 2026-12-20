@@ -9,6 +9,7 @@ function coerce(v) {
   if (v[0] === "'") return v.slice(1);
   if (v[0] === '=') return '#FORMULA';
   if (/^[+-]?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(v)) return Number(v);
+  if (/^[1-9]\d?\/[1-9]\d?$/.test(v)) return new Date(2027, 0, 1); // "1/2" becomes a date
   if (/^\d{4}-\d\d-\d\d$/.test(v)) return new Date(v + 'T00:00:00+07:00');
   if (/^\d{1,2}:\d\d( [AP]M)?$/i.test(v)) return Object.assign(new Date(-2209161600000), { shown: v }); // times become a date in 1899
   return v;
@@ -59,7 +60,7 @@ class Sheet {
 }
 
 function load() {
-  const g = { now: Date.parse('2027-01-10T02:00:00Z'), answers: [], alerts: [], mails: [], props: {}, cache: new Map(), errors: [], menu: [] };
+  const g = { now: Date.parse('2027-01-10T02:00:00Z'), answers: [], alerts: [], mails: [], props: {}, cache: new Map(), errors: [], menu: [], drive: { folders: [], files: [] } };
   const book = {
     sheets: [], zone: 'America/New_York',
     setSpreadsheetTimeZone(z) { this.zone = z; },
@@ -100,11 +101,22 @@ function load() {
       remove(k) { g.cache.delete(k); }
     }) },
     Utilities: {
-      formatDate(d, timeZone, f) { if (f !== 'yyyy-MM-dd') throw new Error('Not faked: ' + f); return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); },
+      formatDate(d, timeZone, f) { if (f === 'HH:mm') return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d); if (f !== 'yyyy-MM-dd') throw new Error('Not faked: ' + f); return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); },
       DigestAlgorithm: { SHA_256: 'sha256' },
+      base64Decode: t => { if (!/^[A-Za-z0-9+/]*=*$/.test(t)) throw new Error('Bad base64'); return bytes(Buffer.from(t, 'base64')); },
+      base64Encode: b => Buffer.from(b.map(x => x & 255)).toString('base64'),
+      newBlob: (b, type, name) => ({ b, type, name, getBytes: () => b }),
       getUuid: () => crypto.randomUUID(),
       computeDigest: (a, t) => bytes(crypto.createHash(a).update(t).digest()),
       computeHmacSha256Signature: (t, k) => bytes(crypto.createHmac('sha256', k).update(t).digest())
+    },
+    DriveApp: {
+      createFolder(name) { const f = { id: 'folder' + g.drive.folders.length, name, trashed: false, getId: () => f.id, isTrashed: () => f.trashed,
+        createFile(blob) { const x = { id: 'file_' + crypto.randomBytes(8).toString('hex'), blob, getId: () => x.id, getName: () => blob.name, getBlob: () => blob }; g.drive.files.push(x); return x; },
+        getFilesByName(n) { const l = g.drive.files.filter(x => x.blob.name === n); return { hasNext: () => l.length > 0, next: () => l.shift() }; } };
+        g.drive.folders.push(f); return f; },
+      getFolderById(id) { const f = g.drive.folders.find(x => x.id === id); if (!f) throw new Error('No folder'); return f; },
+      getFileById(id) { const f = g.drive.files.find(x => x.id === id); if (!f) throw new Error('No file'); return f; }
     },
     MailApp: { getRemainingDailyQuota: () => 100, sendEmail: (...a) => g.mails.push(a) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
