@@ -1,10 +1,13 @@
 /**
- * KohRide — booking requests → Google Sheet + email (and optional Telegram).
+ * KohRide — booking requests → Google Sheet + email (and optional Telegram),
+ * and the staff portal (kohride-kpg.com/staff/).
  *
  * HOW TO SET UP (once, about 10 minutes — see "KohRide admin setup" for pictures):
  *   1. Create a new Google Sheet, name it "KohRide Bookings".
  *   2. Extensions → Apps Script. Delete what's there, paste this whole file, click Save.
- *   3. In the toolbar choose the function "setup" and click Run. Allow the permissions.
+ *   3. Reload the Google Sheet. A "KohRide" menu appears: choose KohRide → Set up.
+ *      Allow the permissions, then choose Set up again if nothing happened.
+ *      It asks for the first admin's name and PIN. PINs are never written in this file.
  *      (Google warns the app is unverified because you wrote it yourself:
  *       Advanced → Go to KohRide (unsafe) → Allow.)
  *   4. Deploy → New deployment → type "Web app".
@@ -12,8 +15,9 @@
  *      Click Deploy and copy the Web app URL (ends with /exec).
  *   5. Paste that URL into Pages CMS → Settings → "Booking sheet link" and save.
  *
- * After changing this script later: Deploy → Manage deployments → edit (pencil) →
- * Version: New version → Deploy. The URL stays the same.
+ * After changing this script later: save, run KohRide → Set up in the Sheet FIRST (so Google
+ * can ask for any new permission), then Deploy → Manage deployments → edit (pencil) →
+ * Version: New version → Deploy. The URL stays the same. Set up never deletes rows.
  */
 
 // ---- Your settings ----------------------------------------------------------
@@ -29,29 +33,118 @@ var SHEET_NAME = 'Bookings';
 var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from'];
 var STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up', 'Returned', 'Cancelled'];
 
-/** Run once from the editor: creates the Bookings tab, headings, status dropdown and colours. */
+// The staff portal's tabs. New headings may be added at the end; never rename or reorder these.
+var TABS = {
+  Staff: ['Staff ID', 'Name', 'Role', 'Active', 'PIN salt', 'PIN hash', 'Created'],
+  Fleet: ['Fleet ID', 'Vehicle', 'Plate', 'Status', 'Km', 'Notes'],
+  Rentals: ['Rental ID', 'Booking ID', 'Fleet ID', 'Status', 'Customer', 'Phone', 'Out at', 'Due back', 'Km out',
+    'Fuel out', 'Helmets', 'Deposit type', 'Deposit amount', 'Photos out', 'Out by', 'Back at', 'Km in', 'Fuel in',
+    'Damage', 'Photos in', 'Extra charges', 'Extra reason', 'Deposit returned', 'Total', 'In by'],
+  Payments: ['Payment ID', 'When', 'Rental ID', 'Direction', 'Method', 'Amount', 'Note', 'Staff'],
+  Maintenance: ['Maintenance ID', 'Date', 'Fleet ID', 'Type', 'Km', 'Cost', 'Notes', 'Next due km', 'Next due date', 'Staff'],
+  Log: ['When', 'Staff ID', 'Staff', 'Action', 'Item', 'Details', 'Request ID']
+};
+// Dropdowns: [tab, heading, choices, colours (optional)]
+var DROPDOWNS = [
+  ['Bookings', 'Status', STATUSES, ['#E9D3CC', '#F3E6C8', '#D7E8D0', '#CFE0EE', '#E4E4E4', '#F2D0CC']],
+  ['Staff', 'Role', ['staff', 'admin']],
+  ['Staff', 'Active', ['Yes', 'No'], ['#D7E8D0', '#E4E4E4']],
+  ['Fleet', 'Status', ['Available', 'Rented', 'Maintenance', 'Out of service'], ['#D7E8D0', '#CFE0EE', '#F3E6C8', '#F2D0CC']],
+  ['Rentals', 'Status', ['Out', 'Returned'], ['#CFE0EE', '#E4E4E4']],
+  ['Rentals', 'Deposit type', ['Cash', 'Passport held', 'None']],
+  ['Rentals', 'Deposit returned', ['Yes', 'No']],
+  ['Payments', 'Direction', ['In', 'Out'], ['#D7E8D0', '#F2D0CC']],
+  ['Payments', 'Method', ['Cash', 'Transfer', 'Card']],
+  ['Maintenance', 'Type', ['Oil change', 'Tyres', 'Repair', 'Other']]
+];
+
+/** Adds the "KohRide" menu to the Google Sheet. */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('KohRide')
+    .addItem('Set up', 'setup')
+    .addItem('Add an admin or reset a PIN', 'addAdmin')
+    .addToUi();
+}
+
+/**
+ * Creates any missing tabs, headings, dropdowns and colours, then asks for the first admin.
+ * Safe to run again at any time: it only adds what is missing and never deletes rows.
+ */
 function setup() {
-  var sheet = getSheet_();
-  sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS])
-    .setFontWeight('bold').setBackground('#0D0D0D').setFontColor('#FAF8F5');
-  sheet.setFrozenRows(1);
-  sheet.setColumnWidths(1, HEADERS.length, 140);
-  sheet.setColumnWidth(8, 260);
-  sheet.setColumnWidth(11, 220);
-  var status = sheet.getRange(2, 2, sheet.getMaxRows() - 1, 1);
-  status.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).build());
-  var rules = [
-    ['New', '#E9D3CC'], ['Contacted', '#F3E6C8'], ['Confirmed', '#D7E8D0'],
-    ['Picked up', '#CFE0EE'], ['Returned', '#E4E4E4'], ['Cancelled', '#F2D0CC']
-  ].map(function (r) {
-    return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(r[0]).setBackground(r[1]).setRanges([status]).build();
-  });
-  sheet.setConditionalFormatRules(rules);
+  prepareTab_(getSheet_(), HEADERS);
+  getSheet_().setColumnWidth(8, 260).setColumnWidth(11, 220);
+  Object.keys(TABS).forEach(function (name) { prepareTab_(tab_(name), TABS[name]); });
+  DROPDOWNS.forEach(function (d) { dropdown_(tab_(d[0]), d[1], d[2], d[3]); });
+  tab_('Staff').hideColumns(TABS.Staff.indexOf('PIN salt') + 1, 2);
+  pepper_();
   MailApp.getRemainingDailyQuota(); // asks for the email permission now, not on the first booking
+  var hasAdmin = rows_('Staff').some(function (s) { return s.Role === 'admin' && s.Active === 'Yes'; });
+  if (!hasAdmin) addAdmin();
+}
+
+/** Asks for a name and PIN, then creates that admin. An existing name gets the new PIN instead. */
+function addAdmin() {
+  var ui = SpreadsheetApp.getUi();
+  var ask = function (text) {
+    var r = ui.prompt('KohRide staff portal', text, ui.ButtonSet.OK_CANCEL);
+    return r.getSelectedButton() === ui.Button.OK ? r.getResponseText().trim() : null;
+  };
+  var name = ask('Admin name (you type this once on your phone):');
+  if (!name) return ui.alert('No admin was added. Choose KohRide → Add an admin when you are ready.');
+  var pin = ask('Choose a ' + PIN_LENGTH + '-digit PIN for ' + name + ':');
+  if (pin === null) return ui.alert('No admin was added.');
+  var problem = pinProblem_(pin);
+  if (problem) return ui.alert(problem + ' Nothing was saved. Please try again.');
+  if (ask('Type the same PIN again:') !== pin) return ui.alert('The two PINs were different. Nothing was saved.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var old = findStaff_(name);
+    if (old) {
+      setPin_(old, pin);
+      setCells_('Staff', old._row, { Role: 'admin', Active: 'Yes' });
+    } else {
+      addStaff_(name, 'admin', pin);
+    }
+    log_({ id: '', name: 'Google Sheet' }, old ? 'Admin PIN reset' : 'Admin added', name);
+  } finally {
+    lock.releaseLock();
+  }
+  ui.alert(name + ' can now sign in at kohride-kpg.com/staff/');
+}
+
+// Writes the headings on an empty tab, or adds only the missing ones after the last column.
+function prepareTab_(sheet, headers) {
+  var have = sheet.getLastColumn() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
+  var missing = headers.filter(function (h) { return have.indexOf(h) < 0; });
+  if (missing.length) {
+    var need = have.length + missing.length - sheet.getMaxColumns();
+    if (need > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), need);
+    sheet.getRange(1, have.length + 1, 1, missing.length).setValues([missing])
+      .setFontWeight('bold').setBackground('#0D0D0D').setFontColor('#FAF8F5');
+    sheet.setColumnWidths(have.length + 1, missing.length, 140);
+  }
+  sheet.setFrozenRows(1);
+}
+
+// A dropdown for one column, with colours. Leaves your own colour rules on other columns alone.
+function dropdown_(sheet, heading, choices, colours) {
+  var col = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].indexOf(heading) + 1;
+  var range = sheet.getRange(2, col, sheet.getMaxRows() - 1, 1);
+  range.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(choices, true).build());
+  if (!colours) return;
+  var others = sheet.getConditionalFormatRules().filter(function (rule) {
+    return !rule.getRanges().every(function (r) { return r.getColumn() === col && r.getNumColumns() === 1; });
+  });
+  sheet.setConditionalFormatRules(others.concat(choices.map(function (c, i) {
+    return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c).setBackground(colours[i]).setRanges([range]).build();
+  })));
 }
 
 /** The website sends each booking here. */
 function doPost(e) {
+  if (e && e.parameter && e.parameter.action) return json_(api_(e.parameter)); // the staff portal
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -118,4 +211,230 @@ function clean_(v, max) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// =============================================================================
+// Staff portal API. The portal POSTs form-encoded: action=…&token=…&…
+// Every reply is JSON: { ok: true, … } or { ok: false, error: 'code' }.
+// =============================================================================
+
+var PIN_LENGTH = 6;
+var MAX_WRONG_PINS = 5;
+var LOCKOUT_MS = 15 * 60 * 1000;
+var SESSION_IDLE_S = 6 * 60 * 60;        // CacheService keeps things for 6 hours at most
+var SESSION_MAX_MS = 12 * 60 * 60 * 1000; // then sign in again, however busy the day was
+
+// role: who may use the action. No role = no sign-in needed (login only).
+var ACTIONS = {
+  login: { run: login_ },
+  session: { role: 'staff', run: function (p, me) { return { name: me.name, role: me.role }; } },
+  logout: { role: 'staff', run: logout_ }
+};
+
+function api_(p) {
+  try {
+    if (!Object.prototype.hasOwnProperty.call(ACTIONS, p.action)) fail_('action');
+    var action = ACTIONS[p.action];
+    var me = action.role ? auth_(p.token, action.role) : null;
+    var out = action.run(p, me) || {};
+    out.ok = true;
+    if (me) out.ttl = me.ttl;
+    return out;
+  } catch (err) {
+    if (err && err.api) return err.api;
+    console.error(err);
+    return { ok: false, error: 'server' };
+  }
+}
+
+// Stops the request and sends this error code to the portal.
+function fail_(code, extra) {
+  var api = extra || {};
+  api.ok = false;
+  api.error = code;
+  throw { api: api };
+}
+
+// Only one change at a time, so two phones can't overwrite each other.
+function locked_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) fail_('busy');
+  try {
+    return fn();
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
+}
+
+// ---- Signing in -------------------------------------------------------------
+
+function login_(p) {
+  return locked_(function () {
+    var staff = findStaff_(p.name);
+    if (!staff || staff.Active !== 'Yes') fail_('login');
+
+    // Wrong tries are counted per person, so a stranger can't lock out the whole team.
+    var props = PropertiesService.getScriptProperties();
+    var key = 'wrong_' + staff['Staff ID'];
+    var now = Date.now();
+    var wrong = JSON.parse(props.getProperty(key) || 'null');
+    if (!wrong || now - wrong.since >= LOCKOUT_MS) wrong = { n: 0, since: now };
+    if (wrong.n >= MAX_WRONG_PINS) fail_('locked', { minutes: Math.ceil((wrong.since + LOCKOUT_MS - now) / 60000) });
+
+    if (!sameText_(hashPin_(String(p.pin || ''), staff['PIN salt']), staff['PIN hash'])) {
+      wrong.n++;
+      if (wrong.n >= MAX_WRONG_PINS) wrong.since = now; // the full 15 minutes start at the last try
+      props.setProperty(key, JSON.stringify(wrong));
+      if (wrong.n < MAX_WRONG_PINS) fail_('login');
+      log_(person_(staff), 'Locked out', '', MAX_WRONG_PINS + ' wrong PINs');
+      fail_('locked', { minutes: LOCKOUT_MS / 60000 });
+    }
+    props.deleteProperty(key);
+
+    var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    CacheService.getScriptCache().put(sessionKey_(token),
+      JSON.stringify({ id: staff['Staff ID'], since: now, pin: staff['PIN hash'] }), SESSION_IDLE_S);
+    log_(person_(staff), 'Signed in');
+    return { token: token, name: staff.Name, role: staff.Role, ttl: SESSION_IDLE_S };
+  });
+}
+
+function logout_(p) {
+  CacheService.getScriptCache().remove(sessionKey_(p.token));
+}
+
+// Checks the token, and that the person is still active with the same PIN and the right role.
+function auth_(token, role) {
+  if (!/^[0-9a-f]{64}$/.test(String(token || ''))) fail_('session');
+  var cache = CacheService.getScriptCache();
+  var key = sessionKey_(token);
+  var session = JSON.parse(cache.get(key) || 'null');
+  if (!session) fail_('session');
+  var left = Math.floor((session.since + SESSION_MAX_MS - Date.now()) / 1000);
+  var staff = rows_('Staff').filter(function (s) { return s['Staff ID'] === session.id; })[0];
+  if (left < 1 || !staff || staff.Active !== 'Yes' || staff['PIN hash'] !== session.pin) {
+    cache.remove(key);
+    fail_('session');
+  }
+  if (role === 'admin' && staff.Role !== 'admin') fail_('role');
+  var me = person_(staff);
+  me.ttl = Math.min(SESSION_IDLE_S, left);
+  cache.put(key, JSON.stringify(session), me.ttl);
+  return me;
+}
+
+// Only a fingerprint of the token is kept, never the token itself.
+function sessionKey_(token) {
+  return 'session_' + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
+}
+
+// ---- Staff and PINs ---------------------------------------------------------
+
+function person_(staff) {
+  return { id: staff['Staff ID'], name: staff.Name, role: staff.Role === 'admin' ? 'admin' : 'staff' };
+}
+
+function findStaff_(name) {
+  var key = nameKey_(name);
+  return key ? rows_('Staff').filter(function (s) { return nameKey_(s.Name) === key; })[0] : undefined;
+}
+
+function nameKey_(name) {
+  return String(name == null ? '' : name).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function pinProblem_(pin) {
+  if (!new RegExp('^[0-9]{' + PIN_LENGTH + '}$').test(pin)) return 'The PIN must be exactly ' + PIN_LENGTH + ' digits.';
+  if (/^(\d)\1+$/.test(pin) || '01234567890'.indexOf(pin) > -1 || '09876543210'.indexOf(pin) > -1) return 'That PIN is too easy to guess.';
+  return '';
+}
+
+function addStaff_(name, role, pin) {
+  var salt = newSalt_();
+  append_('Staff', {
+    'Staff ID': 'S' + Utilities.getUuid().slice(0, 8), Name: clean_(name, 40), Role: role, Active: 'Yes',
+    'PIN salt': salt, 'PIN hash': hashPin_(pin, salt), Created: new Date()
+  });
+}
+
+// A new PIN also signs the person out everywhere and clears a lockout.
+function setPin_(staff, pin) {
+  var salt = newSalt_();
+  setCells_('Staff', staff._row, { 'PIN salt': salt, 'PIN hash': hashPin_(pin, salt) });
+  PropertiesService.getScriptProperties().deleteProperty('wrong_' + staff['Staff ID']);
+}
+
+function newSalt_() {
+  return 's' + Utilities.getUuid().replace(/-/g, '');
+}
+
+// The hash also needs a secret that lives in the script's own storage, not in the Sheet.
+// Without it, a copy of the Staff tab can't be used to work out anyone's PIN.
+function hashPin_(pin, salt) {
+  return 'h' + hex_(Utilities.computeHmacSha256Signature(salt + ':' + pin, pepper_()));
+}
+
+function pepper_() {
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('PIN_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('PIN_SECRET', secret);
+  }
+  return secret;
+}
+
+function sameText_(a, b) {
+  a = String(a); b = String(b);
+  var diff = a.length ^ b.length;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function hex_(bytes) {
+  return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+// ---- Reading and writing tabs by heading --------------------------------------
+
+function tab_(name) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName(name) || ss.insertSheet(name, ss.getSheets().length);
+}
+
+// Every filled row as { heading: value, _row: row number }.
+function rows_(name) {
+  var values = tab_(name).getDataRange().getValues();
+  var heads = values.shift();
+  return values.map(function (v, i) {
+    var o = { _row: i + 2 };
+    heads.forEach(function (h, c) { if (h) o[h] = v[c]; });
+    return o;
+  }).filter(function (o) { return o[heads[0]] !== ''; });
+}
+
+// Text passed to append_ and setCells_ must already have been through clean_.
+function append_(name, record) {
+  var sheet = tab_(name);
+  var heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  sheet.appendRow(heads.map(function (h) { return record[h] === undefined ? '' : record[h]; }));
+}
+
+function setCells_(name, row, changes) {
+  var sheet = tab_(name);
+  var heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  Object.keys(changes).forEach(function (h) {
+    var col = heads.indexOf(h) + 1;
+    if (!col) throw new Error('Missing heading "' + h + '" in ' + name + '. Run KohRide → Set up.');
+    sheet.getRange(row, col).setValue(changes[h]);
+  });
+}
+
+// Who did what and when.
+function log_(who, action, item, details, requestId) {
+  append_('Log', {
+    When: new Date(), 'Staff ID': who.id, Staff: clean_(who.name, 40), Action: action,
+    Item: clean_(item, 80), Details: clean_(details, 500), 'Request ID': clean_(requestId, 40)
+  });
 }

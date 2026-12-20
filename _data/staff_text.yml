@@ -1,0 +1,26 @@
+# Words used in the staff portal (/staff/). Not part of Pages CMS.
+# If a Thai text is missing, the English one is shown.
+title: { en: Staff portal }
+name_label: { en: Your name }
+name_hint: { en: Type it exactly as the admin set it up. You only do this once on this phone. }
+next: { en: Continue }
+hello: { en: 'Hello, {name}' }
+enter_pin: { en: Enter your PIN }
+not_you: { en: Not you? }
+delete: { en: Delete last digit }
+confirm: { en: Sign in }
+pin_progress: { en: '{n} of {total} digits entered' }
+checking: { en: 'Checking…' }
+sign_out: { en: Sign out }
+signed_out: { en: You are signed out. }
+role_staff: { en: Staff }
+role_admin: { en: Admin }
+home_soon: { en: 'You are signed in. Today’s pickups and returns will appear here.' }
+try_again: { en: Try again }
+err_login: { en: Wrong name or PIN. Please try again. }
+err_locked: { en: 'Too many wrong PINs. Try again in {minutes} min.' }
+err_session: { en: 'You were signed out automatically. Please enter your PIN.' }
+err_network: { en: 'No connection. Check your signal and try again.' }
+err_busy: { en: 'The system is busy. Please try again in a moment.' }
+err_server: { en: 'Something went wrong. Please try again.' }
+err_setup: { en: The portal is not connected to the booking sheet yet. }

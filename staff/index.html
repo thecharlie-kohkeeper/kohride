@@ -1,0 +1,66 @@
+---
+layout: null
+---
+{%- assign ver = site.time | date: "%s" -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>KohRide Staff</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0D0D0D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KohRide">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&amp;family=Jost:wght@400;500;600&amp;family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../styles.css?v={{ ver }}">
+<link rel="stylesheet" href="staff.css?v={{ ver }}">
+</head>
+<body class="staff" data-api="{{ site.data.settings.booking_sheet_url | escape }}">
+
+<header class="st-head">
+  <span class="logo-main">KohRide</span>
+  <button type="button" class="st-link" id="signOut" data-i18n="sign_out" hidden></button>
+</header>
+
+<main class="st-main">
+  <p class="st-note" id="note" role="alert"></p>
+
+  <form class="st-screen" id="nameScreen" novalidate hidden>
+    <h1 class="st-hed" data-i18n="title"></h1>
+    <label class="field"><span class="caps" data-i18n="name_label"></span>
+      <input type="text" id="nameInput" autocomplete="username" autocapitalize="words" spellcheck="false" maxlength="40" enterkeyhint="next"></label>
+    <p class="st-hint" data-i18n="name_hint"></p>
+    <button type="submit" class="btn" data-i18n="next"></button>
+  </form>
+
+  <section class="st-screen st-pin" id="pinScreen" hidden>
+    <div>
+      <h1 class="st-hed" id="pinHello"></h1>
+      <p class="st-hint"><span data-i18n="enter_pin"></span> · <button type="button" class="st-link" id="notYou" data-i18n="not_you"></button></p>
+    </div>
+    <div class="st-dots" id="dots" role="img"></div>
+    <div class="st-pad" id="pad"></div>
+  </section>
+
+  <section class="st-screen" id="homeScreen" hidden>
+    <h1 class="st-hed" id="homeHello"></h1>
+    <p class="caps st-role" id="homeRole"></p>
+    <p class="st-hint" data-i18n="home_soon"></p>
+  </section>
+
+  <button type="button" class="btn btn--ghost st-retry" id="retry" data-i18n="try_again" hidden></button>
+</main>
+
+<script>window.KR_STAFF_TEXT = {{ site.data.staff_text | jsonify | replace: "</", "<\/" }};</script>
+<script src="staff.js?v={{ ver }}"></script>
+</body>
+</html>

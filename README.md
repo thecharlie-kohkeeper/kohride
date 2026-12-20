@@ -40,18 +40,43 @@ Each request from the booking card is saved as a new row in a Google Sheet, and 
 
 1. Open **https://sheets.new** to create a Google Sheet. Name it **KohRide Bookings**.
 2. Menu **Extensions → Apps Script**. Delete everything in the editor. Paste the whole file `setup/booking-sheet-script.gs` from this repository. Click **Save** (💾).
-3. In the toolbar's function list choose **setup**, click **Run**, then **Review permissions** and choose your account.
+3. Go back to the Google Sheet and reload it. A **KohRide** menu appears at the top: choose **KohRide → Set up**, then choose your account.
    Google warns "Google hasn't verified this app" because you made it yourself: click **Advanced → Go to … (unsafe) → Allow**.
+   If nothing happens after that, choose **KohRide → Set up** once more. It creates all the tabs, then asks for the first admin's name and a 6-digit PIN for the staff portal.
 4. Click **Deploy → New deployment**. Click ⚙️ next to "Select type", choose **Web app**:
    **Execute as: Me** · **Who has access: Anyone** → **Deploy**. Copy the **Web app URL** (ends in `/exec`).
 5. In Pages CMS → **Settings** → **Booking sheet link**, paste the URL and **Save**.
 6. Test it: make a booking on kohride-kpg.com/book.html. A row appears in the **Bookings** tab and an email arrives.
 
-**Using the sheet:** the **Status** column has a dropdown (New, Contacted, Confirmed, Picked up, Returned, Cancelled) with colours. Write your own notes in **Staff notes**. To get an Excel file: **File → Download → Microsoft Excel (.xlsx)**. Share the sheet with staff via the **Share** button.
+**Using the sheet:** the **Status** column has a dropdown (New, Contacted, Confirmed, Picked up, Returned, Cancelled) with colours. Write your own notes in **Staff notes**. To get an Excel file: **File → Download → Microsoft Excel (.xlsx)**. Only share the sheet with admins: anyone who can edit it can get around the staff portal's PINs and activity log. Staff use the **staff portal** instead (below).
 
 **Notifications go to** the Google account that owns the script. To use another address, put it in `NOTIFY_EMAIL` at the top of the script, then **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (the link stays the same).
 
 **Optional Telegram alert:** in Telegram, message **@BotFather** → `/newbot` → copy the token into `TELEGRAM_BOT_TOKEN`. Send your new bot any message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the number after `"chat":{"id":` into `TELEGRAM_CHAT_ID`. Deploy a new version as above.
+
+---
+
+## Staff portal: kohride-kpg.com/staff/
+
+A private page where staff run the daily business on their phones. It uses the same Google Sheet. It isn't linked from the website, so share the address with your staff yourself.
+
+**First time, or after the script has changed (about 3 minutes):**
+
+1. Open the Google Sheet → **Extensions → Apps Script**. If you filled in `NOTIFY_EMAIL` or the Telegram lines at the top, copy them somewhere first.
+2. Replace everything with the new `setup/booking-sheet-script.gs`, put your own lines back, and click **Save**.
+3. Reload the Google Sheet and choose **KohRide → Set up**. Allow any new permissions. It only adds what is missing and never deletes your bookings. Always do this **before** step 4, or bookings could stop arriving until you do.
+4. In Apps Script: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The link stays the same.
+5. The portal needs the **Booking sheet link** in Pages CMS → Settings, the same one the booking form uses.
+
+**Signing in:** open **kohride-kpg.com/staff/**, type your name once, then your 6-digit PIN. You are signed out after 6 hours without use, and after 12 hours in any case. After 5 wrong PINs, that person has to wait 15 minutes.
+
+**Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.
+
+**Admins:** in the Google Sheet choose **KohRide → Add an admin or reset a PIN**. Use this too if an admin forgets their PIN: type the same name and a new PIN. (Anyone named here becomes an admin.)
+
+**Someone left or lost their phone?** In the **Staff** tab, change **Active** to **No**. They are signed out straight away.
+
+PINs are never stored, only a scrambled version that can't be turned back. Don't edit the **PIN salt** and **PIN hash** columns.
 
 ---
 
@@ -67,6 +92,8 @@ Each request from the booking card is saved as a new row in a Google Sheet, and 
 | `i18n.js` | Translations, built automatically from `_data`. Don't edit |
 | `.pages.yml` | The Pages CMS forms |
 | `CNAME` | Keeps the address kohride-kpg.com |
-| `setup/booking-sheet-script.gs` | The Google Sheet script (not part of the website) |
+| `setup/booking-sheet-script.gs` | The Google Sheet script for bookings and the staff portal (not part of the website) |
+| `setup/test/` | Automatic checks for that script: `node --test setup/test/` |
+| `staff/` | The staff portal. Its words are in `_data/staff_text.yml` |
 
 GitHub builds the site with Jekyll every time something changes. Check **Actions** for a green tick.
