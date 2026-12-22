@@ -1797,7 +1797,7 @@
     fleet.vehicles.forEach(function (f) {
       var li = el('li'), a = link('', undefined, '#vehicle/' + f.id), left = el('div');
       left.appendChild(el('b', '', f.plate || f.id));
-      left.appendChild(el('span', '', vehicleName(f.vehicle) + (f.km ? ' · ' + thousands(f.km) + ' ' + t('km') : '')));
+      left.appendChild(el('span', '', vehicleName(f.vehicle) + (f.km ? ' · ' + thousands(f.km) + ' ' + t('km_unit') : '')));
       left.appendChild(el('span', 'st-tag is-' + slug(f.status).replace(/_/g, '-'), vehicleStatus(f.status)));
       if (f.service && f.service.state && f.status !== 'Out of service') left.appendChild(el('span', 'warn', serviceType(f.service.due[0].type) + ': ' + serviceWhen(f.service.due[0])));
       var coming = busyOf(f.id).filter(function (x) { return x.to > now; }), x = coming[0], text = '', cls = '';
@@ -1914,9 +1914,9 @@
       r.list.forEach(function (s) {
         var li = el('li'), left = el('div');
         left.appendChild(el('b', '', serviceType(s.type)));
-        left.appendChild(el('span', '', [day(s.date, true), s.km && thousands(s.km) + ' ' + t('km'), s.by].filter(Boolean).join(' · ')));
+        left.appendChild(el('span', '', [day(s.date, true), s.km && thousands(s.km) + ' ' + t('km_unit'), s.by].filter(Boolean).join(' · ')));
         if (s.notes) left.appendChild(el('span', '', s.notes));
-        if (s.nextKm || s.nextDate) left.appendChild(el('span', '', t('sv_next') + ': ' + [s.nextKm && thousands(s.nextKm) + ' ' + t('km'), s.nextDate && day(s.nextDate, true)].filter(Boolean).join(t('or'))));
+        if (s.nextKm || s.nextDate) left.appendChild(el('span', '', t('sv_next') + ': ' + [s.nextKm && thousands(s.nextKm) + ' ' + t('km_unit'), s.nextDate && day(s.nextDate, true)].filter(Boolean).join(t('or'))));
         li.appendChild(left);
         li.appendChild(el('div', 'when', s.cost ? baht(s.cost) : ''));
         ul.appendChild(li);
@@ -1979,7 +1979,7 @@
     form.appendChild(next);
     var quick = el('div', 'st-chips');
     [1000, 3000, 5000, 10000].forEach(function (n) {
-      quick.appendChild(button('st-chip', '+' + thousands(n) + ' ' + t('km'), function () {
+      quick.appendChild(button('st-chip', '+' + thousands(n) + ' ' + t('km_unit'), function () {
         var now = Number(clean(km));
         if (!now) { km.classList.add('st-bad'); km.focus(); return; }
         nextKm.value = String(now + n);

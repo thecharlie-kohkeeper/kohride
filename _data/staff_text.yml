@@ -338,3 +338,4 @@ staff_name: { en: Name, th: 'ชื่อ' }
 
 lang_switch: { en: Switch language (ภาษาไทย), th: 'เปลี่ยนภาษา (English)' }
 lang_wait: { en: 'Save or go back first, then change the language.', th: 'บันทึกหรือกลับก่อน แล้วค่อยเปลี่ยนภาษา' }
+km_unit: { en: km, th: 'กม.' }
