@@ -339,3 +339,40 @@ staff_name: { en: Name, th: 'ชื่อ' }
 lang_switch: { en: Switch language (ภาษาไทย), th: 'เปลี่ยนภาษา (English)' }
 lang_wait: { en: 'Save or go back first, then change the language.', th: 'บันทึกหรือกลับก่อน แล้วค่อยเปลี่ยนภาษา' }
 km_unit: { en: km, th: 'กม.' }
+
+# Simpler bookings: villa calendar, daily rate, one-tap "Paid"
+view: { en: View, th: 'มุมมอง' }
+list_view: { en: List, th: 'รายการ' }
+ongoing: { en: Ongoing, th: 'กำลังดำเนินการ' }
+done: { en: Done, th: 'เสร็จแล้ว' }
+villa: { en: Villa, th: 'วิลล่า' }
+no_villa: { en: No villa, th: 'ไม่มีวิลล่า' }
+n_days: { en: '{n} d', th: '{n} วัน' }
+villas_add: { en: Add your villas, th: 'เพิ่มวิลล่าของคุณ' }
+cal_older: { en: 'Older rentals may be missing here. Search the list to find them.', th: 'การเช่าที่เก่ากว่านี้อาจไม่แสดงที่นี่ ค้นหาในรายการแทน' }
+confirm_booking: { en: Confirm booking, th: 'ยืนยันการจอง' }
+daily_rate: { en: Daily rate, th: 'ราคาต่อวัน' }
+daily_rate_thb: { en: Daily rate (THB), th: 'ราคาต่อวัน (บาท)' }
+days_x_rate: { en: '{n} days × {rate} = {total}', th: '{n} วัน × {rate} = {total}' }
+paid_q: { en: Paid already?, th: 'จ่ายแล้วหรือยัง?' }
+later_at_checkout: { en: Choose later (at check-out), th: 'เลือกทีหลัง (ตอนส่งรถ)' }
+plate_optional: { en: 'For a car you can choose this at check-out.', th: 'สำหรับรถยนต์ เลือกตอนส่งรถได้' }
+cancel_booking: { en: Cancel booking, th: 'ยกเลิกการจอง' }
+cancel_sure: { en: Tap again to cancel this booking, th: 'แตะอีกครั้งเพื่อยกเลิกการจองนี้' }
+cancelled_done: { en: Booking cancelled., th: 'ยกเลิกการจองแล้ว' }
+payment: { en: Payment, th: 'การชำระเงิน' }
+paid_so_far: { en: 'Paid so far: {amount}', th: 'จ่ายแล้ว: {amount}' }
+no_rate_yet: { en: 'No daily rate yet. Add it with Edit.', th: 'ยังไม่มีราคาต่อวัน เพิ่มได้ที่แก้ไข' }
+mark_paid: { en: 'Paid {amount}', th: 'จ่ายแล้ว {amount}' }
+all_paid: { en: Paid ✓, th: 'จ่ายครบแล้ว ✓' }
+villas_deposit: { en: Villas and deposit, th: 'วิลล่าและเงินมัดจำ' }
+villa_names: { en: 'Villas, one per line', th: 'วิลล่า บรรทัดละหนึ่งชื่อ' }
+villa_names_hint: { en: 'These are the rows of the bookings calendar, in this order.', th: 'นี่คือแถวในปฏิทินการจอง ตามลำดับนี้' }
+deposit_scooter: { en: 'Cash deposit, scooter (THB)', th: 'มัดจำเงินสด รถมอเตอร์ไซค์ (บาท)' }
+deposit_car: { en: 'Cash deposit, car (THB)', th: 'มัดจำเงินสด รถยนต์ (บาท)' }
+deposit_set_hint: { en: 'Check-out uses these amounts. Leave empty to type the amount at each check-out.', th: 'ตอนส่งรถจะใช้ยอดนี้ ถ้าเว้นว่างไว้ ต้องพิมพ์ยอดทุกครั้งที่ส่งรถ' }
+err_no_rate: { en: 'Add the daily rate and the return date first.', th: 'ใส่ราคาต่อวันและวันคืนรถก่อน' }
+err_paid_already: { en: Already paid in full., th: 'จ่ายครบแล้ว' }
+err_owed_changed: { en: 'The amount has changed (now {last}). Check it, then tap Paid again.', th: 'ยอดเปลี่ยนแล้ว (ตอนนี้ {last}) ตรวจสอบแล้วแตะจ่ายแล้วอีกครั้ง' }
+err_villa_twice: { en: The same villa is in the list twice., th: 'มีชื่อวิลล่าซ้ำในรายการ' }
+err_deposit_amount: { en: 'No cash deposit amount is set. Type the amount.', th: 'ยังไม่ได้ตั้งยอดมัดจำเงินสด กรุณาพิมพ์ยอด' }

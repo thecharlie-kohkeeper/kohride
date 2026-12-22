@@ -207,3 +207,39 @@ a.st-refresh{display:flex;align-items:center;text-decoration:none}
 }
 @keyframes st-spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.st-spin{animation-duration:2.4s!important;animation-iteration-count:infinite!important}}
+
+/* Bookings calendar: one row per villa, a bar per rental (like a hotel calendar) */
+.st-pms-nav{display:flex;align-items:center;gap:8px;margin-top:12px}
+.st-pms-nav .st-chip{min-width:48px;font-size:17px}
+.st-pms-nav .st-hint{margin:0 0 0 4px}
+.st-pms-scroll{margin:12px -20px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--ink);border-bottom:1px solid var(--hair)}
+.st-pms{position:relative;padding-left:92px;box-sizing:content-box}
+.st-pms-row{display:flex;border-bottom:1px solid var(--hair)}
+.st-pms-row:last-child{border-bottom:0}
+.st-pms-name{
+  position:sticky;left:0;z-index:2;flex:none;width:92px;margin-left:-92px;padding:8px 8px 8px 12px;box-sizing:border-box;
+  background:var(--paper);border-right:1px solid var(--hair);font-size:14px;line-height:1.25;font-weight:500;overflow-wrap:anywhere
+}
+.st-pms-days{position:relative;display:flex;flex:none}
+.st-pms-head .st-pms-days{height:54px}
+.st-pms-day{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--graphite);line-height:1.2}
+.st-pms-day b{font-size:16px;font-weight:500;color:var(--ink)}
+.st-pms-day.is-weekend{background:rgba(13,13,13,.035)}
+.st-pms-day.is-today{background:var(--ink);color:var(--paper)}
+.st-pms-day.is-today b{color:var(--paper)}
+.st-pms-month{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.st-pms-now{position:absolute;top:0;bottom:0;background:rgba(13,13,13,.06)}
+.st-pms-bar{
+  position:absolute;height:34px;padding:2px 8px;box-sizing:border-box;border-radius:8px;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;text-decoration:none;color:var(--ink);
+  border:1px solid rgba(13,13,13,.18);line-height:1.15;white-space:nowrap
+}
+.st-pms-bar b{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.st-pms-bar span{font-size:11px;color:var(--graphite);overflow:hidden;text-overflow:ellipsis}
+.st-pms-bar:active{outline:2px solid var(--ink)}
+.st-pms-bar.is-picked-up{border-color:#7ea3c4}
+.st-pms-key{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.st-pms-key .st-pms-bar{position:static;height:auto;padding:4px 10px;font-size:13px}
+.st-ok{margin-top:14px;padding:12px 16px;background:#D7E8D0}
+.st-cancel{margin-top:28px}
+.st-act--danger{background:#a3423a;border-color:#a3423a;color:#fff}

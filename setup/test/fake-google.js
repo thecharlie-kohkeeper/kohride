@@ -31,6 +31,7 @@ class Range {
     return this;
   }
   setValue(v) { this.sheet.put(this.r, this.c, v); return this; }
+  clearContent() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.sheet.put(this.r + i, this.c + j, ''); return this; }
   setFontWeight() { return this; }
   setBackground() { return this; }
   setFontColor() { return this; }
@@ -61,7 +62,7 @@ class Sheet {
 
 function load() {
   const g = { now: Date.parse('2027-01-10T02:00:00Z'), answers: [], alerts: [], mails: [], props: {}, cache: new Map(), errors: [], menu: [], drive: { folders: [], files: [] }, fetched: [],
-    site: { code: 200, text: '{"nmax":{"day":"500","week":"3,000","month":"9000"},"toyota":{"day":"1,200","week":"5000","month":"12,000"},"mazda":{"day":"1200","week":"5000","month":"12000"}}' } };
+    site: { code: 200, text: '{"nmax":{"day":"500","week":"3,000","month":"9000","type":"two"},"toyota":{"day":"1,200","week":"5000","month":"12,000","type":"four"},"mazda":{"day":"1200","week":"5000","month":"12000","type":"four"}}' } };
   const book = {
     sheets: [], zone: 'America/New_York',
     setSpreadsheetTimeZone(z) { this.zone = z; },

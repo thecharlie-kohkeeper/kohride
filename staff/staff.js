@@ -109,7 +109,6 @@
     else if ((page === 'edit' || page === 'confirm') && parts[1]) showForm(parts[1], page === 'confirm');
     else if (page === 'checkout' && parts[1]) showCheckOut(parts[1]);
     else if (page === 'checkin' && parts[1]) showCheckIn(parts[1]);
-    else if (page === 'pay' && parts[1]) showPay(parts[1]);
     else if (page === 'cash') showCash(parts[1]);
     else if (page === 'new') showForm(null);
     else if (page === 'fleet') showFleet();
@@ -122,8 +121,9 @@
     else if (page === 'staff' && parts[1]) showStaffForm(parts[1]);
     else if (page === 'staff-new') showStaffForm(null);
     else if (page === 'activity') showActivity();
+    else if (page === 'villas') showVillas();
     else showToday();
-    var tab = /^(admin|staff|activity|staff-new|pin)$/.test(page) ? '' : /^(fleet|vehicle|service)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin|pay)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(admin|staff|activity|staff-new|pin|villas)$/.test(page) ? '' : /^(fleet|vehicle|service)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -265,7 +265,7 @@
     }
     list(section(t('pickups'), d.pickups.length), d.pickups.map(function (x) {
       return [x.name, car({ vehicle: x.vehicle, plate: x.plate }), x.time,
-        x.date < d.date ? t('missed', { date: day(x.date, true) }) : x.noUnit ? t('no_unit') : '', x.id];
+        x.date < d.date ? t('missed', { date: day(x.date, true) }) : x.noUnit && isTwoWheels(x.vehicle) ? t('no_unit') : '', x.id];
     }), t('no_pickups'));
     list(section(t('returns'), d.returns.length), d.returns.map(function (x) {
       return [x.name, car(x), x.due === null ? t('no_date') : clock(x.due), '', x.id];
@@ -330,13 +330,14 @@
   var listAt = 0, listError = null, listLoading = false, hasOlder = false, older = false, limit = 50, listY = 0;
   var saving = false;
   var OPEN = ['New', 'Contacted', 'Confirmed', 'Picked up'];
-  var FILTERS = [['open_ones', OPEN], ['bk_new', ['New']], ['bk_contacted', ['Contacted']], ['bk_confirmed', ['Confirmed']],
-    ['bk_picked_up', ['Picked up']], ['bk_returned', ['Returned']], ['bk_cancelled', ['Cancelled']], ['all', []]];
+  var FILTERS = [['ongoing', OPEN], ['done', ['Returned', 'Cancelled']]];
   var filter = 0;
+  var view = load('kr-staff-view') === 'list' ? 'list' : 'cal';   // calendar or list, remembered on this phone
+  var settings = { villas: [], depositScooter: '', depositCar: '' }; // from the Sheet (Admin → Villas and deposit)
+  function keepSettings(r) { if (r && r.settings) settings = r.settings; }
 
   function slug(s) { return s.toLowerCase().replace(/[^a-z]+/g, '_'); }
   function statusText(s) { var k = 'bk_' + slug(s); return TEXT[k] ? t(k) : s; }
-  function sourceText(s) { var k = 'src_' + slug(s); return TEXT[k] ? t(k) : s; }
   function tag(status) { return el('span', 'st-tag is-' + slug(status).replace(/_/g, '-'), statusText(status)); }
   function addDays(ymd, n) { return new Date(Date.parse(ymd + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
 
@@ -347,24 +348,20 @@
     b.addEventListener('click', function () { filter = i; filtered(); });
     $('statusChips').appendChild(b);
   });
-  [['any_date', ''], ['today', '0'], ['tomorrow', '1'], ['next_7', '7'], ['choose_dates', 'x']].forEach(function (o) {
-    var opt = el('option', '', t(o[0]));
-    opt.value = o[1];
-    opt.setAttribute('data-i18n', o[0]);
-    $('when').appendChild(opt);
+  [['calendar', 'cal'], ['list_view', 'list']].forEach(function (o) {
+    var b = el('button', 'st-chip', t(o[0]));
+    b.type = 'button';
+    b.setAttribute('data-i18n', o[0]);
+    b.setAttribute('data-view', o[1]);
+    b.addEventListener('click', function () { view = o[1]; save('kr-staff-view', view); drawList(); });
+    $('viewChips').appendChild(b);
   });
-  $('when').addEventListener('change', function () { $('range').hidden = $('when').value !== 'x'; filtered(); });
-  ['q', 'from', 'to'].forEach(function (id) { $(id).addEventListener('input', filtered); });
+  $('q').addEventListener('input', filtered);
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('q').blur(); });
   function filtered() { limit = 50; older = false; drawList(); }
 
   function conditions() {
-    var c = { q: $('q').value.trim(), status: FILTERS[filter][1].join(','), from: '', to: '' };
-    var w = $('when').value, now = bangkokDay(Date.now());
-    if (w === 'x') { c.from = $('from').value; c.to = $('to').value; }
-    else if (w === '7') { c.from = now; c.to = addDays(now, 6); }
-    else if (w) c.from = c.to = addDays(now, Number(w));
-    return c;
+    return { q: $('q').value.trim(), status: FILTERS[filter][1].join(','), from: '', to: '' };
   }
   // Same rules as matches_() in the Google script.
   function matches(b, c) {
@@ -374,7 +371,7 @@
     var q = c.q.toLowerCase();
     if (!q) return true;
     var digits = q.replace(/\D/g, '').replace(/^0+/, '');
-    return [b.name, b.phone, b.vehicle, b.plate, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
+    return [b.name, b.phone, b.vehicle, b.plate, b.notes, b.staffNotes, b.villa, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
       (digits.length > 3 && b.phone.replace(/\D/g, '').indexOf(digits) > -1);
   }
 
@@ -397,6 +394,7 @@
     api('listBookings', search).then(function (r) {
       listLoading = false;
       if (!mine()) return;
+      keepSettings(r);
       if (search) older = true;
       else { bookings = {}; listAt = Date.now(); hasOlder = r.more; }
       r.bookings.forEach(function (b) { bookings[b.id] = b; });
@@ -419,10 +417,14 @@
 
   function drawList() {
     if ($('listScreen').hidden) return;
+    Array.prototype.forEach.call($('viewChips').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)); });
+    $('calBox').hidden = view !== 'cal';
+    $('listBox').hidden = view === 'cal';
+    if (view === 'cal') { drawCalendarView(); return; }
     var c = conditions(), now = bangkokDay(Date.now());
     Array.prototype.forEach.call($('statusChips').children, function (b, i) { b.setAttribute('aria-pressed', String(i === filter)); });
     var found = Object.keys(bookings).map(function (id) { return bookings[id]; }).filter(function (b) { return matches(b, c); });
-    var soonestFirst = filter < 4;   // open ones by pickup date, finished ones newest first
+    var soonestFirst = filter === 0;   // ongoing ones by pickup date, finished ones newest first
     found.sort(function (a, b) {
       var x = a.date + a.time, y = b.date + b.time;
       return x === y ? 0 : (x < y) === soonestFirst ? -1 : 1;
@@ -434,11 +436,11 @@
       var li = el('li'), a = el('a'), left = el('div');
       a.href = '#booking/' + b.id;
       left.appendChild(el('b', '', b.name || t('no_name')));
-      left.appendChild(el('span', '', b.vehicle + (b.plate ? ' · ' + b.plate.replace(/ /g, '\u00a0') : '')));
+      left.appendChild(el('span', '', [b.vehicle + (b.plate ? ' · ' + b.plate.replace(/ /g, '\u00a0') : ''), b.villa].filter(Boolean).join(' · ')));
       left.appendChild(tag(b.status));
       a.appendChild(left);
-      a.appendChild(el('div', 'when' + (b.date && b.date < now && filter < 4 && b.status !== 'Picked up' ? ' warn' : ''),
-        (b.date === now ? t('today') : day(b.date, true)) + (b.time ? ', ' + b.time : '')));
+      a.appendChild(el('div', 'when' + (b.date && b.date < now && filter === 0 && b.status !== 'Picked up' ? ' warn' : ''),
+        (b.date === now ? t('today') : day(b.date, true)) + (b.returnDate ? ' →\n' + day(b.returnDate, true) : '')));
       li.appendChild(a);
       ul.appendChild(li);
     });
@@ -454,6 +456,108 @@
     $('older').disabled = listLoading;
     $('older').textContent = t(retry ? 'refresh' : 'older');
   }
+
+  /* ---------- Bookings: calendar, one row per villa ---------- */
+  var calStart = '';                 // the first day shown
+  var CAL_DAYS = 28, CAL_W = 44;     // days shown, and the width of one day in pixels
+  // Days of a rental: nights between the dates, at least one. Same as nights_() in the Google script.
+  function nights(from, to) {
+    if (!from || !to) return 1;
+    return Math.max(1, Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000));
+  }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+
+  function drawCalendarView() {
+    var box = $('calBox'), today = bangkokDay(Date.now()), keepX = null;
+    var old = box.querySelector('.st-pms-scroll');
+    if (old && calStart) keepX = old.scrollLeft;
+    if (!calStart) calStart = addDays(today, -3);
+    box.textContent = '';
+
+    var bar = el('div', 'st-pms-nav');
+    bar.appendChild(button('st-chip', '‹', function () { calStart = addDays(calStart, -7); drawCalendarView(); }));
+    bar.appendChild(button('st-chip', t('today'), function () { calStart = addDays(today, -3); drawCalendarView(); box.querySelector('.st-pms-scroll').scrollLeft = 0; }));
+    bar.appendChild(button('st-chip', '›', function () { calStart = addDays(calStart, 7); drawCalendarView(); }));
+    var info = el('span', 'st-hint st-small', listLoading ? t('loading') : '');
+    info.setAttribute('aria-live', 'polite');
+    bar.appendChild(info);
+    box.appendChild(bar);
+
+    // Rows: the villas in the order the admin gave, then villas only old bookings mention, then "No villa".
+    var rows = settings.villas.slice(), shown = Object.keys(bookings).map(function (id) { return bookings[id]; }).filter(function (b) {
+      return b.date && b.status !== 'Cancelled';
+    });
+    shown.forEach(function (b) { if (b.villa && rows.indexOf(b.villa) < 0) rows.push(b.villa); });
+    rows.push('');
+
+    var end = addDays(calStart, CAL_DAYS);
+    var scroll = el('div', 'st-pms-scroll'), grid = el('div', 'st-pms');
+    grid.style.width = (CAL_W * CAL_DAYS) + 'px';
+    var head = el('div', 'st-pms-row st-pms-head');
+    head.appendChild(el('div', 'st-pms-name', ''));
+    var cells = el('div', 'st-pms-days');
+    cells.style.width = (CAL_W * CAL_DAYS) + 'px';
+    for (var i = 0; i < CAL_DAYS; i++) {
+      var d = addDays(calStart, i), date = new Date(d + 'T12:00:00Z');
+      var cell = el('div', 'st-pms-day' + (d === today ? ' is-today' : '') + (date.getUTCDay() === 0 || date.getUTCDay() === 6 ? ' is-weekend' : ''));
+      cell.appendChild(el('span', '', date.toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { timeZone: 'UTC', weekday: 'narrow' })));
+      cell.appendChild(el('b', '', String(date.getUTCDate())));
+      if (date.getUTCDate() === 1 || i === 0) cell.appendChild(el('span', 'st-pms-month', date.toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { timeZone: 'UTC', month: 'short' })));
+      cells.appendChild(cell);
+    }
+    head.appendChild(cells);
+    grid.appendChild(head);
+
+    rows.forEach(function (villa) {
+      var mine = shown.filter(function (b) { return (b.villa || '') === villa; }).map(function (b) {
+        var last = b.returnDate && b.returnDate >= b.date ? b.returnDate : b.date;
+        if (b.status === 'Picked up' && last < today) last = today;            // late: still out
+        // Bars run from midday to midday, like a hotel calendar; a same-day rental fills its day.
+        var from = daysBetween(calStart, b.date) + (last === b.date ? 0.1 : 0.5), to = daysBetween(calStart, last) + (last === b.date ? 0.9 : 0.5);
+        return { b: b, from: from, to: to };
+      }).filter(function (x) { return x.to > 0 && x.from < CAL_DAYS; }).sort(function (a, b) { return a.from - b.from; });
+      var lanes = [];                    // several vehicles at one villa at once: one line each
+      mine.forEach(function (x) {
+        for (var l = 0; l < lanes.length && lanes[l] > x.from; l++);
+        lanes[l] = x.to;
+        x.lane = l;
+      });
+      var row = el('div', 'st-pms-row');
+      row.appendChild(el('div', 'st-pms-name', villa || t('no_villa')));
+      var track = el('div', 'st-pms-days st-pms-track');
+      track.style.height = (Math.max(1, lanes.length) * 38 + 6) + 'px';
+      track.style.width = (CAL_W * CAL_DAYS) + 'px';
+      var off = daysBetween(calStart, today);
+      if (off >= 0 && off < CAL_DAYS) { var line = el('div', 'st-pms-now'); line.style.left = (off * CAL_W) + 'px'; line.style.width = CAL_W + 'px'; track.appendChild(line); }
+      mine.forEach(function (x) {
+        var b = x.b, a = link('st-pms-bar is-' + slug(b.status).replace(/_/g, '-'), undefined, '#booking/' + b.id);
+        var left = Math.max(0, x.from), right = Math.min(CAL_DAYS, x.to);
+        a.style.left = (left * CAL_W) + 'px';
+        a.style.width = Math.max(CAL_W * 0.8, (right - left) * CAL_W - 2) + 'px';
+        a.style.top = (x.lane * 38 + 4) + 'px';
+        var n = nights(b.date, b.returnDate || b.date);
+        a.appendChild(el('b', '', b.name || t('no_name')));
+        a.appendChild(el('span', '', [b.plate || b.vehicle, t('n_days', { n: n })].filter(Boolean).join(' · ')));
+        a.title = (b.name || '') + ' · ' + (b.vehicle || '') + ' · ' + day(b.date, true) + ' → ' + day(b.returnDate || b.date, true);
+        track.appendChild(a);
+      });
+      row.appendChild(track);
+      grid.appendChild(row);
+    });
+    scroll.appendChild(grid);
+    box.appendChild(scroll);
+    if (keepX !== null) scroll.scrollLeft = keepX;
+
+    var key = el('div', 'st-pms-key');
+    [['New', 'bk_new'], ['Confirmed', 'bk_confirmed'], ['Picked up', 'bk_picked_up'], ['Returned', 'bk_returned']].forEach(function (k) {
+      key.appendChild(el('span', 'st-pms-bar is-' + slug(k[0]).replace(/_/g, '-'), t(k[1])));
+    });
+    box.appendChild(key);
+    if (!settings.villas.length && session && session.role === 'admin') box.appendChild(link('st-act st-edit', t('villas_add'), '#villas'));
+    if (listError && !listAt) box.appendChild(button('btn btn--ghost st-wide', t('refresh'), function () { note(''); loadList(); }));
+    if (calStart < addDays(today, -RECENT_SHOWN)) box.appendChild(el('p', 'st-hint st-small', t('cal_older')));
+  }
+  var RECENT_SHOWN = 30;   // the list holds everything open plus the last 30 days
 
   /* ---------- Bookings: one booking ---------- */
   function onPage(page, id) { return session && location.hash === '#' + page + '/' + id; }
@@ -474,15 +578,18 @@
   }
 
   // Sends only the changed fields, with the old values, so nobody's work is overwritten.
-  function change(b, changes) {
-    var was = {};
+  // extra: { paid: 'Yes' } records the rental as paid in the same step.
+  function change(b, changes, extra) {
+    var was = {}, data = { id: b.id, changes: JSON.stringify(changes) };
     Object.keys(changes).forEach(function (k) { was[k] = b[k]; });
+    data.was = JSON.stringify(was);
+    Object.keys(extra || {}).forEach(function (k) { data[k] = extra[k]; });
     saving = true;
     note('');
-    return api('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(was) }).then(function (r) {
+    return api('updateBooking', data).then(function (r) {
       saving = false;
       if (b.rental) r.booking.rental = b.rental;
-      if (b.money) r.booking.money = b.money;
+      if (b.money && !(extra && extra.paid)) r.booking.money = b.money;
       bookings[b.id] = r.booking;
       loadedAt = fleetAt = 0;
       return r.booking;
@@ -504,7 +611,6 @@
     b.addEventListener('click', fn);
     return b;
   }
-  function dayTime(date, time) { return date ? day(date, true) + (time ? ', ' + time : '') : t('not_set'); }
 
   function showBooking(id) {
     show('bookingScreen');
@@ -513,12 +619,11 @@
     withBooking(id, 'booking', drawBooking);
   }
 
+  function depositText(type) { return type ? t('dep_' + slug(type)) : ''; }
+  function isTwoWheels(vehicle) { return (window.KR_TWO_WHEELS || []).indexOf(modelId(vehicle)) > -1; }
+
   function drawBooking(b) {
     var box = $('bookingScreen');
-    // keep notes that are typed but not saved yet
-    var old = box.querySelector('textarea'), draft = old && old.value !== old.defaultValue ? old.value : null;
-    // a colleague changed the notes meanwhile: show theirs above mine, so saving keeps both
-    if (draft !== null && b.staffNotes && b.staffNotes !== old.defaultValue && b.staffNotes !== draft.trim()) draft = b.staffNotes + '\n' + draft;
     box.textContent = '';
     var closed = b.status === 'Picked up' || b.status === 'Returned';
 
@@ -526,21 +631,10 @@
     box.appendChild(el('h1', 'st-hed', b.name || t('no_name')));
     box.appendChild(tag(b.status));
 
-    var reach = el('div', 'st-acts');
-    if (b.wa) {
-      var wa = link('st-act st-act--main', t('whatsapp'), 'https://wa.me/' + b.wa);
-      wa.target = '_blank';
-      wa.rel = 'noopener';
-      reach.appendChild(wa);
-    }
-    if (b.phone) reach.appendChild(link('st-act', t('call'), 'tel:' + b.phone.replace(/[^\d+]/g, '')));
-    box.appendChild(reach);
-    if (!b.wa) box.appendChild(el('p', 'st-hint st-small', t('no_whatsapp')));
-
     var facts = el('dl', 'st-facts');
-    [['phone', b.phone], ['vehicle', b.vehicle || t('not_set')], ['plate', b.plate || b.fleetId || (b.status === 'Confirmed' ? t('no_unit') : '')], ['pickup', dayTime(b.date, b.time)], ['return', dayTime(b.returnDate, b.returnTime)],
-      ['customer_notes', b.notes], ['language', b.language], ['came_from', sourceText(b.source)],
-      ['received', b.received ? day(bangkokDay(b.received), true) + ', ' + clock(b.received) : '']].forEach(function (f) {
+    [['phone', b.phone], ['villa', b.villa || (b.status === 'New' ? '' : t('no_villa'))], ['vehicle', b.vehicle || t('not_set')],
+      ['plate', b.plate || b.fleetId], ['pickup', b.date ? day(b.date, true) : t('not_set')], ['return', b.returnDate ? day(b.returnDate, true) : t('not_set')],
+      ['daily_rate', b.rate ? baht(b.rate) : ''], ['deposit', depositText(b.deposit)], ['customer_notes', b.notes], ['language', b.language]].forEach(function (f) {
       if (!f[1]) return;
       var row = el('div');
       row.appendChild(el('dt', '', t(f[0])));
@@ -549,27 +643,7 @@
     });
     box.appendChild(facts);
 
-    var area = el('textarea', 'st-input');
-    var save = function (changes, btn) {
-      if (saving) return;
-      if (area.value.trim() !== b.staffNotes) changes.staffNotes = area.value.trim();
-      if (!Object.keys(changes).length) { note(t('saved')); window.scrollTo(0, 0); return; }
-      if (btn) btn.textContent = t('saving');
-      lock(box, true);
-      change(b, changes).then(function (fresh) {
-        if (!onPage('booking', b.id)) return;
-        area.defaultValue = area.value;
-        drawBooking(fresh);
-        note(t('saved'));
-        window.scrollTo(0, 0);
-      }, function (err) {
-        if (!onPage('booking', b.id)) { if (err.code === 'session') failed(err); return; }
-        lock(box, false);
-        drawBooking(bookings[b.id] || b);
-        failed(err);
-      });
-    };
-
+    if (b.status === 'New' || b.status === 'Contacted') box.appendChild(link('st-act st-act--main st-go', t('confirm_booking'), '#confirm/' + b.id));
     if (b.status === 'Confirmed') box.appendChild(link('st-act st-act--main st-go', t('check_out'), '#checkout/' + b.id));
     if (b.status === 'Picked up') {
       box.appendChild(link('st-act st-act--main st-go', t('check_in'), '#checkin/' + b.id));
@@ -577,34 +651,7 @@
     }
     if (b.money) drawMoney(box, b);
     if (b.rental) drawRental(box, b);
-
-    if (!closed) {
-      box.appendChild(link('st-act st-edit', t('edit'), '#edit/' + b.id));
-      box.appendChild(el('h2', 'st-sub', t('change_status')));
-      var acts = el('div', 'st-acts');
-      ['New', 'Contacted', 'Confirmed', 'Cancelled'].forEach(function (s) {
-        var btn = button('st-act is-' + slug(s), statusText(s), function () {
-          if (saving || s === b.status) return;
-          if (s === 'Confirmed' && !(b.vehicle && b.date && b.returnDate && b.fleetId)) { location.hash = '#confirm/' + b.id; return; }
-          save({ status: s }, btn);
-        });
-        btn.setAttribute('aria-pressed', String(s === b.status));
-        acts.appendChild(btn);
-      });
-      box.appendChild(acts);
-    }
-
-    var head = el('h2', 'st-sub', t('staff_notes'));
-    head.id = 'notesHead';
-    box.appendChild(head);
-    area.rows = 3;
-    area.maxLength = 1000;
-    area.defaultValue = b.staffNotes;
-    area.setAttribute('aria-labelledby', 'notesHead');
-    if (draft !== null) area.value = draft;
-    box.appendChild(area);
-    var saveBtn = button('btn', t('save_notes'), function () { save({}, saveBtn); });
-    box.appendChild(saveBtn);
+    if (!closed && b.status !== 'Cancelled') box.appendChild(link('st-act st-edit', t('edit'), '#edit/' + b.id));
   }
   function lock(box, yes) {
     box.querySelectorAll('button,input,select,textarea').forEach(function (x) { x.disabled = yes; });
@@ -626,20 +673,24 @@
       });
       return;
     }
-    var start = Math.ceil(Date.now() / 900000) * 900000;   // the next quarter of an hour
-    var now = { name: '', phone: '', vehicle: '', date: bangkokDay(start), time: clock(start), returnDate: '', returnTime: clock(start) };
-    drawForm(now, false);
+    drawForm({ name: '', phone: '', vehicle: '', villa: '', date: bangkokDay(Date.now()), returnDate: '', rate: '', deposit: '' }, false);
+  }
+
+  // When a booking takes a vehicle. Same as busyOne_() in the Google script: without times, midday.
+  function span(date, time, returnDate, returnTime) {
+    return { from: date + 'T' + (time || '12:00'), to: !returnDate ? date + 'T24:00' : returnDate + 'T' + (returnTime || (returnDate === date ? '24:00' : '12:00')) };
   }
 
   function drawForm(b, confirming) {
     if (b.status === 'Picked up') { drawExtend(b); return; }
     var form = $('formScreen'), isNew = !b.id, request = isNew ? randomId() : '';
+    var asking = isNew || confirming;           // deposit and "paid?" are asked when the booking is made or confirmed
     form.textContent = '';
     if (!isNew) form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
     form.appendChild(el('h1', 'st-hed', t(isNew ? 'new_booking' : confirming ? 'confirm_title' : 'edit_title')));
-    if (confirming) form.appendChild(el('p', 'st-hint', t('err_return_date')));
 
-    var inputs = {};
+    var inputs = {}, v = { deposit: b.deposit || '', paid: '' }, groups = {};
+    var touched = function () { form.setAttribute('data-touched', '1'); };
     var field = function (parent, key, label, input, value) {
       var lab = el('label', parent === form ? 'st-lab' : '');
       input.className = 'st-input';
@@ -648,7 +699,7 @@
       lab.appendChild(input);
       parent.appendChild(lab);
       inputs[key] = input;
-      input.addEventListener('input', function () { input.classList.remove('st-bad'); form.setAttribute('data-touched', '1'); });
+      input.addEventListener('input', function () { input.classList.remove('st-bad'); touched(); });
       return input;
     };
     var input = function (type, max) { var i = el('input'); i.type = type; if (max) i.maxLength = max; i.autocomplete = 'off'; return i; };
@@ -658,30 +709,57 @@
       return s;
     };
 
-    if (isNew) field(form, 'source', 'how_booked', select([['Walk-in', t('src_walk_in')], ['Phone', t('src_phone')], ['WhatsApp', t('src_whatsapp')]]), 'Walk-in');
     field(form, 'name', 'name', input('text', 80), b.name);
     field(form, 'phone', 'phone', input('tel', 40), b.phone);
+    var villa = field(form, 'villa', 'villa', el('select'), '');
+    var drawVillas = function () {
+      var names = settings.villas.slice(), now = villa.value || b.villa || '';
+      if (now && names.indexOf(now) < 0) names.push(now);
+      villa.textContent = '';
+      [['', t('no_villa')]].concat(names.map(function (n) { return [n, n]; })).forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; villa.appendChild(x); });
+      villa.value = now;
+    };
+    drawVillas();
     var cars = Object.keys(window.KR_VEHICLES || {}).map(function (k) { return window.KR_VEHICLES[k]; });
     if (b.vehicle && cars.indexOf(b.vehicle) < 0) cars.push(b.vehicle);
     field(form, 'vehicle', 'vehicle', select([['', t('choose')]].concat(cars.map(function (c) { return [c, c]; }))), b.vehicle);
     var unitAt = el('div');
-    var two = function () { var d = el('div', 'st-two st-lab-row'); form.appendChild(d); return d; };
-    var out = two(), back = two();
-    field(out, 'date', 'pickup_date', input('date'), b.date);
-    field(out, 'time', 'time', input('time'), b.time);
-    field(back, 'returnDate', 'return_day', input('date'), b.returnDate);
-    field(back, 'returnTime', 'time', input('time'), b.returnTime || (confirming ? b.time : ''));
+    form.appendChild(unitAt);
+    var dates = el('div', 'st-two st-lab-row');
+    form.appendChild(dates);
+    field(dates, 'date', 'pickup_date', input('date'), b.date);
+    field(dates, 'returnDate', 'return_day', input('date'), b.returnDate);
     inputs.returnDate.min = inputs.date.value;
     inputs.date.addEventListener('input', function () { inputs.returnDate.min = inputs.date.value; });
-    if (isNew) {
-      field(form, 'status', 'status', select([['Confirmed', t('bk_confirmed')], ['Contacted', t('bk_contacted')]]), 'Confirmed');
-      var notes = el('textarea');
-      notes.rows = 2;
-      notes.maxLength = 1000;
-      field(form, 'staffNotes', 'staff_notes', notes, '');
-    }
-    // Which vehicle of that model. Taken ones can't be chosen; the script checks again when saving.
-    form.insertBefore(unitAt, isNew ? inputs.status.parentNode : null);
+
+    // The daily price: the website's price for that vehicle, until someone types the agreed one.
+    var rate = field(form, 'rate', 'daily_rate_thb', input('text', 9), b.rate);
+    rate.inputMode = 'numeric';
+    var rateTyped = !!b.rate;
+    var sum = el('p', 'st-hint');
+    sum.setAttribute('aria-live', 'polite');
+    form.appendChild(sum);
+    var cleanRate = function () { return rate.value.replace(/[ ,.]/g, ''); };
+    var drawSum = function () {
+      var r = cleanRate(), n = inputs.date.value && inputs.returnDate.value && inputs.returnDate.value >= inputs.date.value ? nights(inputs.date.value, inputs.returnDate.value) : 0;
+      sum.textContent = /^[1-9]\d{0,6}$/.test(r) && n ? t('days_x_rate', { n: n, rate: thousands(r), total: baht(n * Number(r)) }) : '';
+    };
+    var suggestRate = function () {
+      if (rateTyped) return;
+      var price = (window.KR_DAY_RATES || {})[modelId(inputs.vehicle.value)];
+      rate.value = price ? String(price) : '';
+    };
+    rate.addEventListener('input', function () { rateTyped = !!rate.value; drawSum(); });
+    inputs.vehicle.addEventListener('input', function () { suggestRate(); drawSum(); });
+    ['date', 'returnDate'].forEach(function (k) { inputs[k].addEventListener('input', drawSum); });
+    suggestRate();
+    drawSum();
+
+    groups.deposit = choice(form, 'deposit', [['Cash', t('dep_cash')], ['Passport held', t('dep_passport_held')], ['None', t('dep_none')]], v.deposit,
+      function (x) { v.deposit = x; touched(); });
+    if (asking) groups.paid = choice(form, 'paid_q', [['Yes', t('ans_yes')], ['No', t('ans_no')]], v.paid, function (x) { v.paid = x; touched(); });
+
+    // Which vehicle of that model: needed now for a scooter, can wait until check-out for a car.
     var unit = field(unitAt, 'fleetId', 'which_one', el('select'), '');
     unit.parentNode.className = 'st-lab';
     var unitHint = el('p', 'st-hint st-small');
@@ -690,73 +768,96 @@
     unit.addEventListener('change', function () { wanted = unit.value; });
     var drawUnits = function () {
       if (!fleet || !unit.isConnected) return;
-      var model = modelId(inputs.vehicle.value);
+      var model = modelId(inputs.vehicle.value), two = isTwoWheels(inputs.vehicle.value);
       var units = fleet.vehicles.filter(function (f) { return (!model || f.vehicle === model) && (f.status !== 'Out of service' || f.id === b.fleetId); });
-      var dates = inputs.date.value && inputs.returnDate.value;
-      var from = inputs.date.value + 'T' + (inputs.time.value || '00:00'), to = inputs.returnDate.value + 'T' + (inputs.returnTime.value || '24:00');
-      var free = units.filter(function (f) { return f.status !== 'Out of service' && !(dates && clash(f.id, from, to, b.id)); });
+      var hasDates = inputs.date.value && inputs.returnDate.value;
+      var when = span(inputs.date.value, b.time, inputs.returnDate.value, b.returnTime);
+      var free = units.filter(function (f) { return f.status !== 'Out of service' && !(hasDates && clash(f.id, when.from, when.to, b.id)); });
       var isFree = function (id) { return free.some(function (f) { return f.id === id; }); };
       unit.textContent = '';
       var add = function (value, text, off) { var o = el('option', '', text); o.value = value; o.disabled = !!off; unit.appendChild(o); };
-      add('', t('choose'));
+      add('', two || !inputs.vehicle.value ? t('choose') : t('later_at_checkout'));
       units.forEach(function (f) {
         var why = f.status === 'Out of service' ? t('st_out') : !isFree(f.id) ? t('booked_then') : f.status === 'Maintenance' ? t('st_maintenance') : '';
         add(f.id, f.plate + (model ? '' : ' · ' + vehicleName(f.vehicle)) + (why ? ' – ' + why : ''), !isFree(f.id));
       });
-      var confirmed = isNew ? inputs.status.value === 'Confirmed' : confirming || b.status === 'Confirmed';
       if (wanted && isFree(wanted)) unit.value = wanted;
-      else if (confirmed && dates && inputs.vehicle.value) { // suggest one that is ready now, or else any free one
+      else if (two && hasDates && (asking || b.status === 'Confirmed')) { // suggest a scooter that is ready now, or else any free one
         var best = free.filter(function (f) { return f.status === 'Available'; })[0] || free[0];
         unit.value = best ? best.id : '';
-      }
+      } else unit.value = '';
       if (unit.value) unit.classList.remove('st-bad');
-      unitHint.textContent = !inputs.vehicle.value ? '' : !units.length ? t('no_units') : dates ? t('free_count', { n: free.length, total: units.length }) : t('pick_dates');
+      unitHint.textContent = !inputs.vehicle.value ? '' : !units.length ? t('no_units') : hasDates ? t('free_count', { n: free.length, total: units.length }) + (two ? '' : ' ' + t('plate_optional')) : t('pick_dates');
     };
-    ['vehicle', 'date', 'time', 'returnDate', 'returnTime', 'status'].forEach(function (k) {
-      if (inputs[k]) inputs[k].addEventListener('input', drawUnits);
-    });
+    ['vehicle', 'date', 'returnDate'].forEach(function (k) { inputs[k].addEventListener('input', drawUnits); });
     unitHint.textContent = t('loading');
     drawUnits();
-    loadFleet(drawUnits, function (err) { if (unit.isConnected) { unitHint.textContent = ''; failed(err); } });
+    loadFleet(function () { keepSettings(fleet); drawVillas(); drawUnits(); }, function (err) { if (unit.isConnected) { unitHint.textContent = ''; failed(err); } });
 
     var label = t(isNew ? 'add_booking' : confirming ? 'save_confirm' : 'save');
     var submit = el('button', 'btn', label);
     submit.type = 'submit';
     form.appendChild(submit);
 
+    // Cancelling: tap twice, so it doesn't happen by accident.
+    if (!isNew && b.status !== 'Cancelled') {
+      var sure = false, cancel = button('st-act st-edit st-cancel', t('cancel_booking'), function () {
+        if (saving) return;
+        if (!sure) { sure = true; cancel.textContent = t('cancel_sure'); cancel.classList.add('st-act--danger'); return; }
+        lock(form, true);
+        cancel.textContent = t('saving');
+        change(b, { status: 'Cancelled' }).then(function () {
+          if (session) goBack('booking/' + b.id, t('cancelled_done'));
+        }, function (err) { lock(form, false); cancel.textContent = t('cancel_booking'); sure = false; failed(err); });
+      });
+      form.appendChild(cancel);
+    }
+
     form.onsubmit = function (e) {
       e.preventDefault();
       if (saving) return;
-      var v = {};
-      Object.keys(inputs).forEach(function (k) { v[k] = inputs[k].value.trim(); });
-      if (confirming) v.status = 'Confirmed';
-      var status = v.status || b.status, bad = [];
-      ['name', 'phone'].concat(isNew || status === 'Confirmed' ? ['vehicle', 'date'] : [], isNew ? ['time'] : [], status === 'Confirmed' ? ['returnDate', 'fleetId'] : [])
-        .forEach(function (k) { if (!v[k]) bad.push(k); });
-      var early = !bad.length && v.returnDate && v.date && v.returnDate + (v.returnTime || '24') <= v.date + v.time;
+      var val = {};
+      Object.keys(inputs).forEach(function (k) { val[k] = inputs[k].value.trim(); });
+      val.rate = cleanRate();
+      val.deposit = v.deposit;
+      var status = asking ? 'Confirmed' : b.status, bad = [];
+      var need = ['name', 'phone'];
+      if (asking || status === 'Confirmed') need = need.concat(['vehicle', 'date', 'returnDate']);
+      if (asking) need = need.concat(['rate']);
+      if ((asking || status === 'Confirmed') && isTwoWheels(val.vehicle)) need.push('fleetId');
+      need.forEach(function (k) { if (!val[k]) bad.push(k); });
+      if (val.rate && !/^[1-9]\d{0,6}$/.test(val.rate)) bad.push('rate');
+      var early = !bad.length && val.returnDate && val.date && val.returnDate < val.date;
       if (early) bad.push('returnDate');
       Object.keys(inputs).forEach(function (k) { inputs[k].classList.toggle('st-bad', bad.indexOf(k) > -1); });
-      if (bad.length) {
+      var missingChoice = Object.keys(groups).filter(function (k) { var w = !v[k] && (asking || k !== 'deposit'); groups[k].classList.toggle('st-bad', w); return w; });
+      if (bad.length || missingChoice.length) {
         note(t(early ? 'err_return_early' : bad.join() !== 'fleetId' ? 'err_missing' : unit.querySelector('option:not([value=""]):not(:disabled)') ? 'err_unit' : 'err_none_free'), true);
-        inputs[bad[0]].focus();
+        (bad.length ? inputs[bad[0]] : groups[missingChoice[0]]).scrollIntoView({ block: 'center' });
         return;
       }
-      var changes = {}, job;
+      var changes = {}, job, extra = asking && v.paid === 'Yes' ? { paid: 'Yes' } : null;
+      ['name', 'phone', 'villa', 'vehicle', 'fleetId', 'date', 'returnDate', 'rate', 'deposit'].forEach(function (k) {
+        if (k === 'fleetId' && !fleet) return;
+        if (isNew ? val[k] : val[k] !== (b[k] || '')) changes[k] = val[k];
+      });
       if (!isNew) {
-        Object.keys(v).forEach(function (k) { if (v[k] !== b[k] && (k !== 'fleetId' || fleet)) changes[k] = v[k]; });
-        if (!Object.keys(changes).length) { location.hash = '#booking/' + b.id; return; }
-        job = change(b, changes);
+        if (confirming) changes.status = 'Confirmed';
+        if (!Object.keys(changes).length && !extra) { location.hash = '#booking/' + b.id; return; }
+        job = change(b, changes, extra);
       } else {
         saving = true;
         note('');
-        v.request = request;   // the same for every retry, so a booking is never added twice
-        job = api('createBooking', v).then(function (r) { saving = false; loadedAt = listAt = fleetAt = 0; return r; }, function (err) { saving = false; throw err; });
+        changes.request = request;   // the same for every retry, so a booking is never added twice
+        changes.paid = v.paid;
+        job = api('createBooking', changes).then(function (r) { saving = false; loadedAt = listAt = fleetAt = 0; return r; }, function (err) { saving = false; throw err; });
       }
       var at = location.hash;
       lock(form, true);
       submit.textContent = t('saving');
       job.then(function (r) {
         if (location.hash !== at || !session) return;
+        if (extra) delete bookings[b.id];     // fetch the payment too
         goBack('booking/' + r.id, t('saved'));
       }, function (err) {
         if (location.hash !== at && err.code !== 'session') return;
@@ -781,10 +882,8 @@
   }
   function typed(type) { var i = el('input'); i.type = type; i.autocomplete = 'off'; return i; }
   function returnFields(form, b) {
-    var two = el('div', 'st-two');
-    var r = { date: labelled(two, 'return_day', typed('date'), b.returnDate), time: labelled(two, 'time', typed('time'), b.returnTime || b.time) };
+    var r = { date: labelled(form, 'return_day', typed('date'), b.returnDate) };
     r.date.min = bangkokDay(Date.now());
-    form.appendChild(two);
     return r;
   }
 
@@ -795,15 +894,16 @@
     form.appendChild(el('h1', 'st-hed', t('extend')));
     form.appendChild(el('p', 'st-hint', b.name + ' · ' + (b.plate || b.vehicle)));
     var back = returnFields(form, b), submit = el('button', 'btn', t('save')), at = location.hash;
-    [back.date, back.time].forEach(function (i) { i.addEventListener('input', function () { form.setAttribute('data-touched', '1'); }); });
+    back.date.addEventListener('input', function () { back.date.classList.remove('st-bad'); form.setAttribute('data-touched', '1'); });
     submit.type = 'submit';
     form.appendChild(submit);
     form.onsubmit = function (e) {
       e.preventDefault();
       if (saving) return;
-      [back.date, back.time].forEach(function (i) { i.classList.toggle('st-bad', !i.value); });
-      if (!back.date.value || !back.time.value) { note(t('err_missing'), true); return; }
-      var job = change(b, { returnDate: back.date.value, returnTime: back.time.value });
+      back.date.classList.toggle('st-bad', !back.date.value);
+      if (!back.date.value) { note(t('err_missing'), true); return; }
+      if (back.date.value === b.returnDate) { location.hash = '#booking/' + b.id; return; }
+      var job = change(b, { returnDate: back.date.value });
       lock(form, true);
       submit.textContent = t('saving');
       job.then(function () {
@@ -848,7 +948,7 @@
     }
     box.appendChild(el('h2', 'st-sub', t('handover')));
     factList(box, [['out_at', moment(r.outAt)], ['km_out', r.kmOut ? thousands(r.kmOut) : ''], ['fuel', fuelText(r.fuelOut)],
-      ['helmets', r.helmets === '0' ? '' : r.helmets],
+      ['helmets', r.helmets === '0' || r.helmets === '' ? '' : r.helmets],
       ['deposit', r.depositType ? t('dep_' + slug(r.depositType)) + (r.depositAmount ? ', ' + baht(r.depositAmount) : '') : ''], ['by', r.outBy]]);
     if (r.photosOut.length) album(box, b.id, r.photosOut, 'show_photos');
   }
@@ -1075,7 +1175,7 @@
       if (b.status !== 'Confirmed') { goBack('booking/' + id, t(b.status === 'Picked up' || b.status === 'Returned' ? 'err_already_out' : 'err_not_confirmed'), true); return; }
       var old = null;
       try { old = JSON.parse(load('kr-staff-draft')); } catch (e) { /* ignore */ }
-      check = old && old.id === id && old.stage === 'out' ? old : { id: id, stage: 'out', request: randomId(), v: { fleetId: b.fleetId, returnDate: b.returnDate, returnTime: b.returnTime || b.time }, photos: [] };
+      check = old && old.id === id && old.stage === 'out' ? old : { id: id, stage: 'out', request: randomId(), v: { fleetId: b.fleetId, returnDate: b.returnDate }, photos: [] };
       startCheck();
       drawCheckOut(b, check);
     });
@@ -1097,20 +1197,32 @@
     var keep = function (k) { return function (value) { v[k] = value; keepDraft(); }; };
     var groups = {};
     groups.fuel = choice(form, 'fuel', [['Empty', t('fuel_empty')], ['1/4', '1/4'], ['1/2', '1/2'], ['3/4', '3/4'], ['Full', t('fuel_full')]], v.fuel, keep('fuel'));
-    if (model && (window.KR_TWO_WHEELS || []).indexOf(model) < 0) v.helmets = '0';
-    else groups.helmets = choice(form, 'helmets', ['0', '1', '2', '3', '4'].map(function (n) { return [n, n]; }), v.helmets, keep('helmets'));
-    groups.depositType = choice(form, 'deposit', [['Cash', t('dep_cash')], ['Passport held', t('dep_passport_held')], ['None', t('dep_none')]], v.depositType,
-      function (x) { v.depositType = x; keepDraft(); drawDeposit(); });
+    // The deposit was chosen with the booking. Older bookings without one ask for it here.
+    var depositType = function () { return b.deposit || v.depositType; };
+    if (!b.deposit) {
+      groups.depositType = choice(form, 'deposit', [['Cash', t('dep_cash')], ['Passport held', t('dep_passport_held')], ['None', t('dep_none')]], v.depositType,
+        function (x) { v.depositType = x; keepDraft(); drawDeposit(); });
+    }
+    var depositLine = el('p', 'st-hint');
+    form.appendChild(depositLine);
     var amount = labelled(form, 'dep_amount', typed('text'), v.depositAmount);
     amount.inputMode = 'numeric';
     amount.maxLength = 9;
     var passport = el('p', 'st-hint', t('passport_hint'));
     form.appendChild(passport);
-    var drawDeposit = function () { amount.parentNode.hidden = v.depositType !== 'Cash'; passport.hidden = v.depositType !== 'Passport held'; };
+    // The cash deposit amount is set by an admin; only if none is set for this kind of vehicle is it typed here.
+    var setAmount = function () { var two = isTwoWheels(b.vehicle); return two ? settings.depositScooter : settings.depositCar; };
+    var drawDeposit = function () {
+      var type = depositType(), fixed = type === 'Cash' && setAmount();
+      depositLine.textContent = b.deposit ? t('deposit') + ': ' + depositText(type) + (fixed ? ', ' + baht(fixed) : '') : fixed ? baht(fixed) : '';
+      depositLine.hidden = !depositLine.textContent;
+      amount.parentNode.hidden = type !== 'Cash' || !!fixed;
+      passport.hidden = type !== 'Passport held';
+    };
     drawDeposit();
 
     form.appendChild(el('h2', 'st-sub', t('agreed_return')));
-    var back = returnFields(form, { returnDate: v.returnDate, returnTime: v.returnTime });
+    var back = returnFields(form, { returnDate: v.returnDate });
 
     var picker = photoPicker(form, mine, 'photos_hint');
     var submit = el('button', 'btn', t('check_out'));
@@ -1122,7 +1234,9 @@
 
     var drawUnits = function () {
       if (!fleet || !live() || saving) return;
-      var now = nowText(), to = v.returnDate + 'T' + (v.returnTime || '24:00');
+      keepSettings(fleet);
+      drawDeposit();
+      var now = nowText(), to = span(bangkokDay(Date.now()), clock(Date.now()), v.returnDate, '').to;
       unit.textContent = '';
       var add = function (value, text, off) { var o = el('option', '', text); o.value = value; o.disabled = off; unit.appendChild(o); };
       add('', t('choose'), false);
@@ -1139,7 +1253,6 @@
     km.addEventListener('input', function () { v.km = km.value.replace(/[ ,.]/g, ''); mine.kmOk = false; label(); km.classList.remove('st-bad'); keepDraft(); });
     amount.addEventListener('input', function () { v.depositAmount = amount.value.replace(/[ ,.]/g, ''); amount.classList.remove('st-bad'); keepDraft(); });
     back.date.addEventListener('input', function () { v.returnDate = back.date.value; back.date.classList.remove('st-bad'); keepDraft(); drawUnits(); });
-    back.time.addEventListener('input', function () { v.returnTime = back.time.value; back.time.classList.remove('st-bad'); keepDraft(); drawUnits(); });
 
     form.onsubmit = function (e) {
       e.preventDefault();
@@ -1149,22 +1262,22 @@
       mark(unit, !unit.value);
       mark(km, !/^\d{1,7}$/.test(v.km || ''));
       Object.keys(groups).forEach(function (k) { mark(groups[k], !v[k]); });
-      mark(amount, v.depositType === 'Cash' && !/^[1-9]\d{0,6}$/.test(v.depositAmount || ''));
+      mark(amount, !amount.parentNode.hidden && !/^[1-9]\d{0,6}$/.test(v.depositAmount || ''));
       mark(back.date, !v.returnDate);
-      mark(back.time, !v.returnTime);
       if (bad.length) {
         note(t('err_missing'), true);
         bad[0].scrollIntoView({ block: 'center' });
         return;
       }
-      if (v.returnDate + 'T' + v.returnTime <= nowText()) { back.date.classList.add('st-bad'); note(t('err_return_early'), true); window.scrollTo(0, 0); return; }
+      if (v.returnDate < bangkokDay(Date.now())) { back.date.classList.add('st-bad'); note(t('err_return_early'), true); window.scrollTo(0, 0); return; }
       v.fleetId = unit.value;
       finish(form, mine, b, submit, label, km, picker, function () {
-        return api('checkOut', { id: b.id, request: mine.request, fleetId: v.fleetId, km: v.km, kmOk: mine.kmOk ? '1' : '', fuel: v.fuel, helmets: v.helmets,
-          depositType: v.depositType, depositAmount: v.depositType === 'Cash' ? v.depositAmount : '', returnDate: v.returnDate, returnTime: v.returnTime,
+        return api('checkOut', { id: b.id, request: mine.request, fleetId: v.fleetId, km: v.km, kmOk: mine.kmOk ? '1' : '', fuel: v.fuel,
+          depositType: depositType(), depositAmount: amount.parentNode.hidden ? '' : v.depositAmount, returnDate: v.returnDate,
           photos: photoList(mine) });
       }, 'checked_out', function (err) {
-        if (/^(taken|unit|is_out|not_ready)$/.test(err.code)) { fleetAt = 0; loadFleet(drawUnits, function () {}); }
+        if (/^(taken|unit|is_out|not_ready|deposit_amount)$/.test(err.code)) { fleetAt = 0; loadFleet(drawUnits, function () {}); }
+        if (err.code === 'deposit_amount') { settings.depositScooter = settings.depositCar = ''; drawDeposit(); }
       });
     };
 
@@ -1273,8 +1386,9 @@
       sum.textContent = '';
       total = null;
       if (!n || !/^\d{1,7}$/.test(more)) return;
-      var p = priceFor(n, quote.rates), parts = [];
-      [['months', quote.rates.month], ['weeks', quote.rates.week], ['days', quote.rates.day]].forEach(function (x) {
+      var p = quote.rate ? { total: n * quote.rate, days: n } : priceFor(n, quote.rates), parts = [];
+      if (quote.rate) parts.push(t('x_days', { n: n, price: thousands(quote.rate) }));
+      else [['months', quote.rates.month], ['weeks', quote.rates.week], ['days', quote.rates.day]].forEach(function (x) {
         if (p[x[0]]) parts.push(t('x_' + x[0], { n: p[x[0]], price: thousands(x[1]) }));
       });
       total = p.total + Number(more);
@@ -1332,10 +1446,7 @@
     };
   }
 
-  /* ---------- Payments ---------- */
-  // What the customer still owes (more than 0) or gets back (less than 0). Known only after the return.
-  function owed(b) { return b.rental && b.rental.backAt ? Number(b.rental.total) - b.money.paid : 0; }
-
+  /* ---------- Payments: the daily price, and one "Paid" button ---------- */
   function payRows(box, rows, withName) {
     var ul = el('ul', 'st-list');
     rows.forEach(function (p) {
@@ -1354,91 +1465,47 @@
   }
 
   function drawMoney(box, b) {
-    var m = b.money, due = owed(b);
-    box.appendChild(el('h2', 'st-sub', t('payments')));
-    if (due) box.appendChild(el('p', 'st-warn', t(due > 0 ? 'owes' : 'gets_back', { amount: baht(Math.abs(due)) })));
-    factList(box, [['paid', b.rental || m.paid ? baht(m.paid) : ''], ['deposit_held', m.held > 0 ? baht(m.held) : '']]);
-    if (m.list.length) payRows(box, m.list, false);
-    box.appendChild(link('st-act st-edit' + (due ? ' st-act--main' : ''), t('add_payment'), '#pay/' + b.id));
-  }
-
-  function showPay(id) {
-    var form = $('formScreen');
-    show('formScreen');
-    form.textContent = '';
-    form.removeAttribute('data-touched');
-    form.appendChild(el('p', 'st-hint', t('loading')));
-    withBooking(id, 'pay', function (b) {
-      if (b.money && !form.getAttribute('data-touched')) drawPay(b); // never wipe what someone is typing
-    });
-  }
-
-  function drawPay(b) {
-    var form = $('formScreen'), due = owed(b), request = randomId();
-    var v = { purpose: 'Rental', direction: due < 0 ? 'Out' : 'In', method: '' }, groups = {};
-    form.textContent = '';
-    form.appendChild(link('st-back', '← ' + t('back'), '#booking/' + b.id));
-    form.appendChild(el('h1', 'st-hed', t('add_payment')));
-    form.appendChild(el('p', 'st-hint', b.name + (b.vehicle ? ' · ' + b.vehicle : '')));
-    if (due) form.appendChild(el('p', 'st-warn', t(due > 0 ? 'owes' : 'gets_back', { amount: baht(Math.abs(due)) })));
-    if (b.money.held > 0) form.appendChild(el('p', 'st-hint', t('deposit_held') + ': ' + baht(b.money.held)));
-
-    var touched = function () { form.setAttribute('data-touched', '1'); };
-    var pick = function (k) { return function (x) { v[k] = x; touched(); draw(); }; };
-    choice(form, 'direction', [['In', t('money_in')], ['Out', t('money_out')]], v.direction, pick('direction'));
-    choice(form, 'pay_for', [['Rental', t('pay_rental')], ['Deposit', t('pay_deposit')]], v.purpose, pick('purpose'));
-    var amount = labelled(form, 'amount', typed('text'), due ? String(Math.abs(due)) : '');
-    amount.inputMode = 'numeric';
-    amount.maxLength = 9;
-    groups.method = choice(form, 'pay_method', [['Cash', t('by_cash')], ['Transfer', t('by_transfer')], ['Card', t('by_card')]], v.method, pick('method'));
-    var why = labelled(form, 'pay_note', typed('text'), '');
-    why.maxLength = 200;
-    var hint = el('p', 'st-hint st-small', t('deposit_auto'));
-    form.appendChild(hint);
-    var submit = el('button', 'btn');
-    submit.type = 'submit';
-    form.appendChild(submit);
-    var clean = function () { return amount.value.replace(/[ ,]/g, ''); };
-    var draw = function () {
-      var n = clean();
-      why.parentNode.firstChild.textContent = t(v.direction === 'Out' && v.purpose === 'Rental' ? 'pay_why' : 'pay_note');
-      hint.hidden = v.purpose !== 'Deposit';
-      submit.textContent = /^[1-9]\d{0,6}$/.test(n) ? t(v.direction === 'In' ? 'save_in' : 'save_out', { amount: baht(n) }) : t('save');
-    };
-    draw();
-    [amount, why].forEach(function (i) { i.addEventListener('input', function () { i.classList.remove('st-bad'); touched(); draw(); }); });
-
-    form.onsubmit = function (e) {
-      e.preventDefault();
-      if (saving) return;
-      var n = clean(), bad = false;
-      var mark = function (node, wrong) { node.classList.toggle('st-bad', wrong); bad = bad || wrong; };
-      mark(amount, !/^[1-9]\d{0,6}$/.test(n));
-      mark(groups.method, !v.method);
-      mark(why, v.direction === 'Out' && v.purpose === 'Rental' && !why.value.trim());
-      if (bad) { note(t('err_missing'), true); window.scrollTo(0, 0); return; }
-      note('');
-      touched();
-      saving = true;
-      lock(form, true);
-      submit.textContent = t('saving');
-      var sent = [v.direction, v.method, v.purpose, n].join();
-      api('addPayment', { id: b.id, request: request, direction: v.direction, purpose: v.purpose, method: v.method, amount: n, note: why.value.trim() }).then(function (r) {
-        saving = false;
-        delete bookings[b.id];
-        if (!onPage('pay', b.id)) return;
-        // The signal dropped, but the first try had arrived, and something was changed before the second try.
-        if (r.saved !== sent) goBack('booking/' + b.id, t('pay_first'), true);
-        else goBack('booking/' + b.id, t('saved'));
-      }, function (err) {
-        saving = false;
-        if (!onPage('pay', b.id) && err.code !== 'session') return;
-        lock(form, false);
-        draw();
-        if (err.code === 'too_much') { amount.classList.add('st-bad'); err.last = baht(err.last); }
-        failed(err);
-      });
-    };
+    var m = b.money, total = b.status === 'Cancelled' ? null : m.total, rest = total === null || total === undefined ? null : total - m.paid;
+    if (b.status === 'Cancelled' && !m.paid && !(m.held > 0)) return;
+    box.appendChild(el('h2', 'st-sub', t('payment')));
+    if (rest === null) {
+      box.appendChild(el('p', 'st-hint', m.paid ? t('paid_so_far', { amount: baht(m.paid) }) : t('no_rate_yet')));
+      if (m.held > 0) factList(box, [['deposit_held', baht(m.held)]]);
+    } else {
+      var rate = Number(b.rate) || 0, n = rate && total % rate === 0 ? total / rate : 0;
+      factList(box, [['rental', n ? t('days_x_rate', { n: n, rate: thousands(rate), total: baht(total) }) : baht(total)],
+        ['paid', m.paid ? baht(m.paid) : ''], ['deposit_held', m.held > 0 ? baht(m.held) : '']]);
+      if (rest > 0) {
+        box.appendChild(el('p', 'st-warn', t('owes', { amount: baht(rest) })));
+        var request = randomId(), at = location.hash;
+        var btn = button('st-act st-act--main st-go', t('mark_paid', { amount: baht(rest) }), function () {
+          if (saving) return;
+          saving = true;
+          note('');
+          btn.disabled = true;
+          btn.textContent = t('saving');
+          api('markPaid', { id: b.id, request: request, amount: String(rest) }).then(function () {
+            saving = false;
+            delete bookings[b.id];
+            loadedAt = 0;
+            if (location.hash !== at || !session) return;
+            note(t('saved'));
+            showBooking(b.id);
+          }, function (err) {
+            saving = false;
+            if (location.hash !== at && err.code !== 'session') return;
+            if (err.code === 'owed_changed' || err.code === 'paid_already') { delete bookings[b.id]; showBooking(b.id); }
+            if (err.code === 'owed_changed') err.last = baht(err.last);
+            failed(err);
+          });
+        });
+        box.appendChild(btn);
+      } else if (rest < 0) {
+        box.appendChild(el('p', 'st-warn', t('gets_back', { amount: baht(-rest) })));
+      } else {
+        box.appendChild(el('p', 'st-ok', t('all_paid')));
+      }
+    }
   }
 
   /* ---------- Cash of the day ---------- */
@@ -1520,6 +1587,7 @@
     box.appendChild(link('st-back', '← ' + t('today'), '#today'));
     box.appendChild(el('h1', 'st-hed', t('admin')));
     box.appendChild(link('st-act st-edit', t('activity'), '#activity'));
+    box.appendChild(link('st-act st-edit', t('villas_deposit'), '#villas'));
     var top = el('div', 'st-top');
     top.appendChild(el('h2', 'st-sub', t('staff_people')));
     top.appendChild(link('st-refresh', t('add_staff'), '#staff-new'));
@@ -1552,6 +1620,66 @@
     });
   }
   function myId() { return meId; }
+
+  /* ---------- Admin: villas and the cash deposit ---------- */
+  function showVillas() {
+    var form = $('formScreen'), at = location.hash;
+    show('formScreen');
+    if (!adminOnly(form)) return;
+    form.textContent = '';
+    form.removeAttribute('data-touched');
+    form.appendChild(link('st-back', '← ' + t('admin'), '#admin'));
+    form.appendChild(el('h1', 'st-hed', t('villas_deposit')));
+    var wait = el('p', 'st-hint', t('loading'));
+    form.appendChild(wait);
+    fleetAt = 0;
+    loadFleet(function () {
+      if (location.hash !== at || form.getAttribute('data-touched')) return;
+      keepSettings(fleet);
+      wait.remove();
+      drawVillas();
+    }, function (err) { if (location.hash === at) { wait.textContent = ''; failed(err); } });
+
+    function drawVillas() {
+      var names = labelled(form, 'villa_names', el('textarea'), settings.villas.join('\n'));
+      names.rows = 10;
+      form.appendChild(el('p', 'st-hint st-small', t('villa_names_hint')));
+      var scooter = labelled(form, 'deposit_scooter', typed('text'), settings.depositScooter);
+      var car = labelled(form, 'deposit_car', typed('text'), settings.depositCar);
+      [scooter, car].forEach(function (i) { i.inputMode = 'numeric'; i.maxLength = 9; });
+      form.appendChild(el('p', 'st-hint st-small', t('deposit_set_hint')));
+      [names, scooter, car].forEach(function (i) { i.addEventListener('input', function () { i.classList.remove('st-bad'); form.setAttribute('data-touched', '1'); }); });
+      var submit = el('button', 'btn', t('save'));
+      submit.type = 'submit';
+      form.appendChild(submit);
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        if (saving) return;
+        var list = names.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        var amounts = [scooter, car].map(function (i) { return i.value.replace(/[ ,.]/g, ''); });
+        var bad = false;
+        [scooter, car].forEach(function (i, n) { var w = !/^([1-9]\d{0,6})?$/.test(amounts[n]); i.classList.toggle('st-bad', w); bad = bad || w; });
+        if (list.length > 30) { names.classList.add('st-bad'); bad = true; }
+        if (bad) { note(t('err_invalid'), true); return; }
+        saving = true;
+        note('');
+        lock(form, true);
+        submit.textContent = t('saving');
+        api('saveSettings', { villas: JSON.stringify(list), depositScooter: amounts[0], depositCar: amounts[1] }).then(function (r) {
+          saving = false;
+          keepSettings(r);
+          fleetAt = 0;
+          if (location.hash === at && session) goBack('admin', t('saved'));
+        }, function (err) {
+          saving = false;
+          if (location.hash !== at && err.code !== 'session') return;
+          lock(form, false);
+          submit.textContent = t('save');
+          failed(err);
+        });
+      };
+    }
+  }
 
   function showStaffForm(id) {
     var form = $('formScreen');
@@ -1773,7 +1901,7 @@
   function nowText() { var n = Date.now(); return bangkokDay(n) + 'T' + clock(n); }
   function when(text) {            // '2027-01-12T10:00' → 'Tue 12 Jan, 10:00'
     var p = text.split('T');
-    return day(p[0], true) + (p[1] === '24:00' || p[1] === '00:00' ? '' : ', ' + p[1]);
+    return day(p[0], true) + (/^(24|00|12):00$/.test(p[1]) ? '' : ', ' + p[1]);
   }
   function busyOf(id) {
     return fleet.busy.filter(function (x) { return x.fleetId === id; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });

@@ -70,17 +70,15 @@ layout: null
 
   <section class="st-screen" id="listScreen" hidden>
     <h1 class="st-hed" data-i18n="bookings"></h1>
-    <input type="search" class="st-input" id="q" data-i18n-ph="search" data-i18n-aria="search" autocomplete="off" enterkeyhint="search">
-    <div class="st-chips" id="statusChips" role="group" data-i18n-aria="status"></div>
-    <label class="st-row"><span data-i18n="pickup_date"></span>
-      <select class="st-input" id="when"></select></label>
-    <div class="st-two" id="range" hidden>
-      <label><span data-i18n="from"></span><input type="date" class="st-input" id="from"></label>
-      <label><span data-i18n="to"></span><input type="date" class="st-input" id="to"></label>
+    <div class="st-chips" id="viewChips" role="group" data-i18n-aria="view"></div>
+    <div id="calBox"></div>
+    <div id="listBox" hidden>
+      <input type="search" class="st-input" id="q" data-i18n-ph="search" data-i18n-aria="search" autocomplete="off" enterkeyhint="search">
+      <div class="st-chips" id="statusChips" role="group" data-i18n-aria="status"></div>
+      <p class="st-hint st-small" id="listInfo" aria-live="polite"></p>
+      <div id="list"></div>
+      <button type="button" class="btn btn--ghost st-wide" id="older" data-i18n="older" hidden></button>
     </div>
-    <p class="st-hint st-small" id="listInfo" aria-live="polite"></p>
-    <div id="list"></div>
-    <button type="button" class="btn btn--ghost st-wide" id="older" data-i18n="older" hidden></button>
   </section>
 
   <section class="st-screen" id="bookingScreen" hidden></section>
@@ -114,6 +112,7 @@ layout: null
 </nav>
 
 <script>window.KR_VEHICLES = { {%- for v in site.data.vehicles -%}{{ v.id | jsonify }}: {{ v.brand | append: " " | append: v.model | jsonify | replace: "</", "<\/" }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} };</script>
+<script>window.KR_DAY_RATES = { {%- for v in site.data.vehicles -%}{{ v.id | jsonify }}: {{ v.price_day | append: "" | remove: "," | remove: " " | jsonify }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} };</script>
 <script>window.KR_TWO_WHEELS = [ {%- assign first = true -%}{%- for v in site.data.vehicles -%}{%- if v.type == "two" -%}{% unless first %}, {% endunless %}{{ v.id | jsonify }}{%- assign first = false -%}{%- endif -%}{%- endfor -%} ];</script>
 <script>window.KR_STAFF_TEXT = {{ site.data.staff_text | jsonify | replace: "</", "<\/" }};</script>
 <script src="staff.js?v={{ ver }}"></script>

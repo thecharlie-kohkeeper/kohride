@@ -31,7 +31,7 @@ var TELEGRAM_CHAT_ID = '';
 
 var SHEET_NAME = 'Bookings';
 var HEADERS = ['Received', 'Status', 'Name', 'Phone / WhatsApp', 'Vehicle', 'Date', 'Time', 'Notes', 'Language', 'Card no.', 'Staff notes', 'Sent from',
-  'Booking ID', 'Return date', 'Return time', 'Fleet ID']; // the website fills the first 12; add new headings at the end
+  'Booking ID', 'Return date', 'Return time', 'Fleet ID', 'Villa', 'Daily rate', 'Deposit']; // the website fills the first 12; add new headings at the end
 // The website's prices (from Pages CMS → Vehicles), used to work out the rental total.
 var PRICES_URL = 'https://kohride-kpg.com/staff/prices.json';
 var TIME_ZONE = 'Asia/Bangkok';
@@ -47,7 +47,9 @@ var TABS = {
     'Rates', 'Days', 'Days reason'],
   Payments: ['Payment ID', 'When', 'Rental ID', 'Direction', 'Method', 'Amount', 'Note', 'Staff', 'Booking ID', 'For'],
   Maintenance: ['Maintenance ID', 'Date', 'Fleet ID', 'Type', 'Km', 'Cost', 'Notes', 'Next due km', 'Next due date', 'Staff'],
-  Log: ['When', 'Staff ID', 'Staff', 'Action', 'Item', 'Details', 'Request ID']
+  Log: ['When', 'Staff ID', 'Staff', 'Action', 'Item', 'Details', 'Request ID'],
+  Villas: ['Villa'],
+  Settings: ['Setting', 'Value']
 };
 // Dropdowns: [tab, heading, choices, colours (optional)]
 var DROPDOWNS = [
@@ -57,6 +59,7 @@ var DROPDOWNS = [
   ['Fleet', 'Status', ['Available', 'Rented', 'Maintenance', 'Out of service'], ['#D7E8D0', '#CFE0EE', '#F3E6C8', '#F2D0CC']],
   ['Rentals', 'Status', ['Out', 'Returned'], ['#CFE0EE', '#E4E4E4']],
   ['Rentals', 'Deposit type', ['Cash', 'Passport held', 'None']],
+  ['Bookings', 'Deposit', ['Cash', 'Passport held', 'None']],
   ['Rentals', 'Deposit returned', ['Yes', 'No']],
   ['Payments', 'Direction', ['In', 'Out'], ['#D7E8D0', '#F2D0CC']],
   ['Payments', 'Method', ['Cash', 'Transfer', 'Card']],
@@ -257,7 +260,9 @@ var ACTIONS = {
   saveStaff: { role: 'admin', run: saveStaff_ },
   activity: { role: 'admin', run: activity_ }, // staff: today and yesterday; admins: any day
   maintenance: { role: 'staff', run: maintenance_ },
-  addService: { role: 'staff', run: addService_ }
+  addService: { role: 'staff', run: addService_ },
+  markPaid: { role: 'staff', run: markPaid_ },
+  saveSettings: { role: 'admin', run: saveSettings_ }
 };
 
 function api_(p) {
@@ -437,7 +442,8 @@ function today_() {
 var BOOKING_FIELDS = {
   status: ['Status', 20], name: ['Name', 80], phone: ['Phone / WhatsApp', 40], vehicle: ['Vehicle', 80],
   date: ['Date', 10], time: ['Time', 5], returnDate: ['Return date', 10], returnTime: ['Return time', 5],
-  staffNotes: ['Staff notes', 1000], fleetId: ['Fleet ID', 30]
+  staffNotes: ['Staff notes', 1000], fleetId: ['Fleet ID', 30],
+  villa: ['Villa', 60], rate: ['Daily rate', 7], deposit: ['Deposit', 20]
 };
 var OPEN_STATUSES = ['New', 'Contacted', 'Confirmed', 'Picked up'];
 // "Picked up" and "Returned" are set by check-out and check-in, so no rental skips its record.
@@ -459,7 +465,7 @@ function listBookings_(p) {
     });
   }
   found.sort(function (a, b) { return (a.date + a.time) > (b.date + b.time) ? -1 : 1; });
-  return { bookings: found.slice(0, 300), more: found.length > 300 || (!p.older && found.length < all.length) };
+  return { bookings: found.slice(0, 300), more: found.length > 300 || (!p.older && found.length < all.length), settings: settings_() };
 }
 
 // Same rules as matches() in staff.js.
@@ -470,7 +476,7 @@ function matches_(b, p) {
   var q = String(p.q || '').trim().toLowerCase();
   if (!q) return true;
   var digits = q.replace(/\D/g, '').replace(/^0+/, '');
-  return [b.name, b.phone, b.vehicle, b.plate, b.notes, b.staffNotes, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
+  return [b.name, b.phone, b.vehicle, b.plate, b.notes, b.staffNotes, b.villa, b.id].join('\n').toLowerCase().indexOf(q) > -1 ||
     (digits.length > 3 && b.phone.replace(/\D/g, '').indexOf(digits) > -1);
 }
 
@@ -478,7 +484,10 @@ function getBooking_(p) {
   var b = withPlate_(findBooking_(bookings_(), p.id));
   var out = { booking: b };
   if (STAFF_STATUSES.indexOf(b.status) < 0) out.rental = rentalInfo_(rentalOf_(b.id));
-  if (b.status !== 'New') out.money = moneyOf_(b.id);
+  if (b.status !== 'New') {
+    out.money = moneyOf_(b.id);
+    out.money.total = expected_(b, rentalOf_(b.id));
+  }
   return out;
 }
 
@@ -495,20 +504,28 @@ function updateBooking_(p, me) {
   return locked_(function () {
     var b = findBooking_(readBookings_(), p.id);
     var d = compare_(b, changes, was, BOOKING_FIELDS, 'booking'), next = d.next, done = d.done;
-    if (!done.length) return { booking: withPlate_(b) };
+    if (!done.length && p.paid !== 'Yes') return { booking: withPlate_(b) };
     // A vehicle that is out can still be kept longer. After its return only the notes can change.
     if (STAFF_STATUSES.indexOf(b.status) < 0) {
-      var allowed = b.status === 'Picked up' ? ['staffNotes', 'returnDate', 'returnTime'] : ['staffNotes'];
+      var allowed = b.status === 'Picked up' ? ['staffNotes', 'returnDate', 'returnTime', 'rate', 'villa'] : ['staffNotes', 'villa'];
       if (Object.keys(BOOKING_FIELDS).some(function (k) { return next[k] !== b[k] && allowed.indexOf(k) < 0; })) fail_('closed');
       if (next.returnDate !== b.returnDate || next.returnTime !== b.returnTime) changeDue_(next);
     }
     if (next.status !== b.status && STAFF_STATUSES.indexOf(next.status) < 0) fail_('invalid');
     if (STAFF_STATUSES.indexOf(b.status) > -1 && (done.length > 1 || (next.staffNotes === b.staffNotes && next.status !== 'Cancelled'))) {
       checkBooking_(next);
-      if (next.status === 'Confirmed') checkFree_(next, readBookings_());
+      if (next.status === 'Confirmed' && next.fleetId) checkFree_(next, readBookings_());
     }
-    setCells_('Bookings', b.row, d.cells);
-    log_(me, 'Booking changed', b.id + ' ' + next.name, done.join('; '));
+    if (p.paid === 'Yes') {
+      if (next.status === 'New' || next.status === 'Cancelled') fail_('not_confirmed_pay');
+      paymentsReady_();
+      if (expected_(next, rentalOf_(next.id)) === null) fail_('no_rate');
+    }
+    if (done.length) {
+      setCells_('Bookings', b.row, d.cells);
+      log_(me, 'Booking changed', b.id + ' ' + next.name, done.join('; '));
+    }
+    if (p.paid === 'Yes') payRest_(me, next, 'Paid when confirmed');
     next.wa = waNumber_(next.phone);
     return { booking: withPlate_(next) };
   });
@@ -522,15 +539,23 @@ function createBooking_(p, me) {
       Object.keys(BOOKING_FIELDS).forEach(function (field) {
         b[field] = String(p[field] == null ? '' : p[field]).trim().slice(0, BOOKING_FIELDS[field][1]);
       });
-      if (STAFF_STATUSES.indexOf(b.status) < 0 || SOURCES.indexOf(p.source) < 0) fail_('invalid');
-      if (!b.name || !b.phone || !b.vehicle || !b.date || !b.time) fail_('missing');
+      if (!b.status) b.status = 'Confirmed';
+      var source = p.source ? String(p.source) : 'Staff';
+      if (STAFF_STATUSES.indexOf(b.status) < 0 || (source !== 'Staff' && SOURCES.indexOf(source) < 0)) fail_('invalid');
+      if (['', 'Yes', 'No'].indexOf(String(p.paid || '')) < 0) fail_('invalid');
+      if (!b.name || !b.phone || !b.vehicle || !b.date) fail_('missing');
       checkBooking_(b);
-      if (b.status === 'Confirmed') checkFree_(b, readBookings_());
+      if (b.status === 'Confirmed' && b.fleetId) checkFree_(b, readBookings_());
+      if (p.paid === 'Yes') {
+        paymentsReady_();
+        if (expected_(b, null) === null) fail_('no_rate');
+      }
       b.id = newBookingId_();
-      var record = { Received: new Date(), 'Booking ID': b.id, 'Sent from': p.source };
+      var record = { Received: new Date(), 'Booking ID': b.id, 'Sent from': source };
       Object.keys(BOOKING_FIELDS).forEach(function (field) { record[BOOKING_FIELDS[field][0]] = cell_(field, b[field], BOOKING_FIELDS[field][1]); });
       append_('Bookings', record);
-      log_(me, 'Booking added', b.id + ' ' + b.name, p.source + '; ' + b.vehicle + '; ' + b.date + ' ' + b.time, p.request);
+      log_(me, 'Booking added', b.id + ' ' + b.name, [source, b.vehicle, b.date + (b.time ? ' ' + b.time : ''), b.villa, b.rate && 'rate ' + b.rate, b.deposit && 'deposit ' + b.deposit].filter(Boolean).join('; '), p.request);
+      if (p.paid === 'Yes') payRest_(me, b, 'Paid when booked');
       return { id: b.id };
     });
   });
@@ -542,7 +567,9 @@ function checkBooking_(b) {
   if (!b.name || !b.phone) fail_('missing');
   if (b.status === 'Confirmed' && (!b.vehicle || !b.date || !b.returnDate)) fail_('return_date');
   if (b.returnDate && b.date && (b.returnDate + (b.returnTime || '24')) <= (b.date + b.time)) fail_('return_early');
-  if (b.status === 'Confirmed' && !b.fleetId) fail_('unit');
+  if (b.rate && !/^[1-9]\d{0,6}$/.test(b.rate)) fail_('invalid');
+  if (b.deposit && DEPOSITS.indexOf(b.deposit) < 0) fail_('invalid');
+  // The plate can be chosen later (at check-out), so a car booking doesn't need it now.
 }
 
 // Compares the wanted changes with the Sheet. Returns { next, cells to write, done (for the Log) }.
@@ -629,6 +656,7 @@ function readBookings_() {
       wa: waNumber_(phone), vehicle: text('Vehicle').trim(), date: ymd('Date'), time: time24_(shown[i][col.Time]),
       returnDate: ymd('Return date'), returnTime: time24_(shown[i][col['Return time']]),
       fleetId: text('Fleet ID'), notes: text('Notes'), staffNotes: text('Staff notes').trim(), language: text('Language'),
+      villa: text('Villa').trim(), rate: text('Daily rate').replace(/[^\d]/g, ''), deposit: text('Deposit'),
       source: /^https?:/.test(from) ? 'Website' : from,
       received: isDate_(v[col.Received]) ? v[col.Received].getTime() : null
     });
@@ -645,7 +673,7 @@ var ADMIN_FLEET_STATUSES = ['Available', 'Maintenance', 'Out of service'];
 // All vehicles, and when each one is taken (from about a month ago onwards).
 function fleet_() {
   var since = Utilities.formatDate(new Date(Date.now() - 62 * 86400000), TIME_ZONE, 'yyyy-MM-dd');
-  return { vehicles: withService_(readFleet_()), busy: busy_(bookings_()).filter(function (x) { return x.to >= since; }) };
+  return { vehicles: withService_(readFleet_()), busy: busy_(bookings_()).filter(function (x) { return x.to >= since; }), settings: settings_() };
 }
 
 function readFleet_() {
@@ -658,16 +686,23 @@ function readFleet_() {
 }
 
 // When vehicles are taken: confirmed bookings and vehicles that are out, as 'yyyy-MM-ddTHH:mm' texts.
-// Without a time, the whole day counts. A vehicle that is late stays taken until the end of today.
+// A vehicle that is late stays taken until the end of today.
 function busy_(bookings) {
   var tonight = Utilities.formatDate(new Date(), TIME_ZONE, 'yyyy-MM-dd') + 'T24:00';
   return bookings.filter(function (b) {
     return b.fleetId && b.date && (b.status === 'Confirmed' || b.status === 'Picked up');
   }).map(function (b) {
-    var to = (b.returnDate || b.date) + 'T' + (b.returnDate && b.returnTime || '24:00');
-    if (b.status === 'Picked up' && to < tonight) to = tonight;
-    return { fleetId: b.fleetId, bookingId: b.id, name: b.name, status: b.status, from: b.date + 'T' + (b.time || '00:00'), to: to };
+    return busyOne_(b, tonight);
   });
+}
+
+// From and to as 'yyyy-MM-ddTHH:mm'. Without times a vehicle changes hands at midday, so one rental can end
+// and the next begin on the same day. Same as span() in staff.js.
+function busyOne_(b, tonight) {
+  var from = b.date + 'T' + (b.time || '12:00');
+  var to = !b.returnDate ? b.date + 'T24:00' : b.returnDate + 'T' + (b.returnTime || (b.returnDate === b.date ? '24:00' : '12:00'));
+  if (b.status === 'Picked up' && to < tonight) to = tonight;
+  return { fleetId: b.fleetId, bookingId: b.id, name: b.name, status: b.status, from: from, to: to };
 }
 
 // Refuses a confirmed booking if its vehicle is unknown, out of service or already taken then.
@@ -703,24 +738,28 @@ function checkOut_(p, me) {
       if (unit.status === 'Rented' || rows_('Rentals').some(function (r) { return r['Fleet ID'] === unit.id && r.Status === 'Out'; })) fail_('is_out');
       if (unit.status !== 'Available') fail_('not_ready');
 
-      var helmets = String(p.helmets || ''), amount = String(p.depositAmount || ''), km = String(p.km || '');
+      var helmets = String(p.helmets || ''), km = String(p.km || '');
+      var depositType = String(p.depositType || b.deposit || 'None');
+      var amount = depositType === 'Cash' ? String(p.depositAmount || depositFor_(unit.vehicle, prices) || '') : String(p.depositAmount || '');
       if (!km) fail_('missing');
-      if (!/^\d{1,7}$/.test(km) || FUEL.indexOf(p.fuel) < 0 || !/^[0-4]$/.test(helmets)) fail_('invalid');
-      if (DEPOSITS.indexOf(p.depositType) < 0) fail_('invalid');
-      if (p.depositType === 'Cash' ? !/^[1-9]\d{0,6}$/.test(amount) : amount !== '') fail_('invalid');
+      if (!/^\d{1,7}$/.test(km) || FUEL.indexOf(p.fuel) < 0 || !/^[0-4]?$/.test(helmets)) fail_('invalid');
+      if (DEPOSITS.indexOf(depositType) < 0) fail_('invalid');
+      if (depositType === 'Cash' ? !/^[1-9]\d{0,6}$/.test(amount) : amount !== '') fail_(depositType === 'Cash' && !amount ? 'deposit_amount' : 'invalid');
       checkKm_(Number(km), unit.km, p.kmOk);
 
-      var now = new Date(), today = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd');
+      var now = new Date(), today = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd'), clock = Utilities.formatDate(now, TIME_ZONE, 'HH:mm');
       b.fleetId = unit.id;
-      b.returnDate = String(p.returnDate || '');
-      b.returnTime = String(p.returnTime || '');
-      if (!b.returnTime) fail_('missing');
+      b.returnDate = String(p.returnDate || b.returnDate || '');
+      // Without a time, it is due back at the time of day it went out (a same-day rental: by the evening).
+      b.returnTime = String(p.returnTime || (b.returnDate === today ? '23:59' : clock));
+      if (!b.returnDate) fail_('missing');
       var cells = { Status: 'Picked up', 'Fleet ID': cell_('fleetId', unit.id, 30), 'Return date': b.returnDate, 'Return time': cell_('returnTime', b.returnTime, 5) };
-      if (b.date !== today) { // picked up on another day than booked: the calendar shows what really happened
+      if (b.date !== today || !b.time) { // the calendar shows when it really went out
         b.date = cells.Date = today;
-        b.time = Utilities.formatDate(now, TIME_ZONE, 'HH:mm');
+        b.time = clock;
         cells.Time = cell_('time', b.time, 5);
       }
+      if (b.deposit !== depositType) cells.Deposit = depositType;
       checkBooking_(b);
       var due = dueDate_(b);
       if (due <= now) fail_('return_early');
@@ -729,10 +768,10 @@ function checkOut_(p, me) {
       var rental = {
         'Rental ID': 'R' + Utilities.getUuid().slice(0, 8).toUpperCase(), 'Booking ID': b.id, 'Fleet ID': cell_('fleetId', unit.id, 30), Status: 'Out',
         Customer: cell_('name', b.name, 80), Phone: cell_('phone', b.phone, 40), 'Out at': now, 'Due back': due,
-        'Km out': Number(km), 'Fuel out': cell_('fuel', p.fuel, 10), Helmets: Number(helmets),
-        'Deposit type': p.depositType, 'Deposit amount': amount ? Number(amount) : '',
+        'Km out': Number(km), 'Fuel out': cell_('fuel', p.fuel, 10), Helmets: helmets === '' ? '' : Number(helmets),
+        'Deposit type': depositType, 'Deposit amount': amount ? Number(amount) : '',
         'Photos out': photos.map(photoLink_).join('\n'), 'Out by': clean_(me.name, 40),
-        Rates: ratesText_(prices && prices[unit.vehicle]) // today's prices also count if they change before the return
+        Rates: b.rate ? 'daily ' + b.rate : ratesText_(prices && prices[unit.vehicle]) // today's prices also count if they change before the return
       };
       paymentsReady_();
       append_('Rentals', rental);
@@ -740,7 +779,7 @@ function checkOut_(p, me) {
       setCells_('Bookings', b.row, cells);
       setCells_('Fleet', unit.row, { Status: 'Rented', Km: Number(km) });
       log_(me, 'Checked out', b.id + ' ' + b.name, unit.id + ' ' + unit.plate + '; km ' + km + '; due ' + b.returnDate + ' ' + b.returnTime +
-        '; deposit: ' + p.depositType + (amount ? ' ' + amount : '') + '; photos: ' + photos.length, p.request);
+        '; deposit: ' + depositType + (amount ? ' ' + amount : '') + '; photos: ' + photos.length, p.request);
       return { id: b.id };
     });
   });
@@ -809,7 +848,7 @@ function cleanPrices_(text) {
     var raw = JSON.parse(text), out = {}, any = false;
     Object.keys(raw).forEach(function (id) {
       var n = function (v) { var x = Math.round(Number(String(v).replace(/[^\d.]/g, ''))); return x > 0 ? x : 0; };
-      out[id] = { day: n(raw[id].day), week: n(raw[id].week), month: n(raw[id].month) };
+      out[id] = { day: n(raw[id].day), week: n(raw[id].week), month: n(raw[id].month), type: /^(two|four)$/.test(raw[id].type) ? raw[id].type : '' };
       any = true;
     });
     return any ? out : null;
@@ -857,9 +896,20 @@ function openRental_(id) {
   var r = rentalOf_(id);
   if (b.status !== 'Picked up' || !r || !isDate_(r['Out at']) || !isDate_(r['Due back'])) fail_('no_rental');
   var unit = readFleet_().filter(function (f) { return f.id === r['Fleet ID']; })[0];
-  var rates = ratesOf_(r, unit);
-  if (!rates) fail_('prices');
-  return { booking: b, rental: r, unit: unit, rates: rates };
+  var rate = rateOf_(b, r), rates = rate ? null : ratesOf_(r, unit);
+  if (!rate && !rates) fail_('prices');
+  return { booking: b, rental: r, unit: unit, rate: rate, rates: rates };
+}
+
+// The daily price agreed with the customer: on the booking, or kept with the rental at check-out.
+function rateOf_(b, r) {
+  var m = /^daily (\d+)$/.exec(String(r && r.Rates || ''));
+  return Number(b.rate) || (m ? Number(m[1]) : 0);
+}
+
+// What the rental costs for this many days: the agreed daily price, or else the website's cheapest mix.
+function priceOf_(days, o) {
+  return o.rate ? days * o.rate : priceFor_(days, o.rates).total;
 }
 
 // What check-in shows before anything is saved.
@@ -867,6 +917,7 @@ function quote_(p) {
   var o = openRental_(String(p.id || '')), now = Date.now();
   var q = daysFor_(o.rental['Out at'].getTime(), o.rental['Due back'].getTime(), now);
   q.rates = o.rates;
+  q.rate = o.rate;
   q.lateMinutes = Math.max(0, Math.floor((now - o.rental['Due back'].getTime()) / 60000));
   q.paid = moneyOf_(o.booking.id).paid;
   return { quote: q, booking: withPlate_(o.booking), rental: rentalInfo_(o.rental) };
@@ -889,7 +940,7 @@ function checkIn_(p, me) {
 
       var q = daysFor_(r['Out at'].getTime(), r['Due back'].getTime(), now.getTime()), days = Number(p.days);
       if (Number(extra) && !extraReason) fail_('reason');
-      var total = priceFor_(days, o.rates).total + Number(extra);
+      var total = priceOf_(days, o) + Number(extra);
       // The phone must have shown this same total, or the customer was told something else.
       if (String(p.suggested) !== String(q.days) || String(p.total) !== String(total)) fail_('total');
       if (days !== q.days && !daysReason) fail_('reason');
@@ -903,7 +954,7 @@ function checkIn_(p, me) {
       setCells_('Rentals', r._row, {
         'Back at': now, 'Km in': Number(km), 'Fuel in': cell_('fuel', p.fuel, 10), Damage: cell_('damage', damage, 500),
         'Photos in': photos.map(photoLink_).join('\n'), 'Extra charges': Number(extra), 'Extra reason': cell_('reason', extraReason, 200),
-        'Deposit returned': p.depositReturned || '', Rates: ratesText_(o.rates), Days: days,
+        'Deposit returned': p.depositReturned || '', Rates: o.rate ? 'daily ' + o.rate : ratesText_(o.rates), Days: days,
         'Days reason': days === q.days ? '' : cell_('reason', daysReason, 200), Total: total, 'In by': clean_(me.name, 40), Status: 'Returned'
       });
       if (o.unit) setCells_('Fleet', o.unit.row, { Status: after, Km: Number(km) });
@@ -956,6 +1007,54 @@ function moneyOf_(bookingId) {
   return money;
 }
 
+// What the rental costs so far: the total after the return; while it is out, the agreed days plus any
+// late days until now; before that, days × the daily price. null if that can't be known yet.
+function expected_(b, r) {
+  if (b.status === 'Cancelled') return null;
+  if (r && r.Status === 'Returned' && r.Total !== '') return Number(r.Total) || 0;
+  var rate = Number(b.rate);
+  if (r && r.Status === 'Out' && isDate_(r['Out at']) && isDate_(r['Due back'])) {
+    rate = rate || rateOf_(b, r);
+    return rate ? daysFor_(r['Out at'].getTime(), r['Due back'].getTime(), Date.now()).days * rate : null;
+  }
+  if (!rate || !b.date || !b.returnDate) return null;
+  return nights_(b.date, b.returnDate) * rate;
+}
+
+// Days between two dates, at least one (a same-day rental is a day).
+function nights_(from, to) {
+  return Math.max(1, Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / DAY_MS));
+}
+
+// Records the rest of what the rental costs so far as paid in cash. Must run inside locked_.
+function payRest_(me, b, note) {
+  var r = rentalOf_(b.id), total = expected_(b, r);
+  if (total === null) fail_('no_rate');
+  var rest = total - moneyOf_(b.id).paid;
+  if (rest <= 0) return 0;
+  pay_(me, b.id, r && r['Rental ID'], 'In', 'Cash', 'Rental', rest, note);
+  log_(me, 'Payment in', b.id + ' ' + b.name, rest + ' Cash, Rental (' + note + ')');
+  return rest;
+}
+
+// The "Paid" button: the customer paid what the phone showed as still owed.
+function markPaid_(p, me) {
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var b = findBooking_(readBookings_(), p.id);
+      if (b.status === 'New' || b.status === 'Cancelled') fail_('not_confirmed_pay');
+      paymentsReady_();
+      var total = expected_(b, rentalOf_(b.id));
+      if (total === null) fail_('no_rate');
+      var rest = total - moneyOf_(b.id).paid;
+      if (rest <= 0) fail_('paid_already');
+      if (String(p.amount) !== String(rest)) fail_('owed_changed', { last: rest }); // a late day began meanwhile
+      payRest_(me, b, 'Paid');
+      return { paid: rest };
+    });
+  });
+}
+
 function addPayment_(p, me) {
   return locked_(function () {
     return once_(p.request, me, function () {
@@ -991,6 +1090,51 @@ function dayCash_(p, me) {
     if (totals[x.method] && totals[x.method][x.direction] !== undefined) totals[x.method][x.direction] += x.amount;
   });
   return { date: date, today: today, totals: totals, list: list.sort(function (a, b) { return b.when - a.when; }) };
+}
+
+// ---- Villas and the cash deposit (Admin → Villas and deposit) ----------------------
+
+// { villas: ['Villa 1', …], depositScooter: '2000', depositCar: '5000' }
+function settings_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), out = { villas: [], depositScooter: '', depositCar: '' };
+  if (ss.getSheetByName('Villas')) out.villas = rows_('Villas').map(function (v) { return String(v.Villa).trim(); }).filter(Boolean);
+  if (ss.getSheetByName('Settings')) rows_('Settings').forEach(function (r) {
+    var n = String(r.Value).replace(/[^\d]/g, '');
+    if (r.Setting === 'Cash deposit, scooter') out.depositScooter = n;
+    if (r.Setting === 'Cash deposit, car') out.depositCar = n;
+  });
+  return out;
+}
+
+// The cash deposit for this model: the scooter amount for two-wheelers, the car amount otherwise.
+function depositFor_(model, prices) {
+  var type = prices && prices[model] ? prices[model].type : '';
+  if (!type) return '';
+  var s = settings_();
+  return type === 'two' ? s.depositScooter : s.depositCar;
+}
+
+function saveSettings_(p, me) {
+  var villas = parse_(p.villas);
+  if (!Array.isArray(villas) || villas.length > 30) fail_('invalid');
+  villas = villas.map(function (v) { return String(v == null ? '' : v).trim().slice(0, 60); }).filter(Boolean);
+  var seen = {};
+  villas.forEach(function (v) { var k = nameKey_(v); if (seen[k]) fail_('villa_twice'); seen[k] = true; });
+  var amounts = [String(p.depositScooter || ''), String(p.depositCar || '')];
+  if (amounts.some(function (a) { return !/^([1-9]\d{0,6})?$/.test(a); })) fail_('invalid');
+  return locked_(function () {
+    var sheet = tab_('Villas'), last = sheet.getLastRow();
+    if (last > 1) sheet.getRange(2, 1, last - 1, Math.max(1, sheet.getLastColumn())).clearContent();
+    if (villas.length) sheet.getRange(2, 1, villas.length, 1).setValues(villas.map(function (v) { return [cell_('villa', v, 60)]; }));
+    var set = tab_('Settings'), rows = rows_('Settings');
+    [['Cash deposit, scooter', amounts[0]], ['Cash deposit, car', amounts[1]]].forEach(function (x) {
+      var row = rows.filter(function (r) { return r.Setting === x[0]; })[0];
+      if (row) setCells_('Settings', row._row, { Value: x[1] ? Number(x[1]) : '' });
+      else append_('Settings', { Setting: x[0], Value: x[1] ? Number(x[1]) : '' });
+    });
+    log_(me, 'Settings changed', 'Villas and deposit', villas.length + ' villas; deposit scooter ' + (amounts[0] || '–') + ', car ' + (amounts[1] || '–'));
+    return { settings: settings_() };
+  });
 }
 
 // ---- Maintenance ------------------------------------------------------------------

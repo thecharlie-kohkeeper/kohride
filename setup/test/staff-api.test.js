@@ -38,7 +38,7 @@ test('public booking works before setup has been run again', () => {
 test('setup creates every tab and can be repeated without losing anything', () => {
   const g = ready();
   g.post(BOOKING);
-  const tabs = ['Bookings', 'Staff', 'Fleet', 'Rentals', 'Payments', 'Maintenance', 'Log'];
+  const tabs = ['Bookings', 'Staff', 'Fleet', 'Rentals', 'Payments', 'Maintenance', 'Log', 'Villas', 'Settings'];
   const before = JSON.stringify(g.book.sheets.map(s => s.data)), rules = g.tab('Bookings').rules.length;
   assert.deepEqual(g.book.sheets.map(s => s.name), tabs);
   const own = { getRanges: () => [g.tab('Bookings').getRange(2, 5, 10, 1)] };
@@ -267,7 +267,7 @@ test('confirming needs a return date, after the pickup', () => {
   assert.equal(g.update(c, { returnDate: '2027-02-30' }).error, 'invalid');
   assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-12', returnTime: '08:00' }).error, 'return_early');
   assert.equal(g.call('getBooking', { id: b.id }).booking.status, 'Contacted', 'nothing is saved after an error');
-  assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-14' }).error, 'unit');
+  assert.equal(g.update(c, { status: 'Confirmed', returnDate: '2027-01-14', fleetId: 'x-9' }).error, 'unit');
   const ok = g.update(c, { status: 'Confirmed', returnDate: '2027-01-14', returnTime: '09:00', fleetId: 'nmax-1' });
   assert.equal(ok.booking.plate, '1กข 1');
   assert.deepEqual([ok.booking.status, ok.booking.returnDate, ok.booking.returnTime], ['Confirmed', '2027-01-14', '09:00']);
@@ -485,8 +485,8 @@ test('check-out: booking, rental, vehicle and log are all updated, once', () => 
 
 test('check-out: wrong or missing details are refused and nothing is saved', () => {
   const g = pickup();
-  for (const [extra, code] of [[{ km: '' }, 'missing'], [{ km: '12k' }, 'invalid'], [{ fuel: 'Lots' }, 'invalid'], [{ helmets: '' }, 'invalid'], [{ depositType: 'Passport AB123' }, 'invalid'],
-    [{ depositAmount: '' }, 'invalid'], [{ depositAmount: '0' }, 'invalid'], [{ depositType: 'Passport held', depositAmount: 'AB123456' }, 'invalid'], [{ returnTime: '' }, 'missing'], [{ returnDate: '2027-01-09' }, 'return_early'],
+  for (const [extra, code] of [[{ km: '' }, 'missing'], [{ km: '12k' }, 'invalid'], [{ fuel: 'Lots' }, 'invalid'], [{ helmets: '9' }, 'invalid'], [{ depositType: 'Passport AB123' }, 'invalid'],
+    [{ depositAmount: '' }, 'deposit_amount'], [{ depositAmount: '0' }, 'invalid'], [{ depositType: 'Passport held', depositAmount: 'AB123456' }, 'invalid'], [{ returnDate: '2027-01-09' }, 'return_early'],
     [{ fleetId: 'x-1' }, 'unit'], [{ request: '' }, 'invalid'], [{ id: 'B0' }, 'gone'], [{ photos: '["nope"]' }, 'photo_gone'], [{ photos: JSON.stringify(Array(7).fill('a')) }, 'invalid']]) {
     assert.equal(g.out(extra).error, code, JSON.stringify(extra));
   }
@@ -665,7 +665,7 @@ test('prices: fixed at check-out, and the last copy is used if the website is do
   g.wait(11);
   assert.equal(g.call('quote', { id: g.id }).quote.rates.day, 1200, 'a price change does not touch a running rental');
   g.run.setCells_('Rentals', 2, { Rates: '' });
-  assert.deepEqual({ ...g.call('quote', { id: g.id }).quote.rates }, { day: 9999, week: 0, month: 0 }, 'without stored rates: today\'s price');
+  assert.deepEqual({ ...g.call('quote', { id: g.id }).quote.rates }, { day: 9999, week: 0, month: 0, type: '' }, 'without stored rates: today\'s price');
   g.site = null; g.wait(11);
   assert.equal(g.call('quote', { id: g.id }).quote.rates.day, 9999);
   const fresh = desk(); fresh.site = { code: 404, text: 'Not found' };
@@ -909,4 +909,109 @@ test('activity log: newest first, by person, without sign-ins, 50 at a time', ()
   assert.deepEqual([next.list.length, next.more], [10, false]);
   assert.equal(g.call('activity', { who: lek.id }).list.at(-1).action, 'Booking added');
   assert.equal(g.call('activity', { who: lek.id, from: 60 }).list[0].action, 'Signed in');
+});
+
+// ---- Simpler bookings: dates only, villa, daily rate, deposit, one-tap "Paid" ----
+const ploy = (g, extra) => g.call('createBooking', { name: 'Ploy', phone: '0811111111', vehicle: 'Mazda2 sedan', date: '2027-01-10', returnDate: '2027-01-14',
+  villa: 'Villa Sunset', rate: '900', deposit: 'Passport held', paid: 'No', request: hex(), ...extra });
+
+test('new booking: dates only, villa, daily rate and deposit; a car needs no plate yet', () => {
+  const g = desk();
+  const r = ploy(g, { paid: 'Yes' });
+  assert.equal(r.ok, true);
+  const { booking: b, money } = g.call('getBooking', { id: r.id });
+  assert.deepEqual([b.status, b.time, b.fleetId, b.villa, b.rate, b.deposit], ['Confirmed', '', '', 'Villa Sunset', '900', 'Passport held']);
+  assert.deepEqual([money.total, money.paid], [3600, 3600], '4 days × 900, paid at the start');
+  const [p] = g.rows('Payments');
+  assert.deepEqual([p.Direction, p.Method, p.For, p.Amount, p['Booking ID']], ['In', 'Cash', 'Rental', 3600, r.id]);
+  assert.equal(g.rows('Bookings')[0]['Sent from'], 'Staff');
+  const count = g.rows('Bookings').length;
+  for (const [extra, code] of [[{ rate: 'abc' }, 'invalid'], [{ rate: '0' }, 'invalid'], [{ deposit: 'Gold' }, 'invalid'], [{ paid: 'maybe' }, 'invalid'],
+    [{ rate: '', paid: 'Yes' }, 'no_rate'], [{ returnDate: '', status: 'Contacted', paid: 'Yes' }, 'no_rate'], [{ source: 'Hacker' }, 'invalid']]) {
+    assert.equal(ploy(g, extra).error, code, JSON.stringify(extra));
+  }
+  assert.equal(g.rows('Bookings').length, count, 'nothing saved after an error');
+  assert.equal(g.rows('Payments').length, 1);
+  const unpaid = g.call('getBooking', { id: ploy(g, { villa: '' }).id });
+  assert.deepEqual([unpaid.money.total, unpaid.money.paid, unpaid.booking.villa], [3600, 0, '']);
+});
+
+test('dates only: one rental can end and the next begin on the same day', () => {
+  const g = desk();
+  const day = (name, date, returnDate) => g.call('createBooking', { name, phone: '0811111111', vehicle: 'Mazda2 sedan', date, returnDate, fleetId: 'mazda-1', request: hex() });
+  assert.equal(day('A', '2027-01-10', '2027-01-12').ok, true);
+  assert.equal(day('B', '2027-01-12', '2027-01-15').ok, true, 'handed over on the 12th');
+  assert.equal(day('C', '2027-01-11', '2027-01-13').error, 'taken');
+  assert.equal(day('D', '2027-01-15', '2027-01-15').ok, true, 'a same-day rental after a return that day');
+  assert.equal(day('E', '2027-01-14', '2027-01-14').error, 'taken');
+});
+
+test('confirming a website booking can record it as paid', () => {
+  const g = desk();
+  g.post(BOOKING);
+  const [b] = g.list();
+  const confirm = (extra, changes) => g.call('updateBooking', { id: b.id, changes: JSON.stringify(changes), was: JSON.stringify(b), ...extra });
+  assert.equal(confirm({ paid: 'Yes' }, { status: 'Confirmed', returnDate: '2027-01-14', fleetId: 'nmax-1' }).error, 'no_rate');
+  assert.equal(g.call('getBooking', { id: b.id }).booking.status, 'New', 'nothing saved');
+  const ok = confirm({ paid: 'Yes' }, { status: 'Confirmed', returnDate: '2027-01-14', fleetId: 'nmax-1', rate: '450', villa: 'Villa Sunset', deposit: 'Cash' });
+  assert.equal(ok.booking.status, 'Confirmed');
+  const { money } = g.call('getBooking', { id: b.id });
+  assert.deepEqual([money.total, money.paid], [900, 900], '12 → 14 January: 2 days × 450');
+  assert.equal(confirm({ paid: 'Yes' }, {}).ok, true, 'a repeat pays nothing more');
+  assert.equal(g.rows('Payments').length, 1);
+});
+
+test('the Paid button: what is still owed, late days, deposit from the settings, check-in by daily rate', () => {
+  const g = desk();
+  g.call('saveSettings', { villas: '["Villa Sunset"]', depositScooter: '2000', depositCar: '4000' });
+  g.id = ploy(g, { rate: '1000', returnDate: '2027-01-12', fleetId: 'mazda-1', deposit: 'Cash' }).id;
+  const get = () => g.call('getBooking', { id: g.id });
+  const out = g.call('checkOut', { id: g.id, request: hex(), fleetId: 'mazda-1', km: '12010', fuel: '1/2', photos: '[]' });
+  assert.equal(out.ok, true);
+  const [r] = g.rows('Rentals');
+  assert.deepEqual([r['Deposit type'], r['Deposit amount'], r.Helmets, r.Rates], ['Cash', 4000, '', 'daily 1000'], 'the car deposit from the settings');
+  assert.deepEqual(g.rows('Payments').map(p => [p.For, p.Amount]), [['Deposit', 4000]]);
+  assert.equal(get().booking.returnTime, '09:00', 'due back at the time of day it went out');
+  assert.deepEqual([get().money.total, get().money.paid], [2000, 0]);
+  const paid = amount => g.call('markPaid', { id: g.id, request: hex(), amount: String(amount) });
+  assert.deepEqual([paid(1500).error, paid(1500).last], ['owed_changed', 2000]);
+  assert.equal(paid(2000).paid, 2000);
+  assert.equal(paid(0).error, 'paid_already');
+  g.now = at('2027-01-12T13:00:00').getTime();
+  const token = login(g).token;   // a new day: sign in again
+  g.call = (action, data = {}) => g.post({ action, token, ...data });
+  assert.deepEqual([get().money.total, get().money.paid], [3000, 2000], 'a late day is owed');
+  assert.equal(paid(1000).paid, 1000);
+  const q = g.call('quote', { id: g.id }).quote;
+  assert.deepEqual([q.rate, q.days], [1000, 3]);
+  const back = g.call('checkIn', { id: g.id, request: hex(), km: '12100', fuel: '1/2', damage: '', after: 'Available', days: 3, suggested: 3, extra: '0', total: 3000, depositReturned: 'Yes', photos: '[]' });
+  assert.equal(back.total, 3000);
+  assert.deepEqual([get().money.total, get().money.paid, get().money.held], [3000, 3000, 0]);
+  assert.equal(g.call('checkIn', { id: g.id, request: hex() }).error, 'already_in');
+});
+
+test('check-out asks for the deposit amount only when none is set', () => {
+  const g = desk();
+  g.id = ploy(g, { fleetId: 'mazda-1', deposit: 'Cash', returnDate: '2027-01-12' }).id;
+  const out = extra => g.call('checkOut', { id: g.id, request: hex(), fleetId: 'mazda-1', km: '12010', fuel: '1/2', photos: '[]', ...extra });
+  assert.equal(out().error, 'deposit_amount');
+  assert.equal(out({ depositAmount: '2500' }).ok, true);
+  assert.equal(g.rows('Rentals')[0]['Deposit amount'], 2500);
+});
+
+test('villas and deposit: only admins change them; everyone reads them', () => {
+  const g = desk();
+  addStaff(g, 'Lek', OTHER);
+  const lek = login(g, 'Lek', OTHER).token;
+  assert.equal(g.post({ action: 'saveSettings', token: lek, villas: '["X"]' }).error, 'role');
+  const s = g.call('saveSettings', { villas: JSON.stringify(['Villa Sunset', ' Villa Palm ', '']), depositScooter: '2000', depositCar: '' }).settings;
+  assert.deepEqual(s, { villas: ['Villa Sunset', 'Villa Palm'], depositScooter: '2000', depositCar: '' });
+  assert.deepEqual(g.post({ action: 'fleet', token: lek }).settings.villas, ['Villa Sunset', 'Villa Palm']);
+  assert.deepEqual(g.post({ action: 'listBookings', token: lek }).settings.villas, ['Villa Sunset', 'Villa Palm']);
+  assert.equal(g.call('saveSettings', { villas: '["A","a"]' }).error, 'villa_twice');
+  assert.equal(g.call('saveSettings', { villas: '["A"]', depositCar: '-5' }).error, 'invalid');
+  assert.deepEqual(g.call('saveSettings', { villas: '["=1+1"]' }).settings.villas, ['=1+1']);
+  assert.equal(g.rows('Villas').length, 1, 'a shorter list leaves no old names behind');
+  assert.equal(g.rows('Settings').length, 2);
+  assert.match(g.rows('Log').at(-1).Details, /1 villas/);
 });
