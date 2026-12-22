@@ -87,7 +87,7 @@
   }
 
   // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #checkin/ID, #pay/ID, #new,
-  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new, #cash, #cash/DATE.
+  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new, #service/ID, #cash, #cash/DATE.
   // Using the address means the phone's own Back button works.
   function route() {
     if (!session) return;
@@ -106,8 +106,9 @@
     else if (page === 'vehicle' && parts[1]) showVehicle(parts[1]);
     else if (page === 'vehicle-edit' && parts[1]) showVehicleForm(parts[1]);
     else if (page === 'vehicle-new') showVehicleForm(null);
+    else if (page === 'service' && parts[1]) showService(parts[1]);
     else showToday();
-    var tab = /^(fleet|vehicle)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin|pay)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(fleet|vehicle|service)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin|pay)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -215,7 +216,7 @@
     $('today').appendChild(s);
     return s;
   }
-  // rows: [name, second line, right side, third line in red (optional), booking ID to open (optional)]
+  // rows: [name, second line, right side, third line in red (optional), booking ID or #page to open (optional)]
   function list(parent, rows, empty) {
     if (!rows.length) { parent.appendChild(el('p', 'st-none', empty)); return; }
     var ul = el('ul', 'st-list');
@@ -225,7 +226,7 @@
       left.appendChild(el('span', '', r[1]));
       if (r[3]) left.appendChild(el('span', 'warn', r[3]));
       var box = li;
-      if (r[4]) { box = el('a'); box.href = '#booking/' + r[4]; li.appendChild(box); }
+      if (r[4]) { box = el('a'); box.href = r[4].charAt(0) === '#' ? r[4] : '#booking/' + r[4]; li.appendChild(box); }
       box.appendChild(left);
       box.appendChild(el('div', 'when', r[2]));
       ul.appendChild(li);
@@ -266,6 +267,12 @@
       req.appendChild(all);
     }
 
+    if (d.service && d.service.length) {
+      list(section(t('service_due'), d.service.length), d.service.map(function (f) {
+        var first = f.due[0];
+        return [f.plate, vehicleName(f.vehicle) + ' · ' + serviceType(first.type), '', serviceWhen(first), '#vehicle/' + f.id];
+      }));
+    }
     drawFleet(d.fleet);
     $('today').appendChild(link('st-act st-edit', t('cash_today'), '#cash'));
   }
@@ -1516,6 +1523,7 @@
       left.appendChild(el('b', '', f.plate || f.id));
       left.appendChild(el('span', '', vehicleName(f.vehicle) + (f.km ? ' · ' + Number(f.km).toLocaleString('en') + ' km' : '')));
       left.appendChild(el('span', 'st-tag is-' + slug(f.status).replace(/_/g, '-'), vehicleStatus(f.status)));
+      if (f.service && f.service.state && f.status !== 'Out of service') left.appendChild(el('span', 'warn', serviceType(f.service.due[0].type) + ': ' + serviceWhen(f.service.due[0])));
       var coming = busyOf(f.id).filter(function (x) { return x.to > now; }), x = coming[0], text = '', cls = '';
       if (x && x.from <= now) { cls = isLate(x, now) ? ' warn' : ''; text = isLate(x, now) ? t('late_back') : t(x.status === 'Picked up' ? 'back_at' : 'booked_until', { date: when(x.to) }); }
       else if (f.status === 'Available') { cls = ' ok'; text = x ? t('free_until', { date: when(x.from) }) : t('free_now'); }
@@ -1587,6 +1595,174 @@
     });
     box.appendChild(facts);
     if (session.role === 'admin') box.appendChild(link('st-act st-edit', t('edit_vehicle'), '#vehicle-edit/' + f.id));
+    drawService(box, f);
+  }
+
+  /* ---------- Maintenance ---------- */
+  function serviceType(type) { return TEXT['sv_' + slug(type)] ? t('sv_' + slug(type)) : type; }
+  // "in 200 km", "300 km over", "due Fri 25 Dec", "was due Sun 3 Jan"
+  function serviceWhen(d) {
+    var parts = [], today = bangkokDay(Date.now());
+    if (d.kmLeft !== null && d.kmLeft !== undefined) parts.push(t(d.kmLeft < 0 ? 'km_over' : 'km_left', { km: thousands(Math.abs(d.kmLeft)) }));
+    else if (d.nextKm) parts.push(t('at_km', { km: thousands(d.nextKm) }));
+    if (d.nextDate) parts.push(t(d.nextDate < today ? 'was_due' : 'due_on', { date: day(d.nextDate, true) }));
+    return parts.join(t('or'));
+  }
+
+  function drawService(box, f) {
+    var head = el('h2', 'st-sub', t('maintenance'));
+    box.appendChild(head);
+    var due = (f.service && f.service.due) || [];
+    if (due.length) {
+      var ul = el('ul', 'st-list');
+      due.forEach(function (d) {
+        var li = el('li'), left = el('div');
+        left.appendChild(el('b', '', t('next_type', { type: serviceType(d.type) })));
+        left.appendChild(el('span', d.state ? 'warn' : '', serviceWhen(d)));
+        li.appendChild(left);
+        if (d.state) li.appendChild(el('div', 'when warn', t(d.state === 'over' ? 'sv_overdue' : 'soon')));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+    box.appendChild(link('st-act st-edit' + (f.status === 'Maintenance' || (f.service && f.service.state) ? ' st-act--main' : ''), t('add_service'), '#service/' + f.id));
+    box.appendChild(el('h2', 'st-sub', t('history')));
+    var past = el('div');
+    past.appendChild(el('p', 'st-hint', t('loading')));
+    box.appendChild(past);
+    api('maintenance', { id: f.id }).then(function (r) {
+      if (!onPage('vehicle', f.id)) return;
+      past.textContent = '';
+      if (!r.list.length) { past.appendChild(el('p', 'st-none', t('no_history'))); return; }
+      var ul = el('ul', 'st-list');
+      r.list.forEach(function (s) {
+        var li = el('li'), left = el('div');
+        left.appendChild(el('b', '', serviceType(s.type)));
+        left.appendChild(el('span', '', [day(s.date, true), s.km && thousands(s.km) + ' km', s.by].filter(Boolean).join(' · ')));
+        if (s.notes) left.appendChild(el('span', '', s.notes));
+        if (s.nextKm || s.nextDate) left.appendChild(el('span', '', t('sv_next') + ': ' + [s.nextKm && thousands(s.nextKm) + ' km', s.nextDate && day(s.nextDate, true)].filter(Boolean).join(t('or'))));
+        li.appendChild(left);
+        li.appendChild(el('div', 'when', s.cost ? baht(s.cost) : ''));
+        ul.appendChild(li);
+      });
+      past.appendChild(ul);
+    }, function (err) {
+      if (!onPage('vehicle', f.id) && err.code !== 'session') return;
+      past.textContent = '';
+      failed(err);
+    });
+  }
+
+  function showService(id) {
+    var form = $('formScreen');
+    show('formScreen');
+    form.textContent = '';
+    form.removeAttribute('data-touched');
+    form.appendChild(el('p', 'st-hint', t('loading')));
+    var draw = function () {
+      if (!onPage('service', id) || form.getAttribute('data-touched')) return; // never wipe what someone is typing
+      if (findVehicle(id)) drawServiceForm(findVehicle(id));
+      else { form.textContent = ''; form.appendChild(link('st-back', '← ' + t('fleet'), '#fleet')); note(t('gone_vehicle'), true); }
+    };
+    if (findVehicle(id)) draw();
+    loadFleet(draw);
+  }
+
+  function drawServiceForm(f) {
+    var form = $('formScreen'), request = randomId(), today = bangkokDay(Date.now()), v = { type: '', ready: '' }, groups = {}, kmOk = false;
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#vehicle/' + f.id));
+    form.appendChild(el('h1', 'st-hed', t('add_service')));
+    form.appendChild(el('p', 'st-hint', (f.plate || f.id) + ' · ' + vehicleName(f.vehicle)));
+    var touched = function () { form.setAttribute('data-touched', '1'); };
+    groups.type = choice(form, 'sv_what', [['Oil change', t('sv_oil_change')], ['Tyres', t('sv_tyres')], ['Repair', t('sv_repair')], ['Other', t('sv_other')]], '',
+      function (x) { v.type = x; touched(); drawNotes(); });
+    var two = el('div', 'st-two');
+    var date = labelled(two, 'date', typed('date'), today);
+    date.max = today;
+    var km = labelled(two, 'km', typed('text'), f.km);
+    km.inputMode = 'numeric';
+    km.maxLength = 9;
+    form.appendChild(two);
+    var cost = labelled(form, 'cost', typed('text'), '');
+    cost.inputMode = 'numeric';
+    cost.maxLength = 9;
+    var notes = labelled(form, 'notes', el('textarea'), '');
+    notes.rows = 2;
+    notes.maxLength = 500;
+    var drawNotes = function () { notes.parentNode.firstChild.textContent = t(v.type === 'Repair' || v.type === 'Other' ? 'sv_notes_need' : 'notes'); };
+
+    form.appendChild(el('h2', 'st-sub', t('next_service')));
+    form.appendChild(el('p', 'st-hint st-small', t('next_hint')));
+    var next = el('div', 'st-two');
+    var nextKm = labelled(next, 'at_km_label', typed('text'), '');
+    nextKm.inputMode = 'numeric';
+    nextKm.maxLength = 9;
+    var nextDate = labelled(next, 'or_by', typed('date'), '');
+    nextDate.min = addDays(today, 1);
+    form.appendChild(next);
+    var quick = el('div', 'st-chips');
+    [1000, 3000, 5000, 10000].forEach(function (n) {
+      quick.appendChild(button('st-chip', '+' + thousands(n) + ' km', function () {
+        var now = Number(clean(km));
+        if (!now) { km.classList.add('st-bad'); km.focus(); return; }
+        nextKm.value = String(now + n);
+        nextKm.classList.remove('st-bad');
+        touched();
+      }));
+    });
+    form.appendChild(quick);
+    if (f.status === 'Maintenance') groups.ready = choice(form, 'ready_again', [['Yes', t('ans_yes')], ['No', t('ans_no')]], '', function (x) { v.ready = x; touched(); });
+
+    var submit = el('button', 'btn', t('save'));
+    submit.type = 'submit';
+    form.appendChild(submit);
+    var clean = function (i) { return i.value.replace(/[ ,.]/g, ''); };
+    var label = function () { submit.textContent = kmOk ? t('yes_km', { km: thousands(clean(km)) }) : t('save'); };
+    [date, km, cost, notes, nextKm, nextDate].forEach(function (i) {
+      i.addEventListener('input', function () { i.classList.remove('st-bad'); touched(); if (i === km && kmOk) { kmOk = false; label(); } });
+    });
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var bad = [], mark = function (node, wrong) { node.classList.toggle('st-bad', !!wrong); if (wrong) bad.push(node); };
+      mark(groups.type, !v.type);
+      mark(date, !date.value || date.value > today);
+      mark(km, !/^\d{0,7}$/.test(clean(km)));
+      mark(cost, !/^\d{0,7}$/.test(clean(cost)));
+      mark(notes, (v.type === 'Repair' || v.type === 'Other') && !notes.value.trim());
+      mark(nextKm, !/^\d{0,7}$/.test(clean(nextKm)) || (clean(nextKm) && Number(clean(nextKm)) <= Number(clean(km))));
+      mark(nextDate, nextDate.value && nextDate.value <= date.value);
+      if (groups.ready) mark(groups.ready, !v.ready);
+      if (bad.length) {
+        note(t('err_missing'), true);
+        bad.sort(function (x, y) { return x.getBoundingClientRect().top - y.getBoundingClientRect().top; })[0].scrollIntoView({ block: 'center' });
+        return;
+      }
+      note('');
+      touched();
+      saving = true;
+      lock(form, true);
+      submit.textContent = t('saving');
+      api('addService', { id: f.id, request: request, type: v.type, date: date.value, km: clean(km), kmOk: kmOk ? '1' : '', cost: clean(cost), notes: notes.value.trim(),
+        nextKm: clean(nextKm), nextDate: nextDate.value, ready: v.ready }).then(function () {
+        saving = false;
+        fleetAt = loadedAt = 0;
+        fleet = null;
+        if (onPage('service', f.id)) goBack('vehicle/' + f.id, t('saved'));
+      }, function (err) {
+        saving = false;
+        if (!onPage('service', f.id) && err.code !== 'session') return;
+        lock(form, false);
+        kmOk = err.code === 'km_odd';
+        label();
+        if (err.code === 'km_odd') { km.classList.add('st-bad'); err.last = thousands(err.last); }
+        if (err.code === 'next_km') nextKm.classList.add('st-bad');
+        if (err.code === 'next_date') nextDate.classList.add('st-bad');
+        failed(err);
+      });
+    };
   }
 
   // One month. A day is full, partly taken (pickup or return that day) or free.

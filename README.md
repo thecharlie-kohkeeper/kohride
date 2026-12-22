@@ -111,6 +111,12 @@ A private page where staff run the daily business on their phones. It uses the s
 
 **Closing the shift:** at the bottom of **Today**, tap **Today's cash**. It shows cash in, cash out and the difference, which is how much the cash drawer should have changed. Transfers and card payments are listed separately. Staff can see today and yesterday, admins any day. Cash that isn't part of a booking, such as buying petrol, isn't counted.
 
+**Maintenance:** open a vehicle under **Fleet** and tap **Add maintenance**: oil change, tyres, repair or other, with the date, km, cost and notes. Its history is listed below.
+- **Reminders:** fill in when the next one is due, at a km reading, a date or both. The **+3,000 km** buttons fill it in for you. A week or 300 km before, the vehicle shows up under **Service due** on Today and in red in Fleet.
+- Each type has its own reminder. A new oil change replaces the old oil-change reminder.
+- A vehicle set to **Maintenance** (for example at check-in) asks "Ready to rent again?" when you add a repair. **Yes** makes it Available, so staff don't need an admin for this.
+- Something done weeks ago can still be added with its own date.
+
 **Photos** are saved in a private folder, **KohRide rental photos**, in the Google Drive of the account that owns the script. File names start with the Booking ID. A photo someone removes before finishing a check-out or check-in stays in that folder; you can delete it there.
 Google asks for access to your whole Drive, because scripts like this can't ask for just one folder. The script only uses that folder. If you'd rather keep it apart, use a separate Google account for KohRide.
 

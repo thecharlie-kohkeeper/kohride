@@ -268,3 +268,34 @@ not_cash: { en: Not cash }
 no_payments: { en: No payments on this day. }
 day_before: { en: Day before }
 day_after: { en: Day after }
+err_next_km: { en: The next service has to be at more km than now. }
+err_next_date: { en: The next service has to be after the date of this one. }
+err_gone_vehicle: { en: This vehicle is no longer in the Sheet. }
+maintenance: { en: Maintenance }
+add_service: { en: Add maintenance }
+history: { en: Done before }
+no_history: { en: Nothing recorded yet. }
+service_due: { en: Service due }
+sv_oil_change: { en: Oil change }
+sv_tyres: { en: Tyres }
+sv_repair: { en: Repair }
+sv_other: { en: Other }
+sv_what: { en: What was done? }
+sv_notes_need: { en: What was done exactly? }
+date: { en: Date }
+cost: { en: Cost (THB) }
+next_service: { en: Next service (optional) }
+next_hint: { en: 'Fill in one or both. The portal reminds you a week or 300 km before.' }
+at_km_label: { en: At km }
+or_by: { en: Or by }
+sv_next: { en: Next }
+next_type: { en: 'Next {type}' }
+km_left: { en: 'in {km} km' }
+km_over: { en: '{km} km over' }
+at_km: { en: 'at {km} km' }
+due_on: { en: 'due {date}' }
+was_due: { en: 'was due {date}' }
+or: { en: ' or ' }
+sv_overdue: { en: Overdue }
+soon: { en: Soon }
+ready_again: { en: Ready to rent again? }

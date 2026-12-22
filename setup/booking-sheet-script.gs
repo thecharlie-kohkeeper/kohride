@@ -251,7 +251,9 @@ var ACTIONS = {
   quote: { role: 'staff', run: quote_ },
   checkIn: { role: 'staff', run: checkIn_ },
   addPayment: { role: 'staff', run: addPayment_ },
-  dayCash: { role: 'staff', run: dayCash_ } // staff: today and yesterday; admins: any day
+  dayCash: { role: 'staff', run: dayCash_ }, // staff: today and yesterday; admins: any day
+  maintenance: { role: 'staff', run: maintenance_ },
+  addService: { role: 'staff', run: addService_ }
 };
 
 function api_(p) {
@@ -415,7 +417,9 @@ function today_() {
 
   return {
     date: today, now: now, pickups: pickups, returns: returns.sort(byDue), overdue: overdue.sort(byDue),
-    requests: requests.slice(0, 50), requestCount: requests.length, fleet: counts
+    requests: requests.slice(0, 50), requestCount: requests.length, fleet: counts,
+    service: withService_(readFleet_()).filter(function (f) { return f.status !== 'Out of service' && f.service.state; })
+      .map(function (f) { return { id: f.id, plate: f.plate, vehicle: f.vehicle, km: f.km, due: f.service.due }; })
   };
 }
 
@@ -633,7 +637,7 @@ var ADMIN_FLEET_STATUSES = ['Available', 'Maintenance', 'Out of service'];
 // All vehicles, and when each one is taken (from about a month ago onwards).
 function fleet_() {
   var since = Utilities.formatDate(new Date(Date.now() - 62 * 86400000), TIME_ZONE, 'yyyy-MM-dd');
-  return { vehicles: readFleet_(), busy: busy_(bookings_()).filter(function (x) { return x.to >= since; }) };
+  return { vehicles: withService_(readFleet_()), busy: busy_(bookings_()).filter(function (x) { return x.to >= since; }) };
 }
 
 function readFleet_() {
@@ -979,6 +983,89 @@ function dayCash_(p, me) {
     if (totals[x.method] && totals[x.method][x.direction] !== undefined) totals[x.method][x.direction] += x.amount;
   });
   return { date: date, today: today, totals: totals, list: list.sort(function (a, b) { return b.when - a.when; }) };
+}
+
+// ---- Maintenance ------------------------------------------------------------------
+
+var SERVICE_TYPES = ['Oil change', 'Tyres', 'Repair', 'Other'];
+var SOON_KM = 300, SOON_DAYS = 7; // a service shows as due this long before it is
+
+function readService_() {
+  var ymd = function (v) {
+    if (isDate_(v)) return Utilities.formatDate(v, tab_('Maintenance').getParent().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+    return realDate_(String(v)) ? String(v) : '';
+  };
+  var num = function (v) { return v === '' || isNaN(Number(v)) ? '' : String(Number(v)); };
+  return rows_('Maintenance').map(function (r) {
+    return {
+      row: r._row, id: String(r['Maintenance ID']), date: ymd(r.Date), fleetId: String(r['Fleet ID']), type: String(r.Type), km: num(r.Km),
+      cost: num(r.Cost), notes: String(r.Notes), nextKm: num(r['Next due km']), nextDate: ymd(r['Next due date']), by: String(r.Staff)
+    };
+  });
+}
+
+// For each vehicle: the next service of each type, from the latest entry of that type.
+// state: 'over' (overdue), 'soon' (due within SOON_KM or SOON_DAYS) or '' (not yet).
+function withService_(fleet) {
+  var today = Utilities.formatDate(new Date(), TIME_ZONE, 'yyyy-MM-dd'), soonDate = Utilities.formatDate(new Date(Date.now() + SOON_DAYS * DAY_MS), TIME_ZONE, 'yyyy-MM-dd');
+  var latest = {};
+  readService_().forEach(function (s) {
+    var key = s.fleetId + '|' + s.type, before = latest[key];
+    if (!before || s.date >= before.date) latest[key] = s;
+  });
+  fleet.forEach(function (f) {
+    var due = [];
+    Object.keys(latest).forEach(function (key) {
+      var s = latest[key];
+      if (s.fleetId !== f.id || (!s.nextKm && !s.nextDate)) return;
+      var kmLeft = s.nextKm && f.km !== '' ? Number(s.nextKm) - Number(f.km) : null;
+      var state = (kmLeft !== null && kmLeft < 0) || (s.nextDate && s.nextDate < today) ? 'over'
+        : (kmLeft !== null && kmLeft <= SOON_KM) || (s.nextDate && s.nextDate <= soonDate) ? 'soon' : '';
+      due.push({ type: s.type, nextKm: s.nextKm, nextDate: s.nextDate, kmLeft: kmLeft, state: state });
+    });
+    var rank = { over: 0, soon: 1, '': 2 };
+    due.sort(function (a, b) { return rank[a.state] - rank[b.state]; });
+    f.service = { state: due.length ? due[0].state : '', due: due };
+  });
+  return fleet;
+}
+
+function maintenance_(p) {
+  var list = readService_().filter(function (s) { return s.fleetId === p.id; });
+  list.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.row - a.row; });
+  return { list: list.slice(0, 50).map(function (s) { delete s.row; return s; }) };
+}
+
+function addService_(p, me) {
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var f = readFleet_().filter(function (x) { return x.id === p.id; })[0];
+      if (!f) fail_('gone_vehicle');
+      var today = Utilities.formatDate(new Date(), TIME_ZONE, 'yyyy-MM-dd'), date = String(p.date || '');
+      var km = String(p.km || ''), cost = String(p.cost || ''), nextKm = String(p.nextKm || ''), nextDate = String(p.nextDate || ''), notes = clean_(p.notes, 500);
+      if (!date) fail_('missing');
+      if (SERVICE_TYPES.indexOf(p.type) < 0 || !realDate_(date) || date > today || !/^\d{0,7}$/.test(km) || !/^\d{0,7}$/.test(cost) || !/^\d{0,7}$/.test(nextKm)) fail_('invalid');
+      if (nextDate && (!realDate_(nextDate) || nextDate <= date)) fail_('next_date');
+      if (nextKm && (!km || Number(nextKm) <= Number(km))) fail_('next_km');
+      if ((p.type === 'Repair' || p.type === 'Other') && !notes) fail_('reason');
+      if (km && date === today) checkKm_(Number(km), f.km, p.kmOk);
+      var ready = f.status === 'Maintenance' ? p.ready : '';
+      if (f.status === 'Maintenance' ? ['Yes', 'No'].indexOf(ready) < 0 : p.ready) fail_('invalid');
+
+      append_('Maintenance', {
+        'Maintenance ID': 'M' + Utilities.getUuid().slice(0, 8).toUpperCase(), Date: date, 'Fleet ID': cell_('fleetId', f.id, 30), Type: p.type,
+        Km: km === '' ? '' : Number(km), Cost: cost === '' ? '' : Number(cost), Notes: cell_('notes', notes, 500),
+        'Next due km': nextKm === '' ? '' : Number(nextKm), 'Next due date': nextDate, Staff: clean_(me.name, 40)
+      });
+      var cells = {};
+      if (km && (f.km === '' || Number(km) > Number(f.km))) cells.Km = Number(km);
+      if (ready === 'Yes') cells.Status = 'Available';
+      if (Object.keys(cells).length) setCells_('Fleet', f.row, cells);
+      log_(me, 'Maintenance', f.id + ' ' + f.plate, p.type + ' on ' + date + (km ? '; km ' + km : '') + (cost ? '; cost ' + cost : '') + (notes ? '; ' + notes : '') +
+        (nextKm || nextDate ? '; next: ' + [nextKm && nextKm + ' km', nextDate].filter(String).join(' or ') : '') + (ready === 'Yes' ? '; ready to rent again' : ''), p.request);
+      return { id: f.id };
+    });
+  });
 }
 
 // ---- Photos --------------------------------------------------------------------

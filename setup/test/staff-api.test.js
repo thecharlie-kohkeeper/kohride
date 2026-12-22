@@ -755,3 +755,71 @@ test('payments: an old Payments tab stops check-out before anything is saved', (
   assert.equal(g.rows('Rentals').length, 0);
   assert.equal(pay(g).error, 'sheet');
 });
+
+// ---- Maintenance ----
+// The pretend clock: 10 January 2027. The Mazda has 12,000 km.
+function garage() {
+  const g = desk();
+  g.service = extra => g.call('addService', { id: 'mazda-1', request: hex(), type: 'Oil change', date: '2027-01-10', km: '12000', cost: '450', notes: '', nextKm: '15000', nextDate: '', ...extra });
+  g.due = () => g.call('fleet').vehicles.find(f => f.id === 'mazda-1').service;
+  return g;
+}
+
+test('maintenance: saved, listed newest first, km and log updated', () => {
+  const g = garage(), request = hex();
+  assert.equal(g.service({ date: '2027-01-02', km: '11000', nextKm: '14000' }).ok, true);
+  assert.equal(g.service({ request, km: '12300', notes: '=bad' }).ok, true);
+  assert.equal(g.service({ request, km: '12300' }).ok, true, 'a repeat is harmless');
+  const list = g.call('maintenance', { id: 'mazda-1' }).list;
+  assert.deepEqual(list.map(s => [s.date, s.km, s.cost, s.nextKm, s.by]), [['2027-01-10', '12300', '450', '15000', 'Nok'], ['2027-01-02', '11000', '450', '14000', 'Nok']]);
+  assert.equal(list[0].notes, '=bad', 'stored as text, not as a formula');
+  assert.equal(g.rows('Fleet')[1].Km, 12300);
+  assert.match(g.rows('Log').at(-1).Details, /Oil change on 2027-01-10; km 12300; cost 450; '=bad; next: 15000 km/);
+  assert.equal(g.call('maintenance', { id: 'nmax-1' }).list.length, 0);
+});
+
+test('maintenance: reminders by km and by date, from the latest entry of each type', () => {
+  const g = garage();
+  g.service({ nextKm: '12500' });
+  assert.deepEqual([g.due().state, g.due().due[0].kmLeft], ['', 500]);
+  g.service({ nextKm: '12250' });
+  assert.equal(g.due().state, 'soon', 'the latest entry counts');
+  g.run.setCells_('Fleet', 3, { Km: 12300 });
+  assert.equal(g.due().state, 'over');
+  assert.equal(g.service({ type: 'Tyres', km: '12300', nextKm: '', nextDate: '2027-01-15' }).ok, true);
+  assert.deepEqual(g.due().due.map(d => [d.type, d.state]), [['Oil change', 'over'], ['Tyres', 'soon']]);
+  g.service({ km: '12300', nextKm: '15300' });
+  assert.equal(g.due().state, 'soon');
+  const today = g.call('today').service;
+  assert.deepEqual([today.length, today[0].plate, today[0].due[0].type], [1, '1234', 'Tyres']);
+  g.now = at('2027-01-16T09:00:00').getTime();
+  const token = login(g).token; // signed out after 12 hours
+  g.call = (action, data = {}) => g.post({ action, token, ...data });
+  assert.equal(g.due().state, 'over');
+  g.run.setCells_('Fleet', 3, { Status: 'Out of service' });
+  assert.equal(g.call('today').service.length, 0, 'not for vehicles out of service');
+});
+
+test('maintenance: wrong details are refused', () => {
+  const g = garage();
+  for (const [extra, code] of [[{ type: 'Wash' }, 'invalid'], [{ date: '' }, 'missing'], [{ date: '2027-01-11' }, 'invalid'], [{ date: '2027-02-30' }, 'invalid'], [{ km: '1.5' }, 'invalid'], [{ cost: '-1' }, 'invalid'],
+    [{ nextKm: '12000' }, 'next_km'], [{ km: '', nextKm: '13000' }, 'next_km'], [{ nextDate: '2027-01-10' }, 'next_date'], [{ nextDate: 'soon' }, 'next_date'], [{ type: 'Repair' }, 'reason'],
+    [{ km: '20000', nextKm: '' }, 'km_odd'], [{ km: '100', nextKm: '' }, 'km_odd'], [{ id: 'x-1' }, 'gone_vehicle'], [{ ready: 'Yes' }, 'invalid']]) assert.equal(g.service(extra).error, code, JSON.stringify(extra));
+  assert.equal(g.rows('Maintenance').length, 0);
+  assert.equal(g.service({ date: '2027-01-01', km: '100', nextKm: '3000' }).ok, true, 'an old entry may have fewer km');
+  assert.equal(g.rows('Fleet')[1].Km, 12000);
+  assert.equal(g.service({ km: '20000', kmOk: '1', nextKm: '' }).ok, true);
+});
+
+test('maintenance: a repaired vehicle can be made ready to rent again by staff', () => {
+  const g = garage();
+  g.run.setCells_('Fleet', 3, { Status: 'Maintenance' });
+  assert.equal(g.service({ type: 'Repair', notes: 'New mirror', nextKm: '' }).error, 'invalid', 'must say whether it is ready');
+  assert.equal(g.service({ type: 'Repair', notes: 'Waiting for parts', nextKm: '', ready: 'No' }).ok, true);
+  assert.equal(g.rows('Fleet')[1].Status, 'Maintenance');
+  addStaff(g, 'Lek', OTHER);
+  const lek = login(g, 'Lek', OTHER).token;
+  assert.equal(g.post({ action: 'addService', token: lek, id: 'mazda-1', request: hex(), type: 'Repair', date: '2027-01-10', notes: 'New mirror', ready: 'Yes' }).ok, true);
+  assert.equal(g.rows('Fleet')[1].Status, 'Available');
+  assert.match(g.rows('Log').at(-1).Details, /ready to rent again/);
+});
