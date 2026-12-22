@@ -299,3 +299,39 @@ or: { en: ' or ' }
 sv_overdue: { en: Overdue }
 soon: { en: Soon }
 ready_again: { en: Ready to rent again? }
+err_self: { en: "You can't take away your own admin rights or switch yourself off. Ask another admin." }
+err_name_taken: { en: Someone already has this name. Add a letter or surname. }
+err_pin_weak: { en: 'The PIN must be 6 digits and not easy to guess, like 123456 or 111111.' }
+err_pin_match: { en: The two PINs are different. Type them again. }
+err_pin_same: { en: The new PIN must be different from the old one. }
+err_old_pin: { en: Your current PIN is wrong. }
+err_gone_staff: { en: This person is no longer in the Sheet. }
+admin: { en: Admin }
+activity: { en: Activity log }
+staff_people: { en: Staff }
+add_staff: { en: Add person }
+staff_hint: { en: 'Someone leaves? Switch them off instead of deleting them, so the log keeps their name.' }
+you: { en: you }
+switched_off: { en: Switched off }
+role: { en: Role }
+role_hint: { en: 'Admins can also manage staff, the fleet and see every day’s cash.' }
+name_login_hint: { en: They type this name once on their phone. }
+can_sign_in: { en: Can sign in? }
+switch_off: { en: 'No, switch off' }
+self_hint: { en: "You can't change your own role or switch yourself off." }
+pin: { en: PIN }
+new_pin_optional: { en: New PIN (optional) }
+reset_hint: { en: 'Forgot their PIN? Give them a new one here. Leave it empty to keep the old one.' }
+new_pin: { en: New PIN }
+pin_again: { en: Same PIN again }
+old_pin: { en: Current PIN }
+pin_rules: { en: '6 digits, not easy to guess.' }
+pin_other_phones: { en: Your other phones will be signed out. }
+staff_saved_pin: { en: 'Saved. Tell them their PIN in person, and ask them to change it under "Change my PIN".' }
+change_my_pin: { en: Change my PIN }
+pin_changed: { en: Your PIN has been changed. }
+person: { en: Person }
+everyone: { en: Everyone }
+hide_sign_ins: { en: Hide sign-ins }
+no_activity: { en: Nothing yet. }
+staff_name: { en: Name }

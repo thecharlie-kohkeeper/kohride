@@ -823,3 +823,90 @@ test('maintenance: a repaired vehicle can be made ready to rent again by staff',
   assert.equal(g.rows('Fleet')[1].Status, 'Available');
   assert.match(g.rows('Log').at(-1).Details, /ready to rent again/);
 });
+
+// ---- Admin ----
+function office() {
+  const g = desk();
+  g.save = (extra, token) => g.post({ action: 'saveStaff', token: token || g.token, request: hex(), id: '', name: 'Lek', role: 'staff', active: 'Yes', pin: OTHER, ...extra });
+  g.token = login(g).token;
+  g.staff = () => g.call('listStaff').staff;
+  return g;
+}
+
+test('admin: add, rename, switch off and on, make admin; no PIN in the Sheet or log', () => {
+  const g = office();
+  assert.equal(g.save({ name: '  Lek  ' }).ok, true);
+  const lek = g.staff().find(s => s.name === 'Lek');
+  assert.deepEqual([lek.role, lek.active], ['staff', true]);
+  const lekToken = login(g, 'Lek', OTHER).token;
+  assert.ok(lekToken);
+  assert.equal(g.post({ action: 'listStaff', token: lekToken }).error, 'role');
+  assert.equal(g.save({}, lekToken).error, 'role');
+  assert.equal(g.save({ id: lek.id, name: 'Lek K.', active: 'No', pin: '' }).ok, true);
+  assert.equal(g.post({ action: 'today', token: lekToken }).error, 'session', 'switched off = signed out at once');
+  assert.equal(login(g, 'Lek K.', OTHER).error, 'login');
+  assert.equal(g.save({ id: lek.id, name: 'Lek K.', active: 'Yes', role: 'admin', pin: '' }).ok, true);
+  assert.equal(login(g, 'lek k.', OTHER).role, 'admin');
+  assert.deepEqual(g.rows('Log').filter(l => /^Staff/.test(l.Action)).map(l => l.Details), ['staff', 'name: Lek → Lek K.; switched off', 'role: admin; switched on']);
+  assert.ok(!JSON.stringify([g.book.sheets.map(s => s.data), [...g.cache]]).includes(OTHER), 'the PIN is stored nowhere');
+});
+
+test('admin: a new PIN works at once and signs the person out', () => {
+  const g = office();
+  g.save();
+  const lek = g.staff().find(s => s.name === 'Lek'), old = login(g, 'Lek', OTHER).token;
+  for (let i = 0; i < 4; i++) login(g, 'Lek', '000000');
+  assert.equal(g.save({ id: lek.id, pin: '275318' }).ok, true);
+  assert.equal(g.post({ action: 'today', token: old }).error, 'session');
+  assert.equal(login(g, 'Lek', OTHER).error, 'login');
+  assert.equal(login(g, 'Lek', '275318').ok, true, 'and wrong tries are forgotten');
+  assert.match(g.rows('Log').at(-2).Details, /new PIN/);
+});
+
+test('admin: wrong details are refused, and nobody can lock themselves out', () => {
+  const g = office(), me = g.staff().find(s => s.name === 'Nok');
+  assert.equal(g.call('listStaff').me, me.id);
+  g.save();
+  for (const [extra, code] of [[{ name: '' }, 'missing'], [{ pin: '' }, 'missing'], [{ name: 'nok' }, 'name_taken'], [{ name: ' LEK ' }, 'name_taken'], [{ pin: '123456' }, 'pin_weak'], [{ pin: '12345' }, 'pin_weak'],
+    [{ role: 'boss' }, 'invalid'], [{ active: '' }, 'invalid'], [{ name: '=x' }, 'invalid'], [{ id: 'S0' }, 'gone_staff'], [{ id: me.id, name: 'Nok', role: 'staff', pin: '' }, 'self'], [{ id: me.id, name: 'Nok', active: 'No', pin: '' }, 'self']]) {
+    assert.equal(g.save(extra).error, code, JSON.stringify(extra));
+  }
+  assert.equal(g.save({ id: me.id, name: 'Nok P.', role: 'admin', pin: '' }).ok, true, 'renaming yourself is fine');
+  assert.equal(g.staff().length, 2);
+});
+
+test('anyone can change their own PIN; the old one stops working', () => {
+  const g = office();
+  g.save();
+  let token = login(g, 'Lek', OTHER).token, other = login(g, 'Lek', OTHER).token;
+  const change = (old, pin) => g.post({ action: 'changePin', token, old, pin });
+  assert.equal(change('111222', '275318').error, 'old_pin');
+  assert.equal(change(OTHER, '123456').error, 'pin_weak');
+  assert.equal(change(OTHER, OTHER).error, 'pin_same');
+  const r = change(OTHER, '275318');
+  assert.equal(r.ok, true);
+  assert.equal(g.post({ action: 'today', token: r.token }).ok, true, 'this phone stays signed in');
+  assert.equal(g.post({ action: 'today', token }).error, 'session');
+  assert.equal(g.post({ action: 'today', token: other }).error, 'session', 'other phones are signed out');
+  assert.equal(login(g, 'Lek', '275318').ok, true);
+  token = r.token;
+  for (let i = 0; i < 4; i++) change('000000', '864213');
+  assert.equal(change('000000', '864213').error, 'locked', 'guessing the old PIN counts as wrong tries');
+  assert.equal(g.rows('Log').filter(l => l.Action === 'PIN changed').length, 1);
+});
+
+test('activity log: newest first, by person, without sign-ins, 50 at a time', () => {
+  const g = office();
+  g.save();
+  const lek = g.staff().find(s => s.name === 'Lek');
+  const lekToken = login(g, 'Lek', OTHER).token;
+  for (let i = 0; i < 60; i++) g.post({ action: 'createBooking', token: lekToken, request: hex(), name: 'Guest ' + i, phone: '0812345678', vehicle: 'Mazda2 sedan', date: '2027-02-01', time: '10:00', returnDate: '', returnTime: '', notes: '', staffNotes: '', source: 'Walk-in', status: 'New' });
+  const page = g.call('activity', { who: lek.id, quiet: '1' });
+  assert.equal(page.list.length, 50);
+  assert.equal(page.more, true);
+  assert.deepEqual([page.list[0].item.split(' ').slice(1).join(' '), page.list[0].by, page.list[0].action], ['Guest 59', 'Lek', 'Booking added']);
+  const next = g.call('activity', { who: lek.id, quiet: '1', from: 50 });
+  assert.deepEqual([next.list.length, next.more], [10, false]);
+  assert.equal(g.call('activity', { who: lek.id }).list.at(-1).action, 'Booking added');
+  assert.equal(g.call('activity', { who: lek.id, from: 60 }).list[0].action, 'Signed in');
+});

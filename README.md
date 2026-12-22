@@ -122,9 +122,13 @@ Google asks for access to your whole Drive, because scripts like this can't ask 
 
 **Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.
 
-**Admins:** in the Google Sheet choose **KohRide → Add an admin or reset a PIN**. Use this too if an admin forgets their PIN: type the same name and a new PIN. (Anyone named here becomes an admin.)
+**Admin screen** (admins only, top right): add people, change their role, give them a new PIN, or switch them off. A new PIN or switching someone off signs them out on every phone straight away.
+- **New person:** choose a PIN for them, tell them in person, and ask them to change it under **Change my PIN** at the bottom of Today. Then only they know it.
+- **Someone left or lost their phone?** Switch them off. Don't delete their row, so the log keeps their name.
+- Nobody can take away their own admin rights or switch themselves off, so there is always at least one admin.
+- **Activity log:** everything people did, newest first, with who and when. Pick one person, or show sign-ins too.
 
-**Someone left or lost their phone?** In the **Staff** tab, change **Active** to **No**. They are signed out straight away.
+**Locked out of the portal yourself?** In the Google Sheet choose **KohRide → Add an admin or reset a PIN** and type your name and a new PIN. (Anyone named there becomes an admin.)
 
 PINs are never stored, only a scrambled version that can't be turned back. Don't edit the **PIN salt** and **PIN hash** columns.
 

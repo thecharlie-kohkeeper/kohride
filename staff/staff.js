@@ -71,9 +71,10 @@
     return t(TEXT[key] ? key : 'err_server', err);
   }
   function show(id) {
-    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'checkScreen', 'fleetScreen', 'vehicleScreen', 'cashScreen'].forEach(function (s) { $(s).hidden = s !== id; });
+    ['nameScreen', 'pinScreen', 'homeScreen', 'listScreen', 'bookingScreen', 'formScreen', 'checkScreen', 'fleetScreen', 'vehicleScreen', 'cashScreen', 'adminScreen'].forEach(function (s) { $(s).hidden = s !== id; });
     var inside = id !== 'nameScreen' && id !== 'pinScreen';
     $('signOut').hidden = $('nav').hidden = !inside;
+    $('adminLink').hidden = !inside || !session || session.role !== 'admin';
     document.body.classList.toggle('has-nav', inside);
     window.scrollTo(0, 0);
   }
@@ -87,7 +88,8 @@
   }
 
   // Which screen: #today, #bookings, #booking/ID, #edit/ID, #confirm/ID, #checkout/ID, #checkin/ID, #pay/ID, #new,
-  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new, #service/ID, #cash, #cash/DATE.
+  // #fleet, #vehicle/ID, #vehicle-edit/ID, #vehicle-new, #service/ID, #cash, #cash/DATE,
+  // #pin (change my PIN), #admin, #staff/ID, #staff-new, #activity.
   // Using the address means the phone's own Back button works.
   function route() {
     if (!session) return;
@@ -107,8 +109,13 @@
     else if (page === 'vehicle-edit' && parts[1]) showVehicleForm(parts[1]);
     else if (page === 'vehicle-new') showVehicleForm(null);
     else if (page === 'service' && parts[1]) showService(parts[1]);
+    else if (page === 'pin') showMyPin();
+    else if (page === 'admin') showAdmin();
+    else if (page === 'staff' && parts[1]) showStaffForm(parts[1]);
+    else if (page === 'staff-new') showStaffForm(null);
+    else if (page === 'activity') showActivity();
     else showToday();
-    var tab = /^(fleet|vehicle|service)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin|pay)$/.test(page) ? 'bookings' : 'today';
+    var tab = /^(admin|staff|activity|staff-new|pin)$/.test(page) ? '' : /^(fleet|vehicle|service)/.test(page) ? 'fleet' : page === 'new' || page === 'bookings' ? page : /^(booking|edit|confirm|checkout|checkin|pay)$/.test(page) ? 'bookings' : 'today';
     $('nav').querySelectorAll('a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -150,7 +157,8 @@
   }
 
   function drawWho() {
-    $('who').textContent = session.name + ' · ' + t(session.role === 'admin' ? 'role_admin' : 'role_staff');
+    $('who').textContent = session.name + ' · ' + t(session.role === 'admin' ? 'role_admin' : 'role_staff') + ' · ';
+    $('who').appendChild(link('', t('change_my_pin'), '#pin'));
   }
 
   /* ---------- Today ---------- */
@@ -1469,6 +1477,264 @@
       if (err.code !== 'session') body.appendChild(button('btn', t('refresh'), route));
       failed(err);
     });
+  }
+
+  /* ---------- Admin ---------- */
+  // A PIN box: digits only, hidden while typing, never kept on the phone.
+  function pinField(form, label) {
+    var i = labelled(form, label, typed('password'), '');
+    i.inputMode = 'numeric';
+    i.maxLength = PIN_LENGTH;
+    i.autocomplete = 'new-password';
+    i.pattern = '[0-9]*';
+    i.addEventListener('input', function () { i.value = i.value.replace(/\D/g, ''); i.classList.remove('st-bad'); form.setAttribute('data-touched', '1'); });
+    return i;
+  }
+  // Same rule as pinProblem_() in the Google script.
+  function weakPin(pin) {
+    return !new RegExp('^[0-9]{' + PIN_LENGTH + '}$').test(pin) || /^(\d)\1+$/.test(pin) || '01234567890'.indexOf(pin) > -1 || '09876543210'.indexOf(pin) > -1;
+  }
+  function adminOnly(box) {
+    if (session.role === 'admin') return true;
+    box.textContent = '';
+    note(t('err_role'), true);
+    return false;
+  }
+
+  var staffList = null, meId = '';   // the staff list, and which one is me
+  function showAdmin() {
+    var box = $('adminScreen');
+    show('adminScreen');
+    if (!adminOnly(box)) return;
+    box.textContent = '';
+    box.appendChild(link('st-back', '← ' + t('today'), '#today'));
+    box.appendChild(el('h1', 'st-hed', t('admin')));
+    box.appendChild(link('st-act st-edit', t('activity'), '#activity'));
+    var top = el('div', 'st-top');
+    top.appendChild(el('h2', 'st-sub', t('staff_people')));
+    top.appendChild(link('st-refresh', t('add_staff'), '#staff-new'));
+    top.style.marginTop = '20px';
+    box.appendChild(top);
+    var body = el('div');
+    body.appendChild(el('p', 'st-hint', t('loading')));
+    box.appendChild(body);
+    box.appendChild(el('p', 'st-hint st-small', t('staff_hint')));
+    api('listStaff').then(function (r) {
+      staffList = r.staff;
+      meId = r.me;
+      if (location.hash !== '#admin') return;
+      body.textContent = '';
+      var ul = el('ul', 'st-list');
+      r.staff.forEach(function (s) {
+        var li = el('li'), a = link('', undefined, '#staff/' + s.id), left = el('div');
+        left.appendChild(el('b', '', s.name));
+        left.appendChild(el('span', '', t(s.role === 'admin' ? 'role_admin' : 'role_staff') + (s.id === myId() ? ' · ' + t('you') : '')));
+        if (!s.active) left.appendChild(el('span', 'st-tag is-cancelled', t('switched_off')));
+        a.appendChild(left);
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }, function (err) {
+      if (location.hash !== '#admin' && err.code !== 'session') return;
+      body.textContent = '';
+      failed(err);
+    });
+  }
+  function myId() { return meId; }
+
+  function showStaffForm(id) {
+    var form = $('formScreen');
+    show('formScreen');
+    form.textContent = '';
+    form.removeAttribute('data-touched');
+    if (!adminOnly(form)) return;
+    if (!id) { drawStaffForm(null); return; }
+    var found = function () { return (staffList || []).filter(function (s) { return s.id === id; })[0]; };
+    if (found()) { drawStaffForm(found()); return; }
+    form.appendChild(el('p', 'st-hint', t('loading')));
+    api('listStaff').then(function (r) {
+      staffList = r.staff;
+      meId = r.me;
+      if (location.hash !== '#staff/' + id) return;
+      if (found()) drawStaffForm(found());
+      else { form.textContent = ''; note(t('err_gone_staff'), true); }
+    }, failed);
+  }
+
+  function drawStaffForm(s) {
+    var form = $('formScreen'), request = randomId(), mine = s && s.id === myId();
+    var v = { role: s ? s.role : 'staff', active: !s || s.active ? 'Yes' : 'No' };
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('back'), '#admin'));
+    form.appendChild(el('h1', 'st-hed', s ? s.name : t('add_staff')));
+    var touched = function () { form.setAttribute('data-touched', '1'); };
+    var name = labelled(form, 'staff_name', typed('text'), s ? s.name : '');
+    name.maxLength = 40;
+    name.autocapitalize = 'words';
+    name.addEventListener('input', function () { name.classList.remove('st-bad'); touched(); });
+    form.appendChild(el('p', 'st-hint st-small', t('name_login_hint')));
+    var role = choice(form, 'role', [['staff', t('role_staff')], ['admin', t('role_admin')]], v.role, function (x) { v.role = x; touched(); });
+    form.appendChild(el('p', 'st-hint st-small', t('role_hint')));
+    if (s) {
+      choice(form, 'can_sign_in', [['Yes', t('ans_yes')], ['No', t('switch_off')]], v.active, function (x) { v.active = x; touched(); });
+      if (mine) {
+        Array.prototype.forEach.call(form.querySelectorAll('.st-pick button'), function (b) { b.disabled = true; });
+        form.appendChild(el('p', 'st-hint st-small', t('self_hint')));
+      }
+    }
+    form.appendChild(el('h2', 'st-sub', t(s ? 'new_pin_optional' : 'pin')));
+    if (s) form.appendChild(el('p', 'st-hint st-small', t('reset_hint')));
+    var pin = pinField(form, 'new_pin'), again = pinField(form, 'pin_again');
+    form.appendChild(el('p', 'st-hint st-small', t('pin_rules')));
+    var submit = el('button', 'btn', t('save'));
+    submit.type = 'submit';
+    form.appendChild(submit);
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var bad = [], mark = function (node, wrong) { node.classList.toggle('st-bad', !!wrong); if (wrong) bad.push(node); };
+      mark(name, !name.value.trim());
+      mark(pin, (!s || pin.value) && weakPin(pin.value));
+      mark(again, (pin.value || again.value) && again.value !== pin.value);
+      if (bad.length) {
+        note(t(bad[0] === name ? 'err_missing' : bad[0] === pin ? 'err_pin_weak' : 'err_pin_match'), true);
+        window.scrollTo(0, 0);
+        return;
+      }
+      note('');
+      touched();
+      saving = true;
+      lock(form, true);
+      submit.textContent = t('saving');
+      var newPin = !!pin.value;
+      api('saveStaff', { id: s ? s.id : '', request: request, name: name.value.trim(), role: v.role, active: v.active, pin: pin.value }).then(function () {
+        saving = false;
+        staffList = null;
+        pin.value = again.value = '';
+        var page = s ? '#staff/' + s.id : '#staff-new';
+        if (location.hash === page) goBack('admin', t(newPin ? 'staff_saved_pin' : 'saved'));
+      }, function (err) {
+        saving = false;
+        lock(form, false);
+        if (mine) Array.prototype.forEach.call(form.querySelectorAll('.st-pick button'), function (b) { b.disabled = true; });
+        if (err.code === 'name_taken') name.classList.add('st-bad');
+        if (err.code === 'pin_weak') pin.classList.add('st-bad');
+        submit.textContent = t('save');
+        failed(err);
+      });
+    };
+  }
+
+  var logFrom = 0;
+  function showActivity() {
+    var box = $('adminScreen');
+    show('adminScreen');
+    if (!adminOnly(box)) return;
+    box.textContent = '';
+    box.appendChild(link('st-back', '← ' + t('admin'), '#admin'));
+    box.appendChild(el('h1', 'st-hed', t('activity')));
+    var who = labelled(box, 'person', el('select'), '');
+    var quiet = el('label', 'st-row'), box2 = el('input');
+    box2.type = 'checkbox';
+    box2.checked = true;
+    box2.className = 'st-check';
+    quiet.appendChild(box2);
+    quiet.appendChild(el('span', '', t('hide_sign_ins')));
+    box.appendChild(quiet);
+    var body = el('div'), more = button('btn btn--ghost st-wide', t('show_more'), function () { load(false); });
+    more.hidden = true;
+    box.appendChild(body);
+    box.appendChild(more);
+    var fill = function () {
+      who.textContent = '';
+      [['', t('everyone')]].concat((staffList || []).map(function (s) { return [s.id, s.name]; })).forEach(function (x) {
+        var o = el('option', '', x[1]);
+        o.value = x[0];
+        who.appendChild(o);
+      });
+    };
+    fill();
+    if (!staffList) api('listStaff').then(function (r) { staffList = r.staff; var keep = who.value; fill(); who.value = keep; }, function () { /* the list still works for everyone */ });
+    var busy = false;
+    var load = function (fresh) {
+      if (busy) return;
+      busy = true;
+      if (fresh) { logFrom = 0; body.textContent = ''; body.appendChild(el('p', 'st-hint', t('loading'))); }
+      more.disabled = true;
+      var filter = who.value + '|' + box2.checked;
+      api('activity', { who: who.value, quiet: box2.checked ? '1' : '', from: logFrom }).then(function (r) {
+        busy = false;
+        more.disabled = false;
+        if (location.hash !== '#activity' || filter !== who.value + '|' + box2.checked) return;
+        if (fresh) body.textContent = '';
+        if (!r.list.length && fresh) body.appendChild(el('p', 'st-none', t('no_activity')));
+        var ul = el('ul', 'st-list st-log');
+        r.list.forEach(function (l) {
+          var li = el('li'), left = el('div');
+          left.appendChild(el('b', '', l.action + (l.item ? ': ' + l.item : '')));
+          if (l.details) left.appendChild(el('span', '', l.details));
+          left.appendChild(el('span', '', l.by + (l.when ? ' · ' + moment(l.when) : '')));
+          li.appendChild(left);
+          ul.appendChild(li);
+        });
+        body.appendChild(ul);
+        logFrom += r.list.length;
+        more.hidden = !r.more;
+      }, function (err) {
+        busy = false;
+        more.disabled = false;
+        if (fresh) body.textContent = '';
+        if (location.hash === '#activity' || err.code === 'session') failed(err);
+      });
+    };
+    who.addEventListener('change', function () { busy = false; load(true); });
+    box2.addEventListener('change', function () { busy = false; load(true); });
+    load(true);
+  }
+
+  function showMyPin() {
+    var form = $('formScreen'), request = 0;
+    show('formScreen');
+    form.textContent = '';
+    form.appendChild(link('st-back', '← ' + t('today'), '#today'));
+    form.appendChild(el('h1', 'st-hed', t('change_my_pin')));
+    form.appendChild(el('p', 'st-hint', session.name));
+    var old = pinField(form, 'old_pin'), pin = pinField(form, 'new_pin'), again = pinField(form, 'pin_again');
+    form.appendChild(el('p', 'st-hint st-small', t('pin_rules') + ' ' + t('pin_other_phones')));
+    var submit = el('button', 'btn', t('save'));
+    submit.type = 'submit';
+    form.appendChild(submit);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (saving) return;
+      var bad = [], mark = function (node, wrong) { node.classList.toggle('st-bad', !!wrong); if (wrong) bad.push(node); };
+      mark(old, old.value.length !== PIN_LENGTH);
+      mark(pin, weakPin(pin.value) || pin.value === old.value);
+      mark(again, again.value !== pin.value);
+      if (bad.length) {
+        note(t(bad[0] === old ? 'err_missing' : bad[0] === pin ? (pin.value === old.value ? 'err_pin_same' : 'err_pin_weak') : 'err_pin_match'), true);
+        return;
+      }
+      note('');
+      saving = true;
+      lock(form, true);
+      submit.textContent = t('saving');
+      var mine = ++request;
+      api('changePin', { old: old.value, pin: pin.value }).then(function () {
+        saving = false;
+        old.value = pin.value = again.value = '';
+        if (location.hash === '#pin' && mine === request) goBack('today', t('pin_changed'));
+      }, function (err) {
+        saving = false;
+        lock(form, false);
+        submit.textContent = t('save');
+        if (err.code === 'old_pin') { old.value = ''; old.classList.add('st-bad'); }
+        if (err.code === 'locked' || err.code === 'session') old.value = pin.value = again.value = '';
+        failed(err);
+      });
+    };
   }
 
   /* ---------- Fleet ---------- */

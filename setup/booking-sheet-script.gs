@@ -251,7 +251,11 @@ var ACTIONS = {
   quote: { role: 'staff', run: quote_ },
   checkIn: { role: 'staff', run: checkIn_ },
   addPayment: { role: 'staff', run: addPayment_ },
-  dayCash: { role: 'staff', run: dayCash_ }, // staff: today and yesterday; admins: any day
+  dayCash: { role: 'staff', run: dayCash_ },
+  changePin: { role: 'staff', run: changePin_ },
+  listStaff: { role: 'admin', run: listStaff_ },
+  saveStaff: { role: 'admin', run: saveStaff_ },
+  activity: { role: 'admin', run: activity_ }, // staff: today and yesterday; admins: any day
   maintenance: { role: 'staff', run: maintenance_ },
   addService: { role: 'staff', run: addService_ }
 };
@@ -317,31 +321,35 @@ function login_(p) {
   return locked_(function () {
     var staff = findStaff_(p.name);
     if (!staff || staff.Active !== 'Yes') fail_('login');
-
-    // Wrong tries are counted per person, so a stranger can't lock out the whole team.
-    var props = PropertiesService.getScriptProperties();
-    var key = 'wrong_' + staff['Staff ID'];
+    checkPin_(staff, p.pin, 'login');
     var now = Date.now();
-    var wrong = JSON.parse(props.getProperty(key) || 'null');
-    if (!wrong || now - wrong.since >= LOCKOUT_MS) wrong = { n: 0, since: now };
-    if (wrong.n >= MAX_WRONG_PINS) fail_('locked', { minutes: Math.ceil((wrong.since + LOCKOUT_MS - now) / 60000) });
-
-    if (!sameText_(hashPin_(String(p.pin || ''), staff['PIN salt']), staff['PIN hash'])) {
-      wrong.n++;
-      if (wrong.n >= MAX_WRONG_PINS) wrong.since = now; // the full 15 minutes start at the last try
-      props.setProperty(key, JSON.stringify(wrong));
-      if (wrong.n < MAX_WRONG_PINS) fail_('login');
-      log_(person_(staff), 'Locked out', '', MAX_WRONG_PINS + ' wrong PINs');
-      fail_('locked', { minutes: LOCKOUT_MS / 60000 });
-    }
-    props.deleteProperty(key);
-
     var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
     CacheService.getScriptCache().put(sessionKey_(token),
       JSON.stringify({ id: staff['Staff ID'], since: now, pin: staff['PIN hash'] }), SESSION_IDLE_S);
     log_(person_(staff), 'Signed in');
     return { token: token, name: staff.Name, role: staff.Role, ttl: SESSION_IDLE_S };
   });
+}
+
+// Wrong tries are counted per person, so a stranger can't lock out the whole team.
+// A wrong PIN stops with the error code given (or 'locked' after too many).
+function checkPin_(staff, pin, code) {
+  var props = PropertiesService.getScriptProperties();
+  var key = 'wrong_' + staff['Staff ID'];
+  var now = Date.now();
+  var wrong = JSON.parse(props.getProperty(key) || 'null');
+  if (!wrong || now - wrong.since >= LOCKOUT_MS) wrong = { n: 0, since: now };
+  if (wrong.n >= MAX_WRONG_PINS) fail_('locked', { minutes: Math.ceil((wrong.since + LOCKOUT_MS - now) / 60000) });
+
+  if (!sameText_(hashPin_(String(pin || ''), staff['PIN salt']), staff['PIN hash'])) {
+    wrong.n++;
+    if (wrong.n >= MAX_WRONG_PINS) wrong.since = now; // the full 15 minutes start at the last try
+    props.setProperty(key, JSON.stringify(wrong));
+    if (wrong.n < MAX_WRONG_PINS) fail_(code);
+    log_(person_(staff), 'Locked out', '', MAX_WRONG_PINS + ' wrong PINs');
+    fail_('locked', { minutes: LOCKOUT_MS / 60000 });
+  }
+  props.deleteProperty(key);
 }
 
 function logout_(p) {
@@ -1066,6 +1074,79 @@ function addService_(p, me) {
       return { id: f.id };
     });
   });
+}
+
+// ---- Admin: staff and the activity log ----------------------------------------------
+
+function listStaff_(p, me) {
+  return {
+    me: me.id,
+    staff: rows_('Staff').map(function (s) {
+      return { id: String(s['Staff ID']), name: String(s.Name), role: s.Role === 'admin' ? 'admin' : 'staff', active: s.Active === 'Yes', created: isDate_(s.Created) ? s.Created.getTime() : null };
+    }).sort(function (a, b) { return a.active !== b.active ? (a.active ? -1 : 1) : nameKey_(a.name) < nameKey_(b.name) ? -1 : 1; })
+  };
+}
+
+// Adds a person (p.id empty) or changes one. A PIN is only sent when it is new; it is never logged.
+// Nobody can take away their own admin rights or switch themselves off, so there is always an admin.
+function saveStaff_(p, me) {
+  return locked_(function () {
+    return once_(p.request, me, function () {
+      var name = clean_(p.name, 40).replace(/\s+/g, ' '), pin = String(p.pin || ''), all = rows_('Staff');
+      var old = p.id ? all.filter(function (s) { return s['Staff ID'] === p.id; })[0] : null;
+      if (p.id && !old) fail_('gone_staff');
+      if (!name || (!old && !pin)) fail_('missing');
+      if (['staff', 'admin'].indexOf(p.role) < 0 || ['Yes', 'No'].indexOf(p.active) < 0 || /^'/.test(name)) fail_('invalid');
+      if (pin && pinProblem_(pin)) fail_('pin_weak');
+      if (all.some(function (s) { return s !== old && nameKey_(s.Name) === nameKey_(name); })) fail_('name_taken');
+      if (old && old['Staff ID'] === me.id && (p.role !== 'admin' || p.active !== 'Yes')) fail_('self');
+      if (!old) {
+        addStaff_(name, p.role, pin);
+        if (p.active === 'No') setCells_('Staff', rows_('Staff').pop()._row, { Active: 'No' });
+        log_(me, 'Staff added', name, p.role + (p.active === 'No' ? ', switched off' : ''), p.request);
+        return { saved: true };
+      }
+      var done = [], cells = {};
+      if (name !== old.Name) { cells.Name = name; done.push('name: ' + old.Name + ' → ' + name); }
+      if (p.role !== old.Role) { cells.Role = p.role; done.push('role: ' + p.role); }
+      if (p.active !== old.Active) { cells.Active = p.active; done.push(p.active === 'Yes' ? 'switched on' : 'switched off'); }
+      if (Object.keys(cells).length) setCells_('Staff', old._row, cells);
+      if (pin) { setPin_(old, pin); done.push('new PIN'); } // a new PIN also signs them out everywhere
+      if (done.length) log_(me, 'Staff changed', name, done.join('; '), p.request);
+      return { saved: true };
+    });
+  });
+}
+
+// Anyone can change their own PIN, which also signs them out on their other phones.
+function changePin_(p, me) {
+  return locked_(function () {
+    var staff = rows_('Staff').filter(function (s) { return s['Staff ID'] === me.id; })[0];
+    checkPin_(staff, p.old, 'old_pin');
+    var pin = String(p.pin || '');
+    if (pinProblem_(pin)) fail_('pin_weak');
+    if (pin === String(p.old)) fail_('pin_same');
+    setPin_(staff, pin);
+    var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), cache = CacheService.getScriptCache();
+    cache.remove(sessionKey_(p.token));
+    cache.put(sessionKey_(token), JSON.stringify({ id: me.id, since: Date.now(), pin: rows_('Staff').filter(function (s) { return s['Staff ID'] === me.id; })[0]['PIN hash'] }), SESSION_IDLE_S);
+    log_(me, 'PIN changed', me.name);
+    return { token: token };
+  });
+}
+
+// The Log tab, newest first, 50 at a time.
+function activity_(p) {
+  var who = String(p.who || ''), quiet = p.quiet === '1', from = Number(p.from) || 0;
+  var list = rows_('Log').reverse().filter(function (l) {
+    return (!who || l['Staff ID'] === who) && (!quiet || ['Signed in', 'Locked out'].indexOf(l.Action) < 0);
+  });
+  return {
+    list: list.slice(from, from + 50).map(function (l) {
+      return { when: isDate_(l.When) ? l.When.getTime() : null, by: String(l.Staff), action: String(l.Action), item: String(l.Item), details: String(l.Details) };
+    }),
+    more: list.length > from + 50
+  };
 }
 
 // ---- Photos --------------------------------------------------------------------
