@@ -120,6 +120,8 @@ A private page where staff run the daily business on their phones. It uses the s
 **Photos** are saved in a private folder, **KohRide rental photos**, in the Google Drive of the account that owns the script. File names start with the Booking ID. A photo someone removes before finishing a check-out or check-in stays in that folder; you can delete it there.
 Google asks for access to your whole Drive, because scripts like this can't ask for just one folder. The script only uses that folder. If you'd rather keep it apart, use a separate Google account for KohRide.
 
+**Thai or English:** tap **ไทย** or **EN** at the top. Each phone remembers its choice; a phone set to Thai starts in Thai. The activity log and the Sheet stay in English. The Thai texts are in `_data/staff_text.yml`: please have a Thai speaker read them and correct anything that sounds odd.
+
 **Put it on your phone's home screen:** iPhone (Safari): **Share → Add to Home Screen**. Android (Chrome): **⋮ → Add to Home screen**.
 
 **Admin screen** (admins only, top right): add people, change their role, give them a new PIN, or switch them off. A new PIN or switching someone off signs them out on every phone straight away.

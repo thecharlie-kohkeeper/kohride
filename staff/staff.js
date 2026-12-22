@@ -18,16 +18,24 @@
 
   /* ---------- Words (from _data/staff_text.yml), same data-i18n idea as the public site ---------- */
   var TEXT = window.KR_STAFF_TEXT || {};
-  var lang = load('kr-lang') || 'en';
+  // Thai or English. The first time, Thai if the phone or the public website is set to Thai.
+  var lang = load('kr-staff-lang') || (load('kr-lang') === 'th' || /^th/i.test(navigator.language || '') ? 'th' : 'en');
   function t(key, values) {
     var entry = TEXT[key] || {};
     return String(entry[lang] || entry.en || key).replace(/\{(\w+)\}/g, function (all, k) {
       return values && values[k] !== undefined ? values[k] : all;
     });
   }
-  document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
-  document.querySelectorAll('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
-  document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+  // Fixed words in the page. Screens drawn later use t() directly and are drawn again after a switch.
+  function applyText() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+    $('langBtn').textContent = lang === 'th' ? 'EN' : 'ไทย';
+    $('langBtn').lang = lang === 'th' ? 'en' : 'th';
+  }
+  applyText();
 
   /* ---------- Talking to the Google script ---------- */
   var session = null;      // { token, name, role, until }
@@ -335,12 +343,14 @@
   FILTERS.forEach(function (f, i) {
     var b = el('button', 'st-chip', t(f[0]));
     b.type = 'button';
+    b.setAttribute('data-i18n', f[0]);
     b.addEventListener('click', function () { filter = i; filtered(); });
     $('statusChips').appendChild(b);
   });
   [['any_date', ''], ['today', '0'], ['tomorrow', '1'], ['next_7', '7'], ['choose_dates', 'x']].forEach(function (o) {
     var opt = el('option', '', t(o[0]));
     opt.value = o[1];
+    opt.setAttribute('data-i18n', o[0]);
     $('when').appendChild(opt);
   });
   $('when').addEventListener('change', function () { $('range').hidden = $('when').value !== 'x'; filtered(); });
@@ -1787,7 +1797,7 @@
     fleet.vehicles.forEach(function (f) {
       var li = el('li'), a = link('', undefined, '#vehicle/' + f.id), left = el('div');
       left.appendChild(el('b', '', f.plate || f.id));
-      left.appendChild(el('span', '', vehicleName(f.vehicle) + (f.km ? ' · ' + Number(f.km).toLocaleString('en') + ' km' : '')));
+      left.appendChild(el('span', '', vehicleName(f.vehicle) + (f.km ? ' · ' + thousands(f.km) + ' ' + t('km') : '')));
       left.appendChild(el('span', 'st-tag is-' + slug(f.status).replace(/_/g, '-'), vehicleStatus(f.status)));
       if (f.service && f.service.state && f.status !== 'Out of service') left.appendChild(el('span', 'warn', serviceType(f.service.due[0].type) + ': ' + serviceWhen(f.service.due[0])));
       var coming = busyOf(f.id).filter(function (x) { return x.to > now; }), x = coming[0], text = '', cls = '';
@@ -1904,9 +1914,9 @@
       r.list.forEach(function (s) {
         var li = el('li'), left = el('div');
         left.appendChild(el('b', '', serviceType(s.type)));
-        left.appendChild(el('span', '', [day(s.date, true), s.km && thousands(s.km) + ' km', s.by].filter(Boolean).join(' · ')));
+        left.appendChild(el('span', '', [day(s.date, true), s.km && thousands(s.km) + ' ' + t('km'), s.by].filter(Boolean).join(' · ')));
         if (s.notes) left.appendChild(el('span', '', s.notes));
-        if (s.nextKm || s.nextDate) left.appendChild(el('span', '', t('sv_next') + ': ' + [s.nextKm && thousands(s.nextKm) + ' km', s.nextDate && day(s.nextDate, true)].filter(Boolean).join(t('or'))));
+        if (s.nextKm || s.nextDate) left.appendChild(el('span', '', t('sv_next') + ': ' + [s.nextKm && thousands(s.nextKm) + ' ' + t('km'), s.nextDate && day(s.nextDate, true)].filter(Boolean).join(t('or'))));
         li.appendChild(left);
         li.appendChild(el('div', 'when', s.cost ? baht(s.cost) : ''));
         ul.appendChild(li);
@@ -1969,7 +1979,7 @@
     form.appendChild(next);
     var quick = el('div', 'st-chips');
     [1000, 3000, 5000, 10000].forEach(function (n) {
-      quick.appendChild(button('st-chip', '+' + thousands(n) + ' km', function () {
+      quick.appendChild(button('st-chip', '+' + thousands(n) + ' ' + t('km'), function () {
         var now = Number(clean(km));
         if (!now) { km.classList.add('st-bad'); km.focus(); return; }
         nextKm.value = String(now + n);
@@ -2209,8 +2219,8 @@
     var b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('data-key', key);
-    if (key === 'back') { b.innerHTML = BACK; b.setAttribute('aria-label', t('delete')); }
-    else if (key === 'ok') { b.innerHTML = TICK; b.className = 'ok'; b.setAttribute('aria-label', t('confirm')); }
+    if (key === 'back') { b.innerHTML = BACK; b.setAttribute('aria-label', t('delete')); b.setAttribute('data-i18n-aria', 'delete'); }
+    else if (key === 'ok') { b.innerHTML = TICK; b.className = 'ok'; b.setAttribute('aria-label', t('confirm')); b.setAttribute('data-i18n-aria', 'confirm'); }
     else b.textContent = key;
     $('pad').appendChild(b);
   });
@@ -2270,6 +2280,24 @@
   }
 
   /* ---------- Signing out ---------- */
+  // Switches between Thai and English and draws the screen again. Waits if that would lose typing.
+  $('langBtn').addEventListener('click', function () {
+    if (saving) return;
+    var notes = $('bookingScreen').querySelector('textarea');
+    if ((!$('formScreen').hidden && $('formScreen').getAttribute('data-touched')) || (!$('bookingScreen').hidden && notes && notes.value !== notes.defaultValue)) {
+      note(t('lang_wait'), true);
+      window.scrollTo(0, 0);
+      return;
+    }
+    lang = lang === 'th' ? 'en' : 'th';
+    save('kr-staff-lang', lang);
+    applyText();
+    note('');
+    if (!session) { showSignIn(); return; }
+    loadedAt = 0;
+    route();
+  });
+
   $('signOut').addEventListener('click', function () {
     if (saving) return;
     history.replaceState(null, '', location.pathname);

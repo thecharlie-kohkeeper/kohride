@@ -1,337 +1,340 @@
 # Words used in the staff portal (/staff/). Not part of Pages CMS.
-# If a Thai text is missing, the English one is shown.
-title: { en: Staff portal }
-name_label: { en: Your name }
-name_hint: { en: Type it exactly as the admin set it up. You only do this once on this phone. }
-next: { en: Continue }
-hello: { en: 'Hello, {name}' }
-enter_pin: { en: Enter your PIN }
-not_you: { en: Not you? }
-delete: { en: Delete last digit }
-confirm: { en: Sign in }
-pin_progress: { en: '{n} of {total} digits entered' }
-checking: { en: 'Checking…' }
-sign_out: { en: Sign out }
-signed_out: { en: You are signed out. }
-role_staff: { en: Staff }
-role_admin: { en: Admin }
-today: { en: Today }
-refresh: { en: Refresh }
-updated: { en: 'Updated {time}' }
-updating: { en: 'Updating…' }
-overdue: { en: Overdue returns }
-pickups: { en: Pickups }
-returns: { en: Returns }
-requests: { en: New web requests }
-vehicles: { en: Vehicles }
-no_pickups: { en: No pickups today. }
-no_returns: { en: No returns today. }
-no_requests: { en: No new requests. }
-no_vehicles: { en: No vehicles yet. An admin can add them under Fleet. }
-more: { en: 'See all {n} requests' }
-late_min: { en: '{n} min late' }
-late_hours: { en: '{n} h late' }
-late_days: { en: '{n} days late' }
-missed: { en: 'Not picked up on {date}' }
-date_passed: { en: 'Date has passed: {date}' }
-no_date: { en: No date }
-no_name: { en: No name }
-st_available: { en: Available }
-st_rented: { en: Rented }
-st_maintenance: { en: Maintenance }
-st_out: { en: Out of service }
-of_total: { en: '{n} of {total} available' }
-err_login: { en: Wrong name or PIN. Please try again. }
-err_locked: { en: 'Too many wrong PINs. Try again in {minutes} min.' }
-err_session: { en: 'You were signed out automatically. Please enter your PIN.' }
-err_network: { en: 'No connection. Check your signal and try again.' }
-err_busy: { en: 'The system is busy. Please try again in a moment.' }
-err_server: { en: 'Something went wrong. Please try again.' }
-err_setup: { en: The portal is not connected to the booking sheet yet. }
-err_sheet: { en: 'The Google Sheet needs an update: choose KohRide → Set up in the Sheet.' }
-err_gone: { en: This booking is no longer in the Sheet. }
-err_changed: { en: 'Someone else just changed this booking. Check the new details, then try again.' }
-err_closed: { en: 'This vehicle is already picked up or returned, so only the staff notes can change.' }
-err_missing: { en: Please fill in the fields marked in red. }
-err_invalid: { en: 'Something in the form is not right. Please check it.' }
-err_return_date: { en: 'To confirm, set the dates and choose which vehicle they get.' }
-err_return_early: { en: The return must be after the pickup. }
-menu: { en: Menu }
-bookings: { en: Bookings }
-new_booking: { en: New booking }
-search: { en: 'Name, phone or vehicle' }
-status: { en: Status }
-pickup_date: { en: Pickup date }
-any_date: { en: Any date }
-tomorrow: { en: Tomorrow }
-next_7: { en: Next 7 days }
-choose_dates: { en: 'Choose dates…' }
-from: { en: From }
-to: { en: To }
-open_ones: { en: Open }
-all: { en: All }
-found: { en: '{n} bookings' }
-found_1: { en: 1 booking }
-none_found: { en: No bookings match. }
-loading: { en: 'Loading…' }
-older: { en: Search older bookings too }
-show_more: { en: Show more }
-bk_new: { en: New }
-bk_contacted: { en: Contacted }
-bk_confirmed: { en: Confirmed }
-bk_picked_up: { en: Picked up }
-bk_returned: { en: Returned }
-bk_cancelled: { en: Cancelled }
-back: { en: Back }
-call: { en: Call }
-whatsapp: { en: WhatsApp }
-no_whatsapp: { en: 'This phone number has no country code, so WhatsApp can’t open it.' }
-change_status: { en: Change status }
-edit: { en: Edit details }
-edit_title: { en: Edit booking }
-confirm_title: { en: Confirm booking }
-phone: { en: Phone }
-name: { en: Name }
-vehicle: { en: Vehicle }
-pickup: { en: Pickup }
-return: { en: Return }
-time: { en: Time }
-return_day: { en: Return date }
-customer_notes: { en: Customer }
-language: { en: Language }
-came_from: { en: From }
-received: { en: Received }
-staff_notes: { en: Staff notes }
-save_notes: { en: Save notes }
-save: { en: Save }
-save_confirm: { en: Save and confirm }
-add_booking: { en: Add booking }
-saving: { en: 'Saving…' }
-saved: { en: Saved. }
-not_set: { en: Not set }
-choose: { en: 'Choose…' }
-how_booked: { en: How did they book? }
-src_walk_in: { en: Walk-in }
-src_phone: { en: Phone }
-src_whatsapp: { en: WhatsApp }
-src_website: { en: Website }
-err_unit: { en: Choose which vehicle they get. It must be in service. }
-err_taken: { en: 'That vehicle is already booked then ({by}). Choose another vehicle or other dates.' }
-err_plate: { en: Another vehicle already has this plate. }
-err_is_out: { en: 'This vehicle is out with a customer. Check it in first.' }
-err_role: { en: Only an admin can do this. }
-fleet: { en: Fleet }
-add_vehicle: { en: Add vehicle }
-edit_vehicle: { en: Edit vehicle }
-add_title: { en: Add a vehicle }
-model: { en: Model }
-plate: { en: Plate }
-km: { en: Km }
-km_now: { en: 'Km now' }
-notes: { en: Notes }
-which_one: { en: Which one }
-booked_then: { en: booked }
-free_count: { en: '{n} of {total} free for these dates' }
-pick_dates: { en: Set both dates to see which are free. }
-no_units: { en: 'No vehicles of this model yet. An admin can add them under Fleet.' }
-no_unit: { en: No vehicle chosen yet }
-free_now: { en: Free }
-free_until: { en: 'Free until {date}' }
-back_at: { en: 'Back {date}' }
-late_back: { en: Late }
-calendar: { en: Calendar }
-prev_month: { en: Previous month }
-next_month: { en: Next month }
-day_free: { en: Free }
-day_part: { en: Part of the day }
-day_full: { en: Booked }
-upcoming: { en: Current and coming bookings }
-no_upcoming: { en: No bookings. }
-move_bookings: { en: This vehicle is out of service but still has bookings. Give them another vehicle. }
-gone_vehicle: { en: This vehicle is no longer in the Sheet. }
-booked_until: { en: 'Booked until {date}' }
-err_none_free: { en: 'No vehicle of this model is free then. Choose other dates or another model.' }
-err_already_out: { en: This booking has already been checked out. }
-err_not_confirmed: { en: Confirm the booking first. }
-err_not_ready: { en: 'This vehicle is in maintenance or out of service. Choose another one, or ask an admin to make it available.' }
-err_km_odd: { en: 'Last time this vehicle had {last} km. Check the number. If it is right, tap the button again.' }
-err_photo_big: { en: A photo is too big. Remove it and take it again. }
-err_photo_gone: { en: A photo could not be found. Remove it and take it again. }
-err_photo: { en: 'Some photos did not upload. Check your signal and tap again, or remove them.' }
-err_photo_read: { en: This file is not a photo the phone can read. }
-check_out: { en: Check out }
-check_out_title: { en: Check out }
-checked_out: { en: 'Checked out. Have a good ride!' }
-last_km: { en: 'Last time: {km}' }
-fuel: { en: Fuel }
-fuel_full: { en: Full }
-fuel_empty: { en: Empty }
-helmets: { en: Helmets }
-deposit: { en: Deposit }
-dep_cash: { en: Cash }
-dep_passport_held: { en: Passport held }
-dep_none: { en: None }
-dep_amount: { en: Deposit amount (THB) }
-passport_hint: { en: Only note that we hold it. Never write down the passport number. }
-photos: { en: 'Photos ({n} of {max})' }
-photos_hint: { en: 'Both sides, front, back, and any scratches.' }
-add_photo: { en: Add photo }
-remove_photo: { en: 'Remove photo {n}' }
-photo_ok: { en: Uploaded }
-photo_wait: { en: Waiting }
-photo_bad: { en: Not uploaded }
-uploading: { en: 'Uploading photos: {n} of {total}' }
-agreed_return: { en: Agreed return }
-yes_km: { en: 'Yes, {km} km is right' }
-extend: { en: Change return date }
-handover: { en: Handover }
-out_at: { en: Picked up }
-km_out: { en: Km }
-show_photos: { en: 'Show photos ({n})' }
-photo_n: { en: 'Photo {n}' }
-by: { en: By }
-err_already_in: { en: This vehicle has already been checked in. }
-err_no_rental: { en: There is no check-out record for this booking. An admin can correct its status in the Google Sheet. }
-err_prices: { en: 'The prices could not be loaded from the website. Please try again in a moment.' }
-err_total: { en: 'The price has changed because it is now later. Check the new total, then try again.' }
-err_reason: { en: Please write a reason. }
-check_in: { en: Check in }
-checked_in: { en: 'Checked in. Thank you!' }
-ans_yes: { en: 'Yes' }
-ans_no: { en: 'No' }
-km_before: { en: 'At the handover: {km}' }
-fuel_before: { en: 'At the handover: {fuel}' }
-show_before: { en: 'Show photos from the handover ({n})' }
-new_damage: { en: 'New damage?' }
-damage_what: { en: What is damaged? }
-photos_in_hint: { en: 'Take close photos of any new damage.' }
-vehicle_after: { en: The vehicle is now }
-after_ready: { en: Ready to rent }
-after_repair: { en: Needs maintenance }
-deposit_back: { en: Deposit given back? }
-deposit_back_cash: { en: 'Cash deposit of {amount} given back?' }
-deposit_back_passport: { en: 'Passport given back?' }
-to_pay: { en: To pay }
-late_charged: { en: '{late}. Extra days charged: {n}' }
-late_free: { en: '{late}. Up to 2 hours is free.' }
-days_charged: { en: Days to charge }
-days_why: { en: 'Why a different number of days?' }
-extra_charges: { en: Extra charges (THB) }
-extra_why: { en: What are the extra charges for? }
-extra_short: { en: Extra }
-rental: { en: Rental }
-total: { en: Total }
-x_months: { en: '{n} × month at {price}' }
-x_weeks: { en: '{n} × week at {price}' }
-x_days: { en: '{n} × day at {price}' }
-returned: { en: Return }
-back_at_label: { en: Came back }
-damage: { en: Damage }
-deposit_label: { en: Deposit }
-dep_given_back: { en: Given back }
-dep_kept: { en: Not given back }
-days_label: { en: Days }
-err_not_confirmed_pay: { en: 'This is still a new request. Change its status first.' }
-err_too_much: { en: 'That is more than we received. The most you can give back is {last}.' }
-payments: { en: Payments }
-paid: { en: Paid }
-still_to_pay: { en: Still to pay }
-to_refund: { en: To give back }
-deposit_held: { en: Deposit we hold }
-owes: { en: 'Still to pay: {amount}' }
-gets_back: { en: 'Paid too much. To give back: {amount}' }
-add_payment: { en: Add payment }
-direction: { en: In or out? }
-money_in: { en: Customer pays us }
-money_out: { en: We give back }
-pay_for: { en: What for? }
-pay_rental: { en: Rental }
-pay_deposit: { en: Deposit }
-pay_method: { en: How? }
-by_cash: { en: Cash }
-by_transfer: { en: Transfer }
-by_card: { en: Card }
-amount: { en: Amount (THB) }
-pay_note: { en: Note (optional) }
-pay_why: { en: 'Why are we giving money back?' }
-deposit_auto: { en: 'Check-out and check-in already record the cash deposit. Only add one here if something was different.' }
-save_in: { en: 'Save {amount} in' }
-save_out: { en: 'Save {amount} out' }
-pay_first: { en: 'Your first try was already saved, without the last change. Please check the payments below.' }
-cash_today: { en: "Today's cash" }
-cash_title: { en: Cash of the day }
-cash_in: { en: Cash in }
-cash_out: { en: Cash out }
-cash_left: { en: Difference }
-cash_hint: { en: 'The cash drawer should have changed by this much on this day. Deposits are included.' }
-not_cash: { en: Not cash }
-no_payments: { en: No payments on this day. }
-day_before: { en: Day before }
-day_after: { en: Day after }
-err_next_km: { en: The next service has to be at more km than now. }
-err_next_date: { en: The next service has to be after the date of this one. }
-err_gone_vehicle: { en: This vehicle is no longer in the Sheet. }
-maintenance: { en: Maintenance }
-add_service: { en: Add maintenance }
-history: { en: Done before }
-no_history: { en: Nothing recorded yet. }
-service_due: { en: Service due }
-sv_oil_change: { en: Oil change }
-sv_tyres: { en: Tyres }
-sv_repair: { en: Repair }
-sv_other: { en: Other }
-sv_what: { en: What was done? }
-sv_notes_need: { en: What was done exactly? }
-date: { en: Date }
-cost: { en: Cost (THB) }
-next_service: { en: Next service (optional) }
-next_hint: { en: 'Fill in one or both. The portal reminds you a week or 300 km before.' }
-at_km_label: { en: At km }
-or_by: { en: Or by }
-sv_next: { en: Next }
-next_type: { en: 'Next {type}' }
-km_left: { en: 'in {km} km' }
-km_over: { en: '{km} km over' }
-at_km: { en: 'at {km} km' }
-due_on: { en: 'due {date}' }
-was_due: { en: 'was due {date}' }
-or: { en: ' or ' }
-sv_overdue: { en: Overdue }
-soon: { en: Soon }
-ready_again: { en: Ready to rent again? }
-err_self: { en: "You can't take away your own admin rights or switch yourself off. Ask another admin." }
-err_name_taken: { en: Someone already has this name. Add a letter or surname. }
-err_pin_weak: { en: 'The PIN must be 6 digits and not easy to guess, like 123456 or 111111.' }
-err_pin_match: { en: The two PINs are different. Type them again. }
-err_pin_same: { en: The new PIN must be different from the old one. }
-err_old_pin: { en: Your current PIN is wrong. }
-err_gone_staff: { en: This person is no longer in the Sheet. }
-admin: { en: Admin }
-activity: { en: Activity log }
-staff_people: { en: Staff }
-add_staff: { en: Add person }
-staff_hint: { en: 'Someone leaves? Switch them off instead of deleting them, so the log keeps their name.' }
-you: { en: you }
-switched_off: { en: Switched off }
-role: { en: Role }
-role_hint: { en: 'Admins can also manage staff, the fleet and see every day’s cash.' }
-name_login_hint: { en: They type this name once on their phone. }
-can_sign_in: { en: Can sign in? }
-switch_off: { en: 'No, switch off' }
-self_hint: { en: "You can't change your own role or switch yourself off." }
-pin: { en: PIN }
-new_pin_optional: { en: New PIN (optional) }
-reset_hint: { en: 'Forgot their PIN? Give them a new one here. Leave it empty to keep the old one.' }
-new_pin: { en: New PIN }
-pin_again: { en: Same PIN again }
-old_pin: { en: Current PIN }
-pin_rules: { en: '6 digits, not easy to guess.' }
-pin_other_phones: { en: Your other phones will be signed out. }
-staff_saved_pin: { en: 'Saved. Tell them their PIN in person, and ask them to change it under "Change my PIN".' }
-change_my_pin: { en: Change my PIN }
-pin_changed: { en: Your PIN has been changed. }
-person: { en: Person }
-everyone: { en: Everyone }
-hide_sign_ins: { en: Hide sign-ins }
-no_activity: { en: Nothing yet. }
-staff_name: { en: Name }
+# If a Thai text is missing, the English one is shown. Thai: please have a Thai speaker check it.
+title: { en: Staff portal, th: 'พอร์ทัลพนักงาน' }
+name_label: { en: Your name, th: 'ชื่อของคุณ' }
+name_hint: { en: Type it exactly as the admin set it up. You only do this once on this phone., th: 'พิมพ์ให้ตรงกับที่แอดมินตั้งไว้ ทำแค่ครั้งเดียวบนโทรศัพท์เครื่องนี้' }
+next: { en: Continue, th: 'ต่อไป' }
+hello: { en: 'Hello, {name}', th: 'สวัสดี {name}' }
+enter_pin: { en: Enter your PIN, th: 'ใส่รหัส PIN' }
+not_you: { en: Not you?, th: 'ไม่ใช่คุณ?' }
+delete: { en: Delete last digit, th: 'ลบตัวเลขสุดท้าย' }
+confirm: { en: Sign in, th: 'เข้าสู่ระบบ' }
+pin_progress: { en: '{n} of {total} digits entered', th: 'ใส่แล้ว {n} จาก {total} หลัก' }
+checking: { en: 'Checking…', th: 'กำลังตรวจสอบ…' }
+sign_out: { en: Sign out, th: 'ออกจากระบบ' }
+signed_out: { en: You are signed out., th: 'คุณออกจากระบบแล้ว' }
+role_staff: { en: Staff, th: 'พนักงาน' }
+role_admin: { en: Admin, th: 'แอดมิน' }
+today: { en: Today, th: 'วันนี้' }
+refresh: { en: Refresh, th: 'รีเฟรช' }
+updated: { en: 'Updated {time}', th: 'อัปเดต {time}' }
+updating: { en: 'Updating…', th: 'กำลังอัปเดต…' }
+overdue: { en: Overdue returns, th: 'คืนรถเลยกำหนด' }
+pickups: { en: Pickups, th: 'รับรถ' }
+returns: { en: Returns, th: 'คืนรถ' }
+requests: { en: New web requests, th: 'คำขอใหม่จากเว็บ' }
+vehicles: { en: Vehicles, th: 'รถ' }
+no_pickups: { en: No pickups today., th: 'วันนี้ไม่มีคนมารับรถ' }
+no_returns: { en: No returns today., th: 'วันนี้ไม่มีคนคืนรถ' }
+no_requests: { en: No new requests., th: 'ไม่มีคำขอใหม่' }
+no_vehicles: { en: No vehicles yet. An admin can add them under Fleet., th: 'ยังไม่มีรถ แอดมินเพิ่มได้ที่หน้ารถทั้งหมด' }
+more: { en: 'See all {n} requests', th: 'ดูคำขอทั้งหมด {n} รายการ' }
+late_min: { en: '{n} min late', th: 'ช้า {n} นาที' }
+late_hours: { en: '{n} h late', th: 'ช้า {n} ชม.' }
+late_days: { en: '{n} days late', th: 'ช้า {n} วัน' }
+missed: { en: 'Not picked up on {date}', th: 'ไม่ได้มารับเมื่อ {date}' }
+date_passed: { en: 'Date has passed: {date}', th: 'เลยวันแล้ว: {date}' }
+no_date: { en: No date, th: 'ไม่มีวันที่' }
+no_name: { en: No name, th: 'ไม่มีชื่อ' }
+st_available: { en: Available, th: 'ว่าง' }
+st_rented: { en: Rented, th: 'ให้เช่าอยู่' }
+st_maintenance: { en: Maintenance, th: 'ซ่อมบำรุง' }
+st_out: { en: Out of service, th: 'เลิกใช้งาน' }
+of_total: { en: '{n} of {total} available', th: 'ว่าง {n} จาก {total}' }
+err_login: { en: Wrong name or PIN. Please try again., th: 'ชื่อหรือรหัส PIN ไม่ถูกต้อง ลองอีกครั้ง' }
+err_locked: { en: 'Too many wrong PINs. Try again in {minutes} min.', th: 'ใส่ PIN ผิดหลายครั้งเกินไป ลองใหม่ในอีก {minutes} นาที' }
+err_session: { en: 'You were signed out automatically. Please enter your PIN.', th: 'คุณถูกออกจากระบบอัตโนมัติ กรุณาใส่ PIN' }
+err_network: { en: 'No connection. Check your signal and try again.', th: 'ไม่มีสัญญาณ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง' }
+err_busy: { en: 'The system is busy. Please try again in a moment.', th: 'ระบบไม่ว่าง ลองอีกครั้งในอีกสักครู่' }
+err_server: { en: 'Something went wrong. Please try again.', th: 'เกิดข้อผิดพลาด ลองอีกครั้ง' }
+err_setup: { en: The portal is not connected to the booking sheet yet., th: 'พอร์ทัลยังไม่ได้เชื่อมกับชีตการจอง' }
+err_sheet: { en: 'The Google Sheet needs an update: choose KohRide → Set up in the Sheet.', th: 'Google Sheet ต้องอัปเดต: ในชีตเลือก KohRide → Set up' }
+err_gone: { en: This booking is no longer in the Sheet., th: 'การจองนี้ไม่อยู่ในชีตแล้ว' }
+err_changed: { en: 'Someone else just changed this booking. Check the new details, then try again.', th: 'มีคนเพิ่งแก้การจองนี้ ดูข้อมูลใหม่ก่อนแล้วลองอีกครั้ง' }
+err_closed: { en: 'This vehicle is already picked up or returned, so only the staff notes can change.', th: 'รถคันนี้ถูกรับไปหรือคืนแล้ว แก้ได้เฉพาะบันทึกของพนักงาน' }
+err_missing: { en: Please fill in the fields marked in red., th: 'กรุณากรอกช่องที่มีกรอบสีแดง' }
+err_invalid: { en: 'Something in the form is not right. Please check it.', th: 'มีบางอย่างในฟอร์มไม่ถูกต้อง กรุณาตรวจสอบ' }
+err_return_date: { en: 'To confirm, set the dates and choose which vehicle they get.', th: 'ก่อนยืนยัน ให้ใส่วันที่และเลือกรถที่ลูกค้าจะได้' }
+err_return_early: { en: The return must be after the pickup., th: 'วันคืนรถต้องอยู่หลังวันรับรถ' }
+menu: { en: Menu, th: 'เมนู' }
+bookings: { en: Bookings, th: 'การจอง' }
+new_booking: { en: New booking, th: 'จองใหม่' }
+search: { en: 'Name, phone or vehicle', th: 'ชื่อ เบอร์โทร หรือรถ' }
+status: { en: Status, th: 'สถานะ' }
+pickup_date: { en: Pickup date, th: 'วันรับรถ' }
+any_date: { en: Any date, th: 'ทุกวัน' }
+tomorrow: { en: Tomorrow, th: 'พรุ่งนี้' }
+next_7: { en: Next 7 days, th: '7 วันข้างหน้า' }
+choose_dates: { en: 'Choose dates…', th: 'เลือกวันที่…' }
+from: { en: From, th: 'ตั้งแต่' }
+to: { en: To, th: 'ถึง' }
+open_ones: { en: Open, th: 'ยังไม่เสร็จ' }
+all: { en: All, th: 'ทั้งหมด' }
+found: { en: '{n} bookings', th: '{n} การจอง' }
+found_1: { en: 1 booking, th: '1 การจอง' }
+none_found: { en: No bookings match., th: 'ไม่พบการจองที่ตรงกัน' }
+loading: { en: 'Loading…', th: 'กำลังโหลด…' }
+older: { en: Search older bookings too, th: 'ค้นหาการจองที่เก่ากว่านี้ด้วย' }
+show_more: { en: Show more, th: 'ดูเพิ่ม' }
+bk_new: { en: New, th: 'ใหม่' }
+bk_contacted: { en: Contacted, th: 'ติดต่อแล้ว' }
+bk_confirmed: { en: Confirmed, th: 'ยืนยันแล้ว' }
+bk_picked_up: { en: Picked up, th: 'รับรถแล้ว' }
+bk_returned: { en: Returned, th: 'คืนรถแล้ว' }
+bk_cancelled: { en: Cancelled, th: 'ยกเลิก' }
+back: { en: Back, th: 'กลับ' }
+call: { en: Call, th: 'โทร' }
+whatsapp: { en: WhatsApp, th: 'WhatsApp' }
+no_whatsapp: { en: 'This phone number has no country code, so WhatsApp can’t open it.', th: 'เบอร์นี้ไม่มีรหัสประเทศ เลยเปิด WhatsApp ไม่ได้' }
+change_status: { en: Change status, th: 'เปลี่ยนสถานะ' }
+edit: { en: Edit details, th: 'แก้ไขข้อมูล' }
+edit_title: { en: Edit booking, th: 'แก้ไขการจอง' }
+confirm_title: { en: Confirm booking, th: 'ยืนยันการจอง' }
+phone: { en: Phone, th: 'โทรศัพท์' }
+name: { en: Name, th: 'ชื่อ' }
+vehicle: { en: Vehicle, th: 'รถ' }
+pickup: { en: Pickup, th: 'รับรถ' }
+return: { en: Return, th: 'คืนรถ' }
+time: { en: Time, th: 'เวลา' }
+return_day: { en: Return date, th: 'วันคืนรถ' }
+customer_notes: { en: Customer, th: 'ลูกค้าเขียนว่า' }
+language: { en: Language, th: 'ภาษา' }
+came_from: { en: From, th: 'มาจาก' }
+received: { en: Received, th: 'ได้รับเมื่อ' }
+staff_notes: { en: Staff notes, th: 'บันทึกของพนักงาน' }
+save_notes: { en: Save notes, th: 'บันทึกโน้ต' }
+save: { en: Save, th: 'บันทึก' }
+save_confirm: { en: Save and confirm, th: 'บันทึกและยืนยัน' }
+add_booking: { en: Add booking, th: 'เพิ่มการจอง' }
+saving: { en: 'Saving…', th: 'กำลังบันทึก…' }
+saved: { en: Saved., th: 'บันทึกแล้ว' }
+not_set: { en: Not set, th: 'ยังไม่ได้ใส่' }
+choose: { en: 'Choose…', th: 'เลือก…' }
+how_booked: { en: How did they book?, th: 'ลูกค้าจองทางไหน?' }
+src_walk_in: { en: Walk-in, th: 'มาที่ร้าน' }
+src_phone: { en: Phone, th: 'โทรศัพท์' }
+src_whatsapp: { en: WhatsApp, th: 'WhatsApp' }
+src_website: { en: Website, th: 'เว็บไซต์' }
+err_unit: { en: Choose which vehicle they get. It must be in service., th: 'เลือกรถที่ลูกค้าจะได้ ต้องเป็นรถที่ใช้งานได้' }
+err_taken: { en: 'That vehicle is already booked then ({by}). Choose another vehicle or other dates.', th: 'รถคันนั้นถูกจองช่วงนั้นแล้ว ({by}) เลือกคันอื่นหรือวันอื่น' }
+err_plate: { en: Another vehicle already has this plate., th: 'มีรถคันอื่นใช้ทะเบียนนี้แล้ว' }
+err_is_out: { en: 'This vehicle is out with a customer. Check it in first.', th: 'รถคันนี้อยู่กับลูกค้า ให้รับรถคืนก่อน' }
+err_role: { en: Only an admin can do this., th: 'เฉพาะแอดมินเท่านั้นที่ทำได้' }
+fleet: { en: Fleet, th: 'รถทั้งหมด' }
+add_vehicle: { en: Add vehicle, th: 'เพิ่มรถ' }
+edit_vehicle: { en: Edit vehicle, th: 'แก้ไขรถ' }
+add_title: { en: Add a vehicle, th: 'เพิ่มรถ' }
+model: { en: Model, th: 'รุ่น' }
+plate: { en: Plate, th: 'ทะเบียน' }
+km: { en: Km, th: 'กม.' }
+km_now: { en: 'Km now', th: 'เลขไมล์ตอนนี้ (กม.)' }
+notes: { en: Notes, th: 'หมายเหตุ' }
+which_one: { en: Which one, th: 'คันไหน' }
+booked_then: { en: booked, th: 'ถูกจอง' }
+free_count: { en: '{n} of {total} free for these dates', th: 'ว่าง {n} จาก {total} คันในวันที่เลือก' }
+pick_dates: { en: Set both dates to see which are free., th: 'ใส่ทั้งสองวันเพื่อดูว่าคันไหนว่าง' }
+no_units: { en: 'No vehicles of this model yet. An admin can add them under Fleet.', th: 'ยังไม่มีรถรุ่นนี้ แอดมินเพิ่มได้ที่หน้ารถทั้งหมด' }
+no_unit: { en: No vehicle chosen yet, th: 'ยังไม่ได้เลือกรถ' }
+free_now: { en: Free, th: 'ว่าง' }
+free_until: { en: 'Free until {date}', th: 'ว่างถึง {date}' }
+back_at: { en: 'Back {date}', th: 'คืน {date}' }
+late_back: { en: Late, th: 'คืนช้า' }
+calendar: { en: Calendar, th: 'ปฏิทิน' }
+prev_month: { en: Previous month, th: 'เดือนก่อน' }
+next_month: { en: Next month, th: 'เดือนถัดไป' }
+day_free: { en: Free, th: 'ว่าง' }
+day_part: { en: Part of the day, th: 'บางช่วงของวัน' }
+day_full: { en: Booked, th: 'จองแล้ว' }
+upcoming: { en: Current and coming bookings, th: 'การจองตอนนี้และที่กำลังจะมา' }
+no_upcoming: { en: No bookings., th: 'ไม่มีการจอง' }
+move_bookings: { en: This vehicle is out of service but still has bookings. Give them another vehicle., th: 'รถคันนี้เลิกใช้งานแล้วแต่ยังมีการจองอยู่ ให้เปลี่ยนเป็นคันอื่น' }
+gone_vehicle: { en: This vehicle is no longer in the Sheet., th: 'รถคันนี้ไม่อยู่ในชีตแล้ว' }
+booked_until: { en: 'Booked until {date}', th: 'ถูกจองถึง {date}' }
+err_none_free: { en: 'No vehicle of this model is free then. Choose other dates or another model.', th: 'ไม่มีรถรุ่นนี้ว่างในช่วงนั้น เลือกวันอื่นหรือรุ่นอื่น' }
+err_already_out: { en: This booking has already been checked out., th: 'การจองนี้ส่งรถให้ลูกค้าไปแล้ว' }
+err_not_confirmed: { en: Confirm the booking first., th: 'ยืนยันการจองก่อน' }
+err_not_ready: { en: 'This vehicle is in maintenance or out of service. Choose another one, or ask an admin to make it available.', th: 'รถคันนี้ซ่อมบำรุงหรือเลิกใช้งานอยู่ เลือกคันอื่น หรือให้แอดมินเปลี่ยนเป็นว่าง' }
+err_km_odd: { en: 'Last time this vehicle had {last} km. Check the number. If it is right, tap the button again.', th: 'ครั้งก่อนรถคันนี้มี {last} กม. ตรวจตัวเลขอีกครั้ง ถ้าถูกแล้วให้กดปุ่มอีกครั้ง' }
+err_photo_big: { en: A photo is too big. Remove it and take it again., th: 'รูปใหญ่เกินไป ลบแล้วถ่ายใหม่' }
+err_photo_gone: { en: A photo could not be found. Remove it and take it again., th: 'หารูปไม่เจอ ลบแล้วถ่ายใหม่' }
+err_photo: { en: 'Some photos did not upload. Check your signal and tap again, or remove them.', th: 'บางรูปยังไม่ได้อัปโหลด ตรวจสัญญาณแล้วกดอีกครั้ง หรือลบรูปนั้นออก' }
+err_photo_read: { en: This file is not a photo the phone can read., th: 'โทรศัพท์อ่านไฟล์นี้เป็นรูปไม่ได้' }
+check_out: { en: Check out, th: 'ส่งรถให้ลูกค้า' }
+check_out_title: { en: Check out, th: 'ส่งรถให้ลูกค้า' }
+checked_out: { en: 'Checked out. Have a good ride!', th: 'ส่งรถเรียบร้อย ขอให้เดินทางปลอดภัย!' }
+last_km: { en: 'Last time: {km}', th: 'ครั้งก่อน: {km}' }
+fuel: { en: Fuel, th: 'น้ำมัน' }
+fuel_full: { en: Full, th: 'เต็ม' }
+fuel_empty: { en: Empty, th: 'หมด' }
+helmets: { en: Helmets, th: 'หมวกกันน็อก' }
+deposit: { en: Deposit, th: 'มัดจำ' }
+dep_cash: { en: Cash, th: 'เงินสด' }
+dep_passport_held: { en: Passport held, th: 'เก็บพาสปอร์ตไว้' }
+dep_none: { en: None, th: 'ไม่มี' }
+dep_amount: { en: Deposit amount (THB), th: 'เงินมัดจำ (บาท)' }
+passport_hint: { en: Only note that we hold it. Never write down the passport number., th: 'บันทึกแค่ว่าเราเก็บพาสปอร์ตไว้ ห้ามจดเลขพาสปอร์ตเด็ดขาด' }
+photos: { en: 'Photos ({n} of {max})', th: 'รูป ({n} จาก {max})' }
+photos_hint: { en: 'Both sides, front, back, and any scratches.', th: 'ถ่ายทั้งสองข้าง ด้านหน้า ด้านหลัง และรอยขีดข่วนทุกจุด' }
+add_photo: { en: Add photo, th: 'เพิ่มรูป' }
+remove_photo: { en: 'Remove photo {n}', th: 'ลบรูปที่ {n}' }
+photo_ok: { en: Uploaded, th: 'อัปโหลดแล้ว' }
+photo_wait: { en: Waiting, th: 'รอ' }
+photo_bad: { en: Not uploaded, th: 'ยังไม่ได้อัปโหลด' }
+uploading: { en: 'Uploading photos: {n} of {total}', th: 'กำลังอัปโหลดรูป: {n} จาก {total}' }
+agreed_return: { en: Agreed return, th: 'นัดคืนรถ' }
+yes_km: { en: 'Yes, {km} km is right', th: 'ใช่ {km} กม. ถูกต้อง' }
+extend: { en: Change return date, th: 'เปลี่ยนวันคืนรถ' }
+handover: { en: Handover, th: 'ตอนส่งรถ' }
+out_at: { en: Picked up, th: 'รับรถเมื่อ' }
+km_out: { en: Km, th: 'กม.' }
+show_photos: { en: 'Show photos ({n})', th: 'ดูรูป ({n})' }
+photo_n: { en: 'Photo {n}', th: 'รูปที่ {n}' }
+by: { en: By, th: 'โดย' }
+err_already_in: { en: This vehicle has already been checked in., th: 'รับรถคันนี้คืนแล้ว' }
+err_no_rental: { en: There is no check-out record for this booking. An admin can correct its status in the Google Sheet., th: 'ไม่มีบันทึกการส่งรถของการจองนี้ แอดมินแก้สถานะได้ใน Google Sheet' }
+err_prices: { en: 'The prices could not be loaded from the website. Please try again in a moment.', th: 'โหลดราคาจากเว็บไซต์ไม่ได้ ลองอีกครั้งในอีกสักครู่' }
+err_total: { en: 'The price has changed because it is now later. Check the new total, then try again.', th: 'ราคาเปลี่ยนเพราะเลยเวลาไปแล้ว ดูยอดใหม่แล้วลองอีกครั้ง' }
+err_reason: { en: Please write a reason., th: 'กรุณาเขียนเหตุผล' }
+check_in: { en: Check in, th: 'รับรถคืน' }
+checked_in: { en: 'Checked in. Thank you!', th: 'รับรถคืนเรียบร้อย ขอบคุณ!' }
+ans_yes: { en: 'Yes', th: 'ใช่' }
+ans_no: { en: 'No', th: 'ไม่' }
+km_before: { en: 'At the handover: {km}', th: 'ตอนส่งรถ: {km}' }
+fuel_before: { en: 'At the handover: {fuel}', th: 'ตอนส่งรถ: {fuel}' }
+show_before: { en: 'Show photos from the handover ({n})', th: 'ดูรูปตอนส่งรถ ({n})' }
+new_damage: { en: 'New damage?', th: 'มีความเสียหายใหม่ไหม?' }
+damage_what: { en: What is damaged?, th: 'เสียหายตรงไหน?' }
+photos_in_hint: { en: 'Take close photos of any new damage.', th: 'ถ่ายรูปใกล้ๆ ทุกจุดที่เสียหายใหม่' }
+vehicle_after: { en: The vehicle is now, th: 'ตอนนี้รถ' }
+after_ready: { en: Ready to rent, th: 'พร้อมให้เช่า' }
+after_repair: { en: Needs maintenance, th: 'ต้องซ่อมบำรุง' }
+deposit_back: { en: Deposit given back?, th: 'คืนมัดจำแล้วหรือยัง?' }
+deposit_back_cash: { en: 'Cash deposit of {amount} given back?', th: 'คืนมัดจำเงินสด {amount} แล้วหรือยัง?' }
+deposit_back_passport: { en: 'Passport given back?', th: 'คืนพาสปอร์ตแล้วหรือยัง?' }
+to_pay: { en: To pay, th: 'ยอดที่ต้องจ่าย' }
+late_charged: { en: '{late}. Extra days charged: {n}', th: '{late} คิดวันเพิ่ม: {n}' }
+late_free: { en: '{late}. Up to 2 hours is free.', th: '{late} ช้าไม่เกิน 2 ชั่วโมงไม่คิดเงิน' }
+days_charged: { en: Days to charge, th: 'จำนวนวันที่คิดเงิน' }
+days_why: { en: 'Why a different number of days?', th: 'ทำไมจำนวนวันไม่ตรง?' }
+extra_charges: { en: Extra charges (THB), th: 'ค่าใช้จ่ายเพิ่มเติม (บาท)' }
+extra_why: { en: What are the extra charges for?, th: 'ค่าใช้จ่ายเพิ่มเติมคือค่าอะไร?' }
+extra_short: { en: Extra, th: 'เพิ่มเติม' }
+rental: { en: Rental, th: 'ค่าเช่า' }
+total: { en: Total, th: 'รวม' }
+x_months: { en: '{n} × month at {price}', th: '{n} × เดือน ละ {price}' }
+x_weeks: { en: '{n} × week at {price}', th: '{n} × สัปดาห์ ละ {price}' }
+x_days: { en: '{n} × day at {price}', th: '{n} × วัน ละ {price}' }
+returned: { en: Return, th: 'คืนรถ' }
+back_at_label: { en: Came back, th: 'คืนเมื่อ' }
+damage: { en: Damage, th: 'ความเสียหาย' }
+deposit_label: { en: Deposit, th: 'มัดจำ' }
+dep_given_back: { en: Given back, th: 'คืนแล้ว' }
+dep_kept: { en: Not given back, th: 'ยังไม่คืน' }
+days_label: { en: Days, th: 'จำนวนวัน' }
+err_not_confirmed_pay: { en: 'This is still a new request. Change its status first.', th: 'นี่ยังเป็นคำขอใหม่ เปลี่ยนสถานะก่อน' }
+err_too_much: { en: 'That is more than we received. The most you can give back is {last}.', th: 'มากกว่าที่เราได้รับ คืนได้มากสุด {last}' }
+payments: { en: Payments, th: 'การชำระเงิน' }
+paid: { en: Paid, th: 'จ่ายแล้ว' }
+still_to_pay: { en: Still to pay, th: 'ยังต้องจ่าย' }
+to_refund: { en: To give back, th: 'ต้องคืนเงิน' }
+deposit_held: { en: Deposit we hold, th: 'มัดจำที่เราถืออยู่' }
+owes: { en: 'Still to pay: {amount}', th: 'ยังต้องจ่าย: {amount}' }
+gets_back: { en: 'Paid too much. To give back: {amount}', th: 'จ่ายเกิน ต้องคืน: {amount}' }
+add_payment: { en: Add payment, th: 'เพิ่มการชำระเงิน' }
+direction: { en: In or out?, th: 'รับหรือจ่าย?' }
+money_in: { en: Customer pays us, th: 'ลูกค้าจ่ายเรา' }
+money_out: { en: We give back, th: 'เราคืนเงิน' }
+pay_for: { en: What for?, th: 'ค่าอะไร?' }
+pay_rental: { en: Rental, th: 'ค่าเช่า' }
+pay_deposit: { en: Deposit, th: 'มัดจำ' }
+pay_method: { en: How?, th: 'จ่ายทางไหน?' }
+by_cash: { en: Cash, th: 'เงินสด' }
+by_transfer: { en: Transfer, th: 'โอน' }
+by_card: { en: Card, th: 'บัตร' }
+amount: { en: Amount (THB), th: 'จำนวนเงิน (บาท)' }
+pay_note: { en: Note (optional), th: 'หมายเหตุ (ไม่บังคับ)' }
+pay_why: { en: 'Why are we giving money back?', th: 'ทำไมเราคืนเงิน?' }
+deposit_auto: { en: 'Check-out and check-in already record the cash deposit. Only add one here if something was different.', th: 'ตอนส่งรถและรับรถคืนระบบบันทึกมัดจำเงินสดให้อยู่แล้ว เพิ่มที่นี่เฉพาะเมื่อมีอะไรไม่ตรง' }
+save_in: { en: 'Save {amount} in', th: 'บันทึกรับ {amount}' }
+save_out: { en: 'Save {amount} out', th: 'บันทึกจ่าย {amount}' }
+pay_first: { en: 'Your first try was already saved, without the last change. Please check the payments below.', th: 'ครั้งแรกบันทึกไปแล้ว แต่ไม่มีที่แก้ล่าสุด ตรวจรายการด้านล่าง' }
+cash_today: { en: "Today's cash", th: 'เงินสดวันนี้' }
+cash_title: { en: Cash of the day, th: 'เงินสดประจำวัน' }
+cash_in: { en: Cash in, th: 'เงินสดเข้า' }
+cash_out: { en: Cash out, th: 'เงินสดออก' }
+cash_left: { en: Difference, th: 'ส่วนต่าง' }
+cash_hint: { en: 'The cash drawer should have changed by this much on this day. Deposits are included.', th: 'เงินในลิ้นชักควรเปลี่ยนไปเท่านี้ในวันนี้ รวมเงินมัดจำแล้ว' }
+not_cash: { en: Not cash, th: 'ไม่ใช่เงินสด' }
+no_payments: { en: No payments on this day., th: 'ไม่มีการชำระเงินในวันนี้' }
+day_before: { en: Day before, th: 'วันก่อน' }
+day_after: { en: Day after, th: 'วันถัดไป' }
+err_next_km: { en: The next service has to be at more km than now., th: 'รอบถัดไปต้องมีเลขไมล์มากกว่าตอนนี้' }
+err_next_date: { en: The next service has to be after the date of this one., th: 'รอบถัดไปต้องอยู่หลังวันที่ของครั้งนี้' }
+err_gone_vehicle: { en: This vehicle is no longer in the Sheet., th: 'รถคันนี้ไม่อยู่ในชีตแล้ว' }
+maintenance: { en: Maintenance, th: 'ซ่อมบำรุง' }
+add_service: { en: Add maintenance, th: 'เพิ่มการซ่อมบำรุง' }
+history: { en: Done before, th: 'ที่ทำไปแล้ว' }
+no_history: { en: Nothing recorded yet., th: 'ยังไม่มีบันทึก' }
+service_due: { en: Service due, th: 'ถึงรอบเช็กระยะ' }
+sv_oil_change: { en: Oil change, th: 'เปลี่ยนน้ำมันเครื่อง' }
+sv_tyres: { en: Tyres, th: 'ยาง' }
+sv_repair: { en: Repair, th: 'ซ่อม' }
+sv_other: { en: Other, th: 'อื่นๆ' }
+sv_what: { en: What was done?, th: 'ทำอะไรไป?' }
+sv_notes_need: { en: What was done exactly?, th: 'ทำอะไรไปบ้าง?' }
+date: { en: Date, th: 'วันที่' }
+cost: { en: Cost (THB), th: 'ค่าใช้จ่าย (บาท)' }
+next_service: { en: Next service (optional), th: 'รอบถัดไป (ไม่บังคับ)' }
+next_hint: { en: 'Fill in one or both. The portal reminds you a week or 300 km before.', th: 'ใส่อย่างใดอย่างหนึ่งหรือทั้งสองอย่าง ระบบจะเตือนก่อนหนึ่งสัปดาห์หรือ 300 กม.' }
+at_km_label: { en: At km, th: 'ที่ กม.' }
+or_by: { en: Or by, th: 'หรือภายในวันที่' }
+sv_next: { en: Next, th: 'ครั้งถัดไป' }
+next_type: { en: 'Next {type}', th: '{type} ครั้งถัดไป' }
+km_left: { en: 'in {km} km', th: 'อีก {km} กม.' }
+km_over: { en: '{km} km over', th: 'เกินมา {km} กม.' }
+at_km: { en: 'at {km} km', th: 'ที่ {km} กม.' }
+due_on: { en: 'due {date}', th: 'ครบกำหนด {date}' }
+was_due: { en: 'was due {date}', th: 'ครบกำหนดเมื่อ {date}' }
+or: { en: ' or ', th: ' หรือ ' }
+sv_overdue: { en: Overdue, th: 'เลยกำหนด' }
+soon: { en: Soon, th: 'ใกล้ถึง' }
+ready_again: { en: Ready to rent again?, th: 'พร้อมให้เช่าอีกครั้งไหม?' }
+err_self: { en: "You can't take away your own admin rights or switch yourself off. Ask another admin.", th: 'คุณเอาสิทธิ์แอดมินของตัวเองออกหรือปิดตัวเองไม่ได้ ให้แอดมินคนอื่นทำ' }
+err_name_taken: { en: Someone already has this name. Add a letter or surname., th: 'มีคนใช้ชื่อนี้แล้ว เพิ่มตัวอักษรหรือนามสกุล' }
+err_pin_weak: { en: 'The PIN must be 6 digits and not easy to guess, like 123456 or 111111.', th: 'PIN ต้องมี 6 หลักและเดายาก ไม่ใช่แบบ 123456 หรือ 111111' }
+err_pin_match: { en: The two PINs are different. Type them again., th: 'PIN สองช่องไม่ตรงกัน พิมพ์ใหม่อีกครั้ง' }
+err_pin_same: { en: The new PIN must be different from the old one., th: 'PIN ใหม่ต้องไม่เหมือน PIN เดิม' }
+err_old_pin: { en: Your current PIN is wrong., th: 'PIN ปัจจุบันไม่ถูกต้อง' }
+err_gone_staff: { en: This person is no longer in the Sheet., th: 'คนนี้ไม่อยู่ในชีตแล้ว' }
+admin: { en: Admin, th: 'แอดมิน' }
+activity: { en: Activity log, th: 'บันทึกการใช้งาน' }
+staff_people: { en: Staff, th: 'พนักงาน' }
+add_staff: { en: Add person, th: 'เพิ่มคน' }
+staff_hint: { en: 'Someone leaves? Switch them off instead of deleting them, so the log keeps their name.', th: 'มีคนลาออก? ให้ปิดการใช้งานแทนการลบ บันทึกจะได้ยังมีชื่อเขาอยู่' }
+you: { en: you, th: 'คุณ' }
+switched_off: { en: Switched off, th: 'ปิดการใช้งาน' }
+role: { en: Role, th: 'หน้าที่' }
+role_hint: { en: 'Admins can also manage staff, the fleet and see every day’s cash.', th: 'แอดมินจัดการพนักงานและรถได้ และดูเงินสดได้ทุกวัน' }
+name_login_hint: { en: They type this name once on their phone., th: 'เขาจะพิมพ์ชื่อนี้ครั้งเดียวบนโทรศัพท์ของเขา' }
+can_sign_in: { en: Can sign in?, th: 'เข้าสู่ระบบได้ไหม?' }
+switch_off: { en: 'No, switch off', th: 'ไม่ ปิดการใช้งาน' }
+self_hint: { en: "You can't change your own role or switch yourself off.", th: 'คุณเปลี่ยนหน้าที่ของตัวเองหรือปิดตัวเองไม่ได้' }
+pin: { en: PIN, th: 'PIN' }
+new_pin_optional: { en: New PIN (optional), th: 'PIN ใหม่ (ไม่บังคับ)' }
+reset_hint: { en: 'Forgot their PIN? Give them a new one here. Leave it empty to keep the old one.', th: 'ลืม PIN? ตั้งให้ใหม่ได้ที่นี่ เว้นว่างไว้ถ้าจะใช้ PIN เดิม' }
+new_pin: { en: New PIN, th: 'PIN ใหม่' }
+pin_again: { en: Same PIN again, th: 'PIN เดิมอีกครั้ง' }
+old_pin: { en: Current PIN, th: 'PIN ปัจจุบัน' }
+pin_rules: { en: '6 digits, not easy to guess.', th: '6 หลัก เดายาก' }
+pin_other_phones: { en: Your other phones will be signed out., th: 'โทรศัพท์เครื่องอื่นของคุณจะออกจากระบบ' }
+staff_saved_pin: { en: 'Saved. Tell them their PIN in person, and ask them to change it under "Change my PIN".', th: 'บันทึกแล้ว บอก PIN กับเขาตัวต่อตัว แล้วให้เขาเปลี่ยนที่ "เปลี่ยน PIN ของฉัน"' }
+change_my_pin: { en: Change my PIN, th: 'เปลี่ยน PIN ของฉัน' }
+pin_changed: { en: Your PIN has been changed., th: 'เปลี่ยน PIN แล้ว' }
+person: { en: Person, th: 'คน' }
+everyone: { en: Everyone, th: 'ทุกคน' }
+hide_sign_ins: { en: Hide sign-ins, th: 'ซ่อนการเข้าสู่ระบบ' }
+no_activity: { en: Nothing yet., th: 'ยังไม่มี' }
+staff_name: { en: Name, th: 'ชื่อ' }
+
+lang_switch: { en: Switch language (ภาษาไทย), th: 'เปลี่ยนภาษา (English)' }
+lang_wait: { en: 'Save or go back first, then change the language.', th: 'บันทึกหรือกลับก่อน แล้วค่อยเปลี่ยนภาษา' }

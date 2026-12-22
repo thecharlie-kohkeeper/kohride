@@ -13,6 +13,11 @@
 .st-head :focus-visible{outline-color:var(--blush)}
 .st-head-links{display:flex;align-items:center;gap:18px}
 .st-head a.st-link{display:inline-flex;align-items:center}
+.st-lang{font-weight:500}
+/* Thai: the site's own rules (styles.css) switch to the sans font; headings need a little more room */
+html[lang="th"] .st-hed{font-weight:500;font-size:32px;line-height:1.25}
+html[lang="th"] .staff .btn{font-size:16px;letter-spacing:0;text-transform:none}
+@media (max-width:360px){.st-head-links{gap:12px}.st-head{padding-left:16px;padding-right:16px}}
 .st-link{
   min-height:48px;padding:0 4px;border:0;background:none;color:inherit;cursor:pointer;
   text-decoration:underline;text-underline-offset:4px;
